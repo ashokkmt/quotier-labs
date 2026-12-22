@@ -26,7 +26,7 @@ export function StepSignature({ form }: any) {
           <FormItem>
             <FormLabel>Authorized Signature</FormLabel>
             <FormControl>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed bg-background p-4">
                 <Button
                   type="button"
                   variant="outline"
@@ -35,7 +35,7 @@ export function StepSignature({ form }: any) {
                   Choose Signature
                 </Button>
                 {field.value && (
-                  <span className="text-sm text-muted-foreground overflow-hidden text-ellipsis w-64">
+                  <span className="text-sm text-muted-foreground overflow-hidden text-ellipsis max-w-full">
                     {field.value}
                   </span>
                 )}
@@ -53,7 +53,7 @@ export function StepSignature({ form }: any) {
           <FormItem>
             <FormLabel>Company Stamp</FormLabel>
             <FormControl>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed bg-background p-4">
                 <Button
                   type="button"
                   variant="outline"
@@ -62,7 +62,7 @@ export function StepSignature({ form }: any) {
                   Choose Stamp
                 </Button>
                 {field.value && (
-                  <span className="text-sm text-muted-foreground overflow-hidden text-ellipsis w-64">
+                  <span className="text-sm text-muted-foreground overflow-hidden text-ellipsis max-w-full">
                     {field.value}
                   </span>
                 )}

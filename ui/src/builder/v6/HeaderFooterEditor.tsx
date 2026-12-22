@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Bold, Italic, Underline, Strikethrough, PanelTop, PanelBottom } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { EditorContent, useEditor } from '@tiptap/react'
 import type { JSONContent } from '@tiptap/react'
 import { Button } from '@/components/ui/button'
@@ -19,12 +20,14 @@ export function HeaderFooterEditor({
   differentFirstPage,
   onStoryChange,
   onDifferentFirstPageChange,
+  onAreaChange,
   embedded = false,
 }: {
   stories: Record<V6StoryKey, JSONContent>
   differentFirstPage: boolean
   onStoryChange: (key: V6StoryKey, story: JSONContent) => void
   onDifferentFirstPageChange: (value: boolean) => void
+  onAreaChange?: (area: string) => void
   embedded?: boolean
 }) {
   const [active, setActive] = useState<V6StoryKey>('header_story')
@@ -36,28 +39,35 @@ export function HeaderFooterEditor({
       : []),
   ]
   const selected = choices.includes(active) ? active : 'header_story'
+  useEffect(() => {
+    onAreaChange?.(storyLabels[selected])
+  }, [selected, onAreaChange])
   return (
     <section
       className={embedded ? 'bg-background' : 'border-b bg-background px-3 py-2'}
       aria-labelledby="header-footer-title"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id="header-footer-title" className="text-xs font-semibold">
-          Headers and footers
+        <h3 id="header-footer-title" className="w-full text-sm font-semibold">
+          Edit repeating content
         </h3>
         {choices.map((key) => (
           <Button
             key={key}
+            className="flex-1 border gap-2"
             type="button"
             size="sm"
             variant={selected === key ? 'secondary' : 'ghost'}
             aria-pressed={selected === key}
-            onClick={() => setActive(key)}
+            onClick={() => {
+              setActive(key)
+            }}
           >
+            {key.includes('footer') ? <PanelBottom size={14} /> : <PanelTop size={14} />}
             {storyLabels[key]}
           </Button>
         ))}
-        <label className="ml-auto flex items-center gap-2 text-xs">
+        <label className="w-full flex items-center gap-2 text-xs">
           <Checkbox
             checked={differentFirstPage}
             onCheckedChange={(value) => onDifferentFirstPageChange(value === true)}
@@ -91,7 +101,7 @@ function StoryEditor({
     immediatelyRender: true,
     editorProps: {
       attributes: {
-        class: 'v6-story-editor min-h-12 rounded border p-2 outline-none',
+        class: 'v6-story-editor min-h-24 p-3 outline-none',
         'aria-label': label,
       },
     },
@@ -104,24 +114,39 @@ function StoryEditor({
         Loading {label.toLowerCase()}…
       </p>
     )
-  const action = (name: string, active: boolean, run: () => void) => (
-    <Button
-      type="button"
-      size="sm"
-      variant="ghost"
-      aria-pressed={active}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={run}
-    >
-      {name}
-    </Button>
-  )
+  const icons: Partial<Record<string, typeof Bold>> = { Bold, Italic, Underline, Strikethrough }
+  const action = (name: string, active: boolean, run: () => void) => {
+    const Icon = icons[name]
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        aria-label={name}
+        title={name}
+        className={Icon ? 'size-8 p-0' : 'bg-card border text-xs h-7 px-2'}
+        aria-pressed={active}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={run}
+      >
+        {Icon ? <Icon size={15} /> : name}
+      </Button>
+    )
+  }
   return (
-    <div className="mt-2 grid gap-2" role="group" aria-label={`${label} editor`}>
-      <div className="flex flex-wrap gap-1" role="toolbar" aria-label={`${label} formatting`}>
+    <div
+      className="mt-4 grid overflow-hidden rounded-lg border"
+      role="group"
+      aria-label={`${label} editor`}
+    >
+      <div
+        className="flex flex-wrap gap-1 p-2 bg-muted"
+        role="toolbar"
+        aria-label={`${label} formatting`}
+      >
         <AppSelect
           label={`${label} paragraph style`}
-          className="h-8 w-36"
+          className="h-8 w-28"
           value={editor.getAttributes('paragraph').style || 'Normal'}
           options={V6_STYLE_NAMES.map((name) => ({ value: name, label: name }))}
           onValueChange={(value) =>
@@ -138,6 +163,7 @@ function StoryEditor({
         {action('Strikethrough', editor.isActive('strike'), () =>
           editor.chain().focus().toggleStrike().run(),
         )}
+        <div className="basis-full h-0" />
         {action('Page number', false, () =>
           editor.chain().focus().insertContent({ type: 'pageNumber' }).run(),
         )}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Eye, Edit2, MoreHorizontal, FilePlus2, Lock } from 'lucide-react'
+import { ArrowLeft, FileText, Eye, Edit2, MoreHorizontal, FilePlus2, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -20,7 +20,6 @@ export function BuilderHeader({
   onCustomerChange,
   onExpectedTotalChange,
   saveIndicator,
-  undoRedoControls,
   onFinalize,
   onSaveAsTemplate,
 }: any) {
@@ -42,7 +41,7 @@ export function BuilderHeader({
   )
 
   return (
-    <header className="sticky top-0 z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b bg-background p-2 shadow-sm sm:px-3">
+    <header className="sticky top-0 z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b bg-background min-h-[68px] p-3 sm:px-6">
       <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         <Button
           variant="ghost"
@@ -53,25 +52,32 @@ export function BuilderHeader({
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div className="hidden shrink-0 sm:block">{undoRedoControls}</div>
-        <div className="hidden shrink-0 md:block">{saveIndicator}</div>
+
+        <FileText className="hidden sm:block size-8 p-2 bg-accent text-primary rounded-lg shrink-0" />
         <h2
           className="hidden min-w-0 max-w-36 truncate text-sm font-bold sm:block lg:max-w-48 lg:text-base"
           title={quotation.number || 'Draft'}
         >
           {quotation.number || 'Draft'}
         </h2>
-        <StatusBadge status={quotation.status} />
-        <div className="ml-2 hidden min-w-0 flex-1 items-center gap-2 xl:flex">
+        {readOnly && <StatusBadge status={quotation.status} />}
+        {readOnly && <div className="hidden shrink-0 md:block">{saveIndicator}</div>}
+        <div className="ml-auto hidden min-w-0 w-[390px] items-center gap-2 min-[940px]:flex">
           <div className="min-w-48 max-w-[300px] flex-1">{customerControl}</div>
-          {amountControl}
+          {!readOnly && amountControl}
         </div>
       </div>
 
       <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
+        {readOnly && (
+          <span className="hidden lg:flex gap-2 text-muted-foreground items-center mr-3">
+            <Lock size={14} />
+            Read-only preview
+          </span>
+        )}
         {(!readOnly || quotation.status === 'DRAFT') && (
           <Button
-            variant="outline"
+            variant={readOnly ? 'default' : 'outline'}
             size="sm"
             onClick={onToggleReadOnly}
             className="shrink-0 px-2 lg:px-3"
@@ -79,8 +85,7 @@ export function BuilderHeader({
           >
             {readOnly ? (
               <>
-                <Edit2 className="h-4 w-4 lg:mr-2" />{' '}
-                <span className="hidden lg:inline">Edit Mode</span>
+                <Edit2 className="h-4 w-4 lg:mr-2" /> <span className="hidden lg:inline">Edit</span>
               </>
             ) : (
               <>
@@ -93,30 +98,9 @@ export function BuilderHeader({
 
         {!readOnly && (
           <>
-            <Button
-              className="hidden 2xl:inline-flex"
-              variant="outline"
-              size="sm"
-              onClick={onSaveAsTemplate}
-            >
-              Save as Template
-            </Button>
-            <Button
-              className="hidden 2xl:inline-flex"
-              variant="secondary"
-              size="sm"
-              onClick={onFinalize}
-            >
-              Finalize
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  className="2xl:hidden"
-                  variant="outline"
-                  size="icon"
-                  aria-label="More quotation actions"
-                >
+                <Button variant="outline" size="icon" aria-label="More quotation actions">
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
@@ -151,9 +135,9 @@ export function BuilderHeader({
           </>
         )}
       </div>
-      <div className="col-span-2 flex min-w-0 gap-2 xl:hidden">
+      <div className="col-span-2 flex min-w-0 gap-2 min-[940px]:hidden">
         <div className="min-w-0 flex-1">{customerControl}</div>
-        {amountControl}
+        {!readOnly && amountControl}
       </div>
     </header>
   )

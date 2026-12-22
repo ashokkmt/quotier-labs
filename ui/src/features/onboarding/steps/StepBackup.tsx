@@ -1,13 +1,13 @@
+import { DatabaseBackup } from 'lucide-react'
 export function StepBackup() {
   return (
-    <div className="space-y-4">
+    <div className="rounded-xl border bg-background p-5">
+      <DatabaseBackup className="text-primary mb-3" />
+      <h3 className="text-base font-semibold mb-2">Back up your quotations</h3>
       <p className="text-muted-foreground">
-        Quotier Labs stores your data locally on your machine. We strongly recommend configuring
-        regular backups of your database. (Feature coming soon - skipping for MVP)
+        Your data is stored on this device. After setup, open Settings and choose a private backup
+        folder under Data &amp; backup.
       </p>
-      <div className="bg-primary/5 p-4 rounded-md border text-sm mt-6">
-        You're all set! Click Complete Setup to finish onboarding and go to your Dashboard.
-      </div>
     </div>
   )
 }

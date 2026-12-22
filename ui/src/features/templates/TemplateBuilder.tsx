@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Save, Loader2 } from 'lucide-react'
+import { PreviewHeader } from '@/builder/v6/PreviewHeader'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, MoreHorizontal, FileText, Eye, Save, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
 import { GetTemplate, UpdateTemplate } from '../../../wailsjs/go/wails/TemplateHandler'
-import {
-  V6BuilderEngine,
-  createBlankV6Document,
-  type V6EngineHandle,
-  type V6Document,
-} from '../../builder'
+import { V6BuilderEngine, createBlankV6Document, type V6Document } from '../../builder'
 import { useAutosave, useSerialSave } from '../quotations/hooks/useAutosave'
 import { useRecovery } from '../quotations/hooks/useRecovery'
 import { useNavigationGuard } from '../../shared/hooks/useNavigationGuard'
 import { SaveIndicator } from '../quotations/components/SaveIndicator'
-import { UndoRedoControls } from '../quotations/components/UndoRedoControls'
 
 export function TemplateBuilder({
   templateId,
@@ -24,6 +25,7 @@ export function TemplateBuilder({
   onBack: () => void
 }) {
   const [document, setDocument] = useState<V6Document>(() => createBlankV6Document())
+  const [preview, setPreview] = useState(false)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(true)
@@ -31,9 +33,7 @@ export function TemplateBuilder({
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [leaving, setLeaving] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const [undoRedo, setUndoRedo] = useState({ canUndo: false, canRedo: false })
   const { toast } = useToast()
-  const engineRef = useRef<V6EngineHandle | null>(null)
 
   const { clearRecovery } = useRecovery(templateId, document)
   useNavigationGuard(dirty)
@@ -146,86 +146,83 @@ export function TemplateBuilder({
     )
   return (
     <div className="h-full min-h-0 flex flex-col">
-      <header className="relative z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b bg-background p-2 shadow-sm sm:px-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Back to templates"
-            onClick={() => void handleBack()}
-            disabled={leaving}
-            className="h-9 w-9 shrink-0"
-          >
-            {leaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ArrowLeft className="h-4 w-4" />
-            )}
-          </Button>
-          <div className="hidden sm:block">
-            <UndoRedoControls
-              onUndo={() => {
-                engineRef.current?.undo()
-                setUndoRedo({
-                  canUndo:
-                    engineRef.current?.canUndo() ?? false,
-                  canRedo:
-                    engineRef.current?.canRedo() ?? false,
-                })
+      {preview ? (
+        <PreviewHeader
+          name={name}
+          backLabel="Back to templates"
+          onBack={handleBack}
+          leaving={leaving}
+          onEdit={() => setPreview(false)}
+        />
+      ) : (
+        <header className="relative z-30 grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-b bg-background min-h-[68px] p-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Back to templates"
+              onClick={() => void handleBack()}
+              disabled={leaving}
+              className="h-9 w-9 shrink-0"
+            >
+              {leaving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowLeft className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <FileText className="hidden sm:block size-8 shrink-0 rounded-lg bg-accent text-primary p-2" />
+            <Input
+              aria-label="Template name"
+
+              value={name}
+              onChange={(event) => {
+                setName(event.target.value)
+                setDirty(true)
               }}
-              onRedo={() => {
-                engineRef.current?.redo()
-                setUndoRedo({
-                  canUndo:
-                    engineRef.current?.canUndo() ?? false,
-                  canRedo:
-                    engineRef.current?.canRedo() ?? false,
-                })
-              }}
-              canUndo={undoRedo.canUndo}
-              canRedo={undoRedo.canRedo}
+              className="min-w-0 flex-1 max-w-60 font-semibold border-transparent bg-transparent text-base"
             />
+            <Button
+              className="ml-auto"
+              variant="outline"
+              onClick={() => setPreview(true)}
+              aria-label="Preview"
+            >
+              <Eye size={16} />
+              <span className="hidden sm:inline ml-2">Preview</span>
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="outline" aria-label="More template actions">
+                  <MoreHorizontal size={16} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  disabled={saveState === 'Saving…'}
+                  onSelect={() => void forceSave()}
+                >
+                  <Save size={16} className="mr-2" />
+                  Save template
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-          <div className="hidden min-w-0 md:block">
-            <SaveIndicator state={saveState} lastSaved={lastSaved} />
-          </div>
-        </div>
-        <div className="col-span-2 flex min-w-0 items-center justify-end gap-2 lg:col-span-1">
-          <Input
-            aria-label="Template name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value)
-              setDirty(true)
-            }}
-            className="min-w-0 flex-1 font-semibold lg:w-72 lg:flex-none"
-          />
-          <Button
-            onClick={() => forceSave()}
-            disabled={saveState === 'Saving…'}
-            className="shrink-0"
-          >
-            <Save className="h-4 w-4 sm:mr-2" />
-            <span className="hidden sm:inline">Save</span>
-          </Button>
-        </div>
-      </header>
+        </header>
+      )}
       <div className="min-h-0 flex-1 relative overflow-hidden">
         <V6BuilderEngine
-            document={document as V6Document}
-            exportName={name || 'template'}
-            onReady={(handle) => {
-              engineRef.current = handle
-            }}
-            onChange={(newDoc) => {
-              setDocument(newDoc)
-              setDirty(true)
-              setUndoRedo({
-                canUndo: engineRef.current?.canUndo() ?? false,
-                canRedo: engineRef.current?.canRedo() ?? false,
-              })
-            }}
-          />
+          saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
+          preview={preview}
+          document={document as V6Document}
+          exportName={name || 'template'}
+          onChange={(newDoc) => {
+            setDocument(newDoc)
+            setDirty(true)
+          }}
+        />
       </div>
     </div>
   )

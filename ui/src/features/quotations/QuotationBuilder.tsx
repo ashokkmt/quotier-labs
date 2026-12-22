@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import { PreviewHeader } from '@/builder/v6/PreviewHeader'
+import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,16 +21,11 @@ import {
 } from '../../../wailsjs/go/wails/QuotationHandler'
 import { GetDocumentLayoutDiagnostics } from '../../../wailsjs/go/wails/DocumentHandler'
 import { BuilderHeader } from './BuilderHeader'
-import {
-  V6BuilderEngine,
-  type V6Document,
-  type V6EngineHandle,
-} from '../../builder'
-import { Preview } from './components/Preview'
+import { V6BuilderEngine, type V6Document } from '../../builder'
+import { Preview as FinalizedPreview } from './components/Preview'
 import { useAutosave, useSerialSave } from './hooks/useAutosave'
 import { useRecovery } from './hooks/useRecovery'
 import { useNavigationGuard } from '../../shared/hooks/useNavigationGuard'
-import { UndoRedoControls } from './components/UndoRedoControls'
 import { SaveIndicator } from './components/SaveIndicator'
 import { useFrontendDiagnostics } from '../../shared/diagnostics/useFrontendDiagnostics'
 import { FinalizeQuotation } from '../../../wailsjs/go/wails/QuotationHandler'
@@ -53,8 +49,6 @@ export function QuotationBuilder({
   const [actionBusy, setActionBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const { toast } = useToast()
-  const engineRef = useRef<V6EngineHandle | null>(null)
-  const [undoRedo, setUndoRedo] = useState({ canUndo: false, canRedo: false })
   useFrontendDiagnostics(!readOnly && !loading)
 
   const { clearRecovery } = useRecovery(quotationId, document)
@@ -93,7 +87,10 @@ export function QuotationBuilder({
 
   const persistDocument = async (docToSave: any) => {
     if (!docToSave) return
-    const res = await SaveQuotationDocument({ id: quotationId, document: JSON.stringify(docToSave) })
+    const res = await SaveQuotationDocument({
+      id: quotationId,
+      document: JSON.stringify(docToSave),
+    })
     setQuotation(res)
     clearRecovery()
     return res
@@ -113,29 +110,6 @@ export function QuotationBuilder({
       toast({ title: 'Failed to finalize', description: err.toString(), variant: 'destructive' })
     } finally {
       setActionBusy(false)
-    }
-  }
-
-  const handlePreviewMode = async () => {
-    if (readOnly) {
-      // Finalized and later statuses are immutable snapshots. Only a draft that was temporarily
-      // switched to Preview may return to editing.
-      if (quotation.status !== 'DRAFT') return
-      setReadOnly(false)
-      return
-    }
-    try {
-      // The PDF preview is intentionally rendered from persisted document data
-      // document, so save the current builder state before switching modes.
-      await executeSave(document)
-      setDirty(false)
-      setReadOnly(true)
-    } catch (err) {
-      toast({
-        title: 'Could not prepare preview',
-        description: String(err),
-        variant: 'destructive',
-      })
     }
   }
 
@@ -228,58 +202,50 @@ export function QuotationBuilder({
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-muted/20">
-      <BuilderHeader
-        quotation={quotation}
-        onBack={() => void handleBack()}
-        readOnly={readOnly}
-        onToggleReadOnly={handlePreviewMode}
-        onCustomerChange={handleCustomerChange}
-        onExpectedTotalChange={handleExpectedTotalChange}
-        saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
-        undoRedoControls={
-          <UndoRedoControls
-            onUndo={() =>
-              engineRef.current?.undo()
-            }
-            onRedo={() =>
-              engineRef.current?.redo()
-            }
-            canUndo={undoRedo.canUndo}
-            canRedo={undoRedo.canRedo}
-          />
-        }
-        onFinalize={() => setFinalizeDialogOpen(true)}
-        onSaveAsTemplate={() => {
-          setTemplateName(`${quotation.number || 'Quotation'} template`)
-          setTemplateDialogOpen(true)
-        }}
-      />
+      {readOnly && quotation?.status === 'DRAFT' ? (
+        <PreviewHeader
+          name={quotation.number || 'Draft'}
+          backLabel="Back to quotations"
+          onBack={handleBack}
+          leaving={leaving}
+          onEdit={() => setReadOnly(false)}
+        />
+      ) : (
+        <BuilderHeader
+          quotation={quotation}
+          onBack={() => void handleBack()}
+          readOnly={readOnly}
+          onToggleReadOnly={() => setReadOnly(true)}
+          onCustomerChange={handleCustomerChange}
+          onExpectedTotalChange={handleExpectedTotalChange}
+          saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
+          onFinalize={() => setFinalizeDialogOpen(true)}
+          onSaveAsTemplate={() => {
+            setTemplateName(`${quotation.number || 'Quotation'} template`)
+            setTemplateDialogOpen(true)
+          }}
+        />
+      )}
 
       <div className="min-h-0 flex flex-1 overflow-hidden">
         <div className="min-h-0 flex-1 overflow-hidden">
-          {readOnly ? (
-            <Preview
+          {readOnly && quotation?.status !== 'DRAFT' ? (
+            <FinalizedPreview
               companyId={quotation.company_id}
               quotationId={quotation.id}
-              // eslint-disable-next-line react/purity
-              version={lastSaved ? lastSaved.getTime() : new Date().getTime()}
+              version={lastSaved?.getTime() ?? 0}
             />
           ) : document ? (
             <V6BuilderEngine
+              preview={readOnly}
+              saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
               document={document as V6Document}
               exportName={quotation.number || 'quotation'}
               quotationContext={quotation}
               prepareExport={executeSave}
-              onReady={(handle) => {
-                engineRef.current = handle
-              }}
               onChange={(newDoc) => {
                 setDocument(newDoc)
                 setDirty(true)
-                setUndoRedo({
-                  canUndo: engineRef.current?.canUndo() ?? false,
-                  canRedo: engineRef.current?.canRedo() ?? false,
-                })
               }}
               resolvePageMap={async (doc) =>
                 GetDocumentLayoutDiagnostics(

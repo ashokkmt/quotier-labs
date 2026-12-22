@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { ShortcutManager } from '@/components/ShortcutManager'
 import { Toaster } from '@/components/ui/toaster'
 import { IsFirstRun } from '../../wailsjs/go/wails/CompanyHandler'
@@ -42,13 +41,12 @@ export function AppLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const focused =
-    location.pathname === '/quotations/new' ||
     (location.pathname.includes('/quotations/') && location.pathname.endsWith('/edit')) ||
     (location.pathname.includes('/templates/') && location.pathname.endsWith('/edit'))
 
   useEffect(() => {
     const handleResize = () => {
-      setIsNarrow(window.innerWidth < 1366)
+      setIsNarrow(window.innerWidth < 1100)
     }
 
     handleResize()
@@ -257,10 +255,7 @@ export function AppLayout() {
       <Sidebar collapsed={isNarrow} />
 
       <main className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
-        <header className="flex h-12 shrink-0 items-center justify-end border-b bg-card px-2 sm:h-14 sm:px-4">
-          <ThemeToggle />
-        </header>
-        <div className="flex-1 overflow-auto p-3 sm:p-6">
+        <div className="ql-page flex-1 overflow-auto" key={location.pathname.split('/')[1]}>
           <Outlet />
         </div>
       </main>

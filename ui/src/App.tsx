@@ -19,6 +19,8 @@ import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/500.css'
 import '@fontsource/dm-sans/700.css'
 import '@fontsource/inter/400.css'
+import '@fontsource/inter/700.css'
+import { Products } from './features/Products'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/jetbrains-mono/400.css'
@@ -41,12 +43,9 @@ const router = createBrowserRouter([
       {
         path: 'quotations',
         element: <QuotationList />,
+        children: [{ path: 'new', element: <NewQuotation /> }],
       },
-      {
-        path: 'quotations/new',
-        element: <FocusedWorkspaceLayout />,
-        children: [{ index: true, element: <NewQuotation /> }],
-      },
+
       {
         path: 'quotations/:id/edit',
         element: <FocusedWorkspaceLayout />,
@@ -62,9 +61,10 @@ const router = createBrowserRouter([
         children: [{ index: true, element: <TemplateBuilderWrapper /> }],
       },
       {
-        path: 'customers',
-        element: <CustomerList />,
+        path: 'products',
+        element: <Products />,
       },
+      { path: 'customers', element: <CustomerList /> },
       {
         path: 'company',
         element: <CompanyProfile />,

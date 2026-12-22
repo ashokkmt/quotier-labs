@@ -1,16 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import {
-  Bold,
-  Italic,
-  PanelTop,
-  Redo2,
-  Settings2,
-  Strikethrough,
-  Underline,
-  Undo2,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react'
+import { Bold, Italic, Redo2, Settings2, Strikethrough, Underline, Undo2 } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { AppSelect } from '@/components/ui/select'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -47,9 +36,6 @@ export function Toolbar({
   onExportDOCX,
   exportingDOCX,
   onOpenSettings,
-  onOpenHeaders,
-  zoom,
-  onZoom,
 }: {
   editor: Editor
   document: V6Document
@@ -58,9 +44,6 @@ export function Toolbar({
   onExportDOCX: () => void
   exportingDOCX: boolean
   onOpenSettings: () => void
-  onOpenHeaders: () => void
-  zoom: number
-  onZoom: (zoom: number) => void
 }) {
   const paragraphStyle = paragraphSelectionValue(editor, 'style', 'Normal')
   const fontFamily = markAttributeSelectionValue(editor, 'textStyle', 'fontFamily', 'Quotier Sans')
@@ -79,7 +62,7 @@ export function Toolbar({
   return (
     <TooltipProvider delayDuration={400}>
       <div
-        className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-1 overflow-hidden border-b bg-background/95 px-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
+        className="sticky top-0 z-30 flex flex-wrap min-h-[60px] shrink-0 items-center gap-1 py-2 border-b bg-card px-4"
         role="toolbar"
         aria-label="Document formatting"
         onKeyDown={(event) => {
@@ -116,7 +99,7 @@ export function Toolbar({
         <Separator orientation="vertical" className="mx-1 h-6" />
         <AppSelect
           label="Paragraph style"
-          className="h-8 w-28 shrink-0 px-2 sm:w-32"
+          className="h-8 w-24 shrink-0 px-2"
           value={paragraphStyle === 'mixed' ? '__mixed__' : paragraphStyle}
           options={[
             ...(paragraphStyle === 'mixed'
@@ -142,7 +125,7 @@ export function Toolbar({
               .run()
           }
         />
-        <div className="hidden lg:block">
+        <div className="hidden xl:block">
           <AppSelect
             label="Font family"
             className="h-8 w-32 px-2"
@@ -200,17 +183,16 @@ export function Toolbar({
           label="Strikethrough"
           active={markSelectionState(editor, 'strike')}
           onClick={() => toggleMark('strike')}
-          className="hidden lg:inline-flex"
+          className="hidden xl:inline-flex"
         >
           <Strikethrough className="h-4 w-4" />
         </ToolbarIconButton>
         <ColorFormattingPopover editor={editor} document={document} />
-        <Separator orientation="vertical" className="mx-1 hidden h-6 lg:block" />
-        <div className="hidden items-center gap-1 lg:flex">
+        <Separator orientation="vertical" className="mx-1 hidden h-6 xl:block" />
+        <div className="hidden items-center gap-1 xl:flex">
           <AlignmentMenu editor={editor} />
           <LineSpacingMenu editor={editor} />
           <ListMenu editor={editor} />
-          <ParagraphSettings editor={editor} />
           <LinkPopover editor={editor} />
         </div>
         <CompactFormattingMenu editor={editor} />
@@ -218,40 +200,21 @@ export function Toolbar({
         <ImageSettings editor={editor} onReplace={onReplaceImage} />
         <FieldSettings editor={editor} />
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="hidden xl:block">
+            <ParagraphSettings editor={editor} />
+          </div>
           <MoreMenu editor={editor} onExportDOCX={onExportDOCX} exportingDOCX={exportingDOCX} />
           <Separator orientation="vertical" className="mx-1 h-6" />
-          <ToolbarIconButton
-            label="Zoom out"
-            disabled={zoom <= 0.5}
-            onClick={() => onZoom(zoom - 0.1)}
-          >
-            <ZoomOut className="h-4 w-4" />
-          </ToolbarIconButton>
+
           <button
             type="button"
-            className="hidden text-xs tabular-nums sm:inline"
-            onClick={() => onZoom(1)}
-            aria-label="Reset zoom"
-          >
-            {Math.round(zoom * 100)}%
-          </button>
-          <ToolbarIconButton
-            label="Zoom in"
-            disabled={zoom >= 1.5}
-            onClick={() => onZoom(zoom + 0.1)}
-          >
-            <ZoomIn className="h-4 w-4" />
-          </ToolbarIconButton>
-          <ToolbarIconButton label="Edit headers and footers" onClick={onOpenHeaders}>
-            <PanelTop className="h-4 w-4" />
-          </ToolbarIconButton>
-          <ToolbarIconButton
             id="v6-document-settings-trigger"
-            label="Document settings"
+            className="flex h-9 items-center gap-2 rounded-md px-2 hover:bg-accent"
             onClick={onOpenSettings}
           >
-            <Settings2 className="h-4 w-4" />
-          </ToolbarIconButton>
+            <Settings2 size={16} />
+            Page setup
+          </button>
         </div>
       </div>
     </TooltipProvider>

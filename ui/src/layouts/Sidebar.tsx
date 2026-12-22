@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { PanelLeftOpen, PanelLeftClose } from 'lucide-react'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -8,60 +11,87 @@ import {
   Building2,
   Settings,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Quotations', href: '/quotations', icon: FileText },
   { name: 'Templates', href: '/templates', icon: LayoutTemplate },
   { name: 'Customers', href: '/customers', icon: Users },
-  { name: 'Products', href: '/products', icon: Package, disabled: true },
+  { name: 'Products', href: '/products', icon: Package },
   { name: 'Company', href: '/company', icon: Building2 },
   { name: 'Settings', href: '/settings', icon: Settings },
 ]
 
-interface SidebarProps {
-  collapsed?: boolean
-}
-
-export function Sidebar({ collapsed = false }: SidebarProps) {
+export function Sidebar({ collapsed: narrow = false }) {
+  const [compact, setCompact] = useState(() => localStorage.getItem('ql-compact') === 'true')
+  const [expanded, setExpanded] = useState(false)
+  const collapsed = narrow ? !expanded : compact
+  const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose
   return (
-    <div
-      className={cn(
-        'flex flex-col h-full border-r bg-card transition-all duration-300',
-        collapsed ? 'w-14 sm:w-[80px]' : 'w-[240px]',
+    <>
+      {narrow && expanded && (
+        <button
+          aria-label="Dismiss navigation"
+          className="fixed inset-0 z-20 bg-black/50"
+          onClick={() => setExpanded(false)}
+        />
       )}
-    >
-      <div className="flex h-12 items-center px-2 border-b sm:h-14 sm:px-4">
-        <div className="font-heading font-bold text-lg text-primary truncate">
-          {collapsed ? 'QL' : 'Quotier Labs'}
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-4">
-        <nav className="space-y-1 px-1 sm:px-2">
-          {navigation.map((item) => (
-            <NavLink
-              key={item.name}
-              to={item.href}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                  item.disabled && 'opacity-50 pointer-events-none cursor-not-allowed',
-                  collapsed ? 'justify-center px-0' : '',
-                )
-              }
-              title={collapsed ? item.name : undefined}
+      <div style={{ width: narrow ? 64 : undefined }} className="shrink-0">
+        <aside
+          className={
+            'ql-side ' +
+            (collapsed ? 'compact ' : '') +
+            (narrow ? 'fixed inset-y-0 left-0 z-30' : '')
+          }
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setExpanded(false)
+          }}
+        >
+          <div className="flex items-center justify-between h-[70px] px-4 border-b shrink-0">
+            {collapsed ? (
+              <strong
+                aria-label="Quotier Labs"
+                className="grid size-9 place-items-center bg-accent text-primary text-lg rounded-lg"
+              >
+                Q
+              </strong>
+            ) : (
+              <strong className="text-xl">Quotier Labs</strong>
+            )}
+            <button
+              className="ql-switch size-9"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!collapsed}
+              onClick={() => {
+                if (narrow) setExpanded(!expanded)
+                else {
+                  localStorage.setItem('ql-compact', String(!compact))
+                  setCompact(!compact)
+                }
+              }}
             >
-              <item.icon className={cn('h-5 w-5 flex-shrink-0', collapsed ? 'mr-0' : 'mr-3')} />
-              {!collapsed && <span>{item.name}</span>}
-            </NavLink>
-          ))}
-        </nav>
+              <Toggle size={18} />
+            </button>
+          </div>
+          <nav className="space-y-1 flex-1 overflow-y-auto px-2 py-4">
+            {navigation.map(({ href, name, icon: Icon }) => (
+              <NavLink
+                key={href}
+                to={href}
+                title={name}
+                aria-label={name}
+                onClick={() => setExpanded(false)}
+              >
+                <Icon size={18} strokeWidth={1.65} />
+                {!collapsed && name}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="px-3 pb-4">
+            <ThemeToggle collapsed={collapsed} />
+          </div>
+        </aside>
       </div>
-    </div>
+    </>
   )
 }

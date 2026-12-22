@@ -59,6 +59,7 @@ quotierlabs
 
 # Temporaries
 temp/
+next.txt
 
 plans/
 graphify-out/

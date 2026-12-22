@@ -84,7 +84,7 @@ export function BackupSettings() {
 
   return (
     <section
-      className="overflow-hidden rounded-xl border bg-card shadow-sm"
+      className="ql-backup overflow-hidden rounded-xl border bg-card shadow-sm"
       aria-labelledby="backup-heading"
     >
       <div className="border-b p-5 sm:p-6">
@@ -122,17 +122,17 @@ export function BackupSettings() {
             <strong className="text-destructive">This replaces all current data.</strong>
           </p>
           <Button
-            variant="destructive"
+            variant="outline"
             onClick={handleRestore}
             disabled={loading}
-            className="w-full"
+            className="w-full border-destructive/60 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
           >
             Restore from File
           </Button>
         </div>
       </div>
 
-      <div className="space-y-4 border-t p-5 sm:p-6">
+      <div className="ql-export border-t p-5">
         <h3 className="text-lg font-semibold">Export Data (CSV)</h3>
         <p className="text-sm text-muted-foreground">
           Export your data to CSV format for external use.

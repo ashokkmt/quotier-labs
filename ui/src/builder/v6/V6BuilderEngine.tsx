@@ -16,7 +16,6 @@ import {
   blankStory,
   nodeID,
   normalizeV6Body,
-  normalizeV6Story,
   starterV6Styles,
   type V6Asset,
   type V6Document,
@@ -31,12 +30,6 @@ import { TableControls } from './TableControls'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { ImageInspector } from './ImageInspector'
 
-export type V6EngineHandle = {
-  undo: () => void
-  redo: () => void
-  canUndo: () => boolean
-  canRedo: () => boolean
-}
 type PageMap = {
   pageWidth: number
   pageHeight: number
@@ -46,17 +39,19 @@ type PageMap = {
 }
 
 export function V6BuilderEngine({
+  saveIndicator,
+  preview = false,
   document,
   onChange,
-  onReady,
   resolvePageMap,
   exportName = 'quotation',
   quotationContext,
   prepareExport,
 }: {
+  saveIndicator?: React.ReactNode
+  preview?: boolean
   document: V6Document
   onChange: (document: V6Document) => void
-  onReady?: (handle: V6EngineHandle | null) => void
   resolvePageMap?: (document: V6Document) => Promise<PageMap>
   exportName?: string
   quotationContext?: any
@@ -79,6 +74,8 @@ export function V6BuilderEngine({
   const [revision, setRevision] = useState(0)
   const [imageSelected, setImageSelected] = useState(false)
   const [zoom, setZoom] = useState(1)
+  const [currentPage, setCurrentPage] = useState(1)
+  const viewportRef = useRef<HTMLDivElement>(null)
   const [contextMenu, setContextMenu] = useState<{
     x: number
     y: number
@@ -128,6 +125,7 @@ export function V6BuilderEngine({
     onChange(next)
   }
   const editor = useEditor({
+    editable: !preview,
     extensions: v6Extensions,
     content: document.body,
     immediatelyRender: true,
@@ -148,16 +146,8 @@ export function V6BuilderEngine({
   })
 
   useEffect(() => {
-    if (!editor) return
-    const handle: V6EngineHandle = {
-      undo: () => editor.chain().focus().undo().run(),
-      redo: () => editor.chain().focus().redo().run(),
-      canUndo: () => editor.can().undo(),
-      canRedo: () => editor.can().redo(),
-    }
-    onReady?.(handle)
-    return () => onReady?.(null)
-  }, [editor, onReady])
+    editor?.setEditable(!preview, false)
+  }, [editor, preview])
 
   useEffect(() => {
     if (!editor || !resolvePageMap) return
@@ -215,22 +205,32 @@ export function V6BuilderEngine({
     }
   }, [editor, pageMap, settings.margins.top])
 
+  const [fitMode, setFitMode] = useState('')
+  const pageWidth = (settings.orientation === 'portrait' ? V6_A4.width : V6_A4.height) / 75
+  const pageHeight = (settings.orientation === 'portrait' ? V6_A4.height : V6_A4.width) / 75
+  useEffect(() => {
+    const viewport = viewportRef.current
+    if (!viewport || !fitMode) return
+    const resize = new ResizeObserver(() => {
+      const width = (viewport.clientWidth - 48) / pageWidth
+      const fit =
+        fitMode === 'page' ? Math.min(width, (viewport.clientHeight - 64) / pageHeight) : width
+      setZoom(Math.min(1.5, Math.max(0.25, fit)))
+    })
+    resize.observe(viewport)
+    return () => resize.disconnect()
+  }, [fitMode, pageWidth, pageHeight])
+  function manualZoom(value: number) {
+    setFitMode('')
+    setZoom(value)
+  }
   if (!editor)
     return (
       <div className="flex h-full items-center justify-center" role="status">
         <Loader2 className="h-6 w-6 animate-spin" /> Loading editor…
       </div>
     )
-  const updateSettings = (next: V6Settings) => {
-    setSettings(next)
-    emit(editor.getJSON(), next, assetsRef.current)
-  }
-  const updateStory = (key: V6StoryKey, story: any) => {
-    const nextStories = { ...storiesRef.current, [key]: normalizeV6Story(story) }
-    storiesRef.current = nextStories
-    setStories(nextStories)
-    emit(editor.getJSON(), settingsRef.current, assetsRef.current, nextStories)
-  }
+
   const selectManagedImage = async (replace = false) => {
     try {
       const source = await SelectImage('Insert managed image')
@@ -311,8 +311,6 @@ export function V6BuilderEngine({
       if (!controller.signal.aborted) setExportingDOCX(false)
     }
   }
-  const pageWidth = (settings.orientation === 'portrait' ? V6_A4.width : V6_A4.height) / 75
-  const pageHeight = (settings.orientation === 'portrait' ? V6_A4.height : V6_A4.width) / 75
   const count = Math.max(1, pageMap?.pageCount ?? 1)
   const openContextMenu = (event: React.MouseEvent) => {
     event.preventDefault()
@@ -354,74 +352,95 @@ export function V6BuilderEngine({
     setContextMenu({ x: event.clientX, y: event.clientY, items })
   }
   return (
-    <div className="flex h-full min-h-0 flex-col bg-muted/40">
-      <Toolbar
-        editor={editor}
-        document={{ ...document, settings, assets, ...stories }}
-        onInsertImage={() => void selectManagedImage()}
-        onReplaceImage={() => void selectManagedImage(true)}
-        onExportDOCX={() => void exportDOCX()}
-        exportingDOCX={exportingDOCX}
-        onOpenSettings={() => {
-          setSettingsTab('document')
-          setSettingsOpen(true)
-        }}
-        onOpenHeaders={() => {
-          setSettingsTab('stories')
-          setSettingsOpen(true)
-        }}
-        zoom={zoom}
-        onZoom={(value) => setZoom(Math.max(0.5, Math.min(1.5, Math.round(value * 10) / 10)))}
-      />
-      <DocumentSettingsPanel
-        open={settingsOpen}
-        settings={settings}
-        stories={stories}
-        pageCount={count}
-        pageMapFailed={pageMapFailed}
-        onOpenChange={setSettingsOpen}
-        onSettingsChange={updateSettings}
-        onStoryChange={updateStory}
-        tab={settingsTab}
-        onTabChange={setSettingsTab}
-      />
-      <div className="v6-editor-scroller min-h-0 flex-1 overflow-auto p-6">
+    <div className="flex h-full min-h-0 flex-col bg-workspace">
+      {!preview && (
+        <Toolbar
+          editor={editor}
+          document={{ ...document, settings, assets, ...stories }}
+          onInsertImage={() => void selectManagedImage()}
+          onReplaceImage={() => void selectManagedImage(true)}
+          onExportDOCX={() => void exportDOCX()}
+          exportingDOCX={exportingDOCX}
+          onOpenSettings={() => {
+            setSettingsTab('document')
+            setSettingsOpen(true)
+          }}
+        />
+      )}
+      {settingsOpen && (
+        <DocumentSettingsPanel
+          open={settingsOpen}
+          settings={settings}
+          stories={stories}
+          pageCount={count}
+          pageMapFailed={pageMapFailed}
+          onOpenChange={setSettingsOpen}
+          onApply={(next, content) => {
+            settingsRef.current = next
+            storiesRef.current = content
+            setSettings(next)
+            setStories(content)
+            emit(editor.getJSON(), next, assetsRef.current, content)
+          }}
+          tab={settingsTab}
+          onTabChange={setSettingsTab}
+        />
+      )}
+      <div
+        ref={viewportRef}
+        onScroll={(event) =>
+          setCurrentPage(1 + Math.floor(event.currentTarget.scrollTop / (pageHeight * zoom) + 0.5))
+        }
+        className="v6-editor-scroller min-h-0 flex-1 overflow-auto px-4 py-8"
+      >
         <div
-          className="relative mx-auto bg-white text-gray-950 shadow-xl"
+          className="mx-auto flow-root"
           style={{
-            width: pageWidth,
-            minHeight: pageHeight * count,
-            transform: `scale(${zoom})`,
-            transformOrigin: 'top center',
-            marginBottom: `${(zoom - 1) * pageHeight * count}px`,
-            backgroundImage:
-              count > 1
-                ? `repeating-linear-gradient(to bottom, white 0, white ${pageHeight - 12}px, #cbd5e1 ${pageHeight - 12}px, #cbd5e1 ${pageHeight}px)`
-                : undefined,
+            width: pageWidth * zoom,
+            overflow: zoom < 1 ? 'clip' : undefined,
+            overflowClipMargin: '16px',
           }}
         >
           <div
-            ref={surfaceRef}
-            className="relative"
+            className="relative bg-white text-gray-950 shadow-xl"
             style={{
-              padding: `${settings.margins.top / 75}px ${settings.margins.right / 75}px ${settings.margins.bottom / 75}px ${settings.margins.left / 75}px`,
-            }}
-            onPointerDown={(event) => {
-              if (!(event.target instanceof Element) || event.target.closest('[data-v6-image]'))
-                return
-              if (editor.isActive('imageBlock'))
-                editor.commands.setTextSelection(Math.max(1, editor.state.selection.from - 1))
-              setImageSelected(false)
+              width: pageWidth,
+              minHeight: pageHeight * count,
+              transform: `scale(${zoom})`,
+              transformOrigin: 'top left',
+              marginBottom: `${(zoom - 1) * pageHeight * count}px`,
+              backgroundImage:
+                count > 1
+                  ? `repeating-linear-gradient(to bottom, white 0, white ${pageHeight - 12}px, #cbd5e1 ${pageHeight - 12}px, #cbd5e1 ${pageHeight}px)`
+                  : undefined,
             }}
           >
-            <div onContextMenu={openContextMenu}>
-              <EditorContent editor={editor} />
+            <div
+              inert={preview}
+              ref={surfaceRef}
+              className="relative"
+              style={{
+                padding: `${settings.margins.top / 75}px ${settings.margins.right / 75}px ${settings.margins.bottom / 75}px ${settings.margins.left / 75}px`,
+              }}
+              onPointerDown={(event) => {
+                if (!(event.target instanceof Element) || event.target.closest('[data-v6-image]'))
+                  return
+                if (editor.isActive('imageBlock'))
+                  editor.commands.setTextSelection(Math.max(1, editor.state.selection.from - 1))
+                setImageSelected(false)
+              }}
+            >
+              <div onContextMenu={openContextMenu}>
+                <EditorContent editor={editor} />
+              </div>
+              {!preview && <TableControls editor={editor} surfaceRef={surfaceRef} zoom={zoom} />}
+              {contextMenu && (
+                <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
+              )}
             </div>
-            <TableControls editor={editor} surfaceRef={surfaceRef} zoom={zoom} />
-            {contextMenu && <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />}
           </div>
         </div>
-        {imageSelected && (
+        {!preview && imageSelected && (
           <ImageInspector
             key={String(editor.getAttributes('imageBlock').id || '')}
             editor={editor}
@@ -429,6 +448,46 @@ export function V6BuilderEngine({
           />
         )}
       </div>
+      <footer className="flex h-11 shrink-0 items-center gap-3 border-t bg-card px-4 text-xs">
+        <span>
+          Page {Math.min(currentPage, count)} of {count}
+        </span>
+        <span className="hidden sm:block border-l pl-3 text-muted-foreground">
+          A4 · {settings.orientation === 'portrait' ? '210 × 297' : '297 × 210'} mm
+        </span>
+        <div className="hidden min-[520px]:block border-l pl-3">{saveIndicator}</div>
+        <select
+          aria-label="Page view"
+          className="ml-auto bg-card text-foreground"
+          value={fitMode}
+          onChange={(event) => setFitMode(event.target.value)}
+        >
+          <option value="" disabled>
+            Page view
+          </option>
+          <option value="width">Fit width</option>
+          <option value="page">Fit to page</option>
+        </select>
+        <button
+          className="size-8 text-lg"
+          aria-label="Zoom out"
+          disabled={zoom <= 0.25}
+          onClick={() => manualZoom(Math.max(0.25, zoom - 0.1))}
+        >
+          −
+        </button>
+        <button aria-label="Reset zoom" onClick={() => manualZoom(1)}>
+          {Math.round(zoom * 100)}%
+        </button>
+        <button
+          className="size-8 text-lg"
+          aria-label="Zoom in"
+          disabled={zoom >= 1.5}
+          onClick={() => manualZoom(Math.min(1.5, zoom + 0.1))}
+        >
+          +
+        </button>
+      </footer>
     </div>
   )
 }

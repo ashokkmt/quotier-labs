@@ -74,7 +74,7 @@ export function CompanyProfile() {
 
   if (loading) return <div className="py-12 text-center">Loading company profile...</div>
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-12">
+    <div className="space-y-6 max-w-[800px] mx-auto pb-12">
       <div>
         <h1 className="text-2xl font-heading font-bold sm:text-3xl">Company Settings</h1>
         <p className="text-muted-foreground mt-1">
@@ -93,7 +93,10 @@ export function CompanyProfile() {
       )}
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="ql-company space-y-6 p-4 sm:p-7 rounded-xl bg-card border"
+        >
           <Card>
             <CardHeader>
               <CardTitle>Company Information</CardTitle>

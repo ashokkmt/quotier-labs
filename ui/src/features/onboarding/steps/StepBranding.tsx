@@ -26,12 +26,12 @@ export function StepBranding({ form }: any) {
           <FormItem>
             <FormLabel>Company Logo</FormLabel>
             <FormControl>
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed bg-background p-4">
                 <Button type="button" variant="outline" onClick={() => handleUpload(field)}>
                   Choose Image
                 </Button>
                 {field.value && (
-                  <span className="text-sm text-muted-foreground overflow-hidden text-ellipsis w-64">
+                  <span className="text-sm text-muted-foreground overflow-hidden text-ellipsis max-w-full">
                     {field.value}
                   </span>
                 )}

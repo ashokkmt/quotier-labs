@@ -1,5 +1,9 @@
 # Third-Party Notices
 
+## PDF.js
+
+The offline quotation preview uses Mozilla PDF.js (pdfjs-dist), distributed under the Apache License 2.0. See [the license](ui/public/pdfjs-license.txt).
+
 ## Tiptap / ProseMirror
 
 The document editor uses Tiptap and ProseMirror packages, distributed under the MIT License.
