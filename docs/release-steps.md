@@ -288,13 +288,13 @@ From the repository root:
 
 ```bash
 git status --short
-go test -race ./...
-cd frontend
+cd ui
 npm ci
 npm test -- --run
 npm run lint
 npm run build
 cd ..
+go test -race ./...
 ```
 
 Resolve every failure. Review `git diff`, update `plans/WORKLOG.md`, commit all intended source and

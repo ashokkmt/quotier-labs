@@ -2,7 +2,7 @@
 import { readdir, stat, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 
-const target = resolve(process.argv[2] || 'build/bin')
+const target = resolve(process.argv[2] || 'apps/desktop/build/bin')
 const out = resolve(process.argv[3] || 'artifact-sizes.json')
 async function files(root) {
   const entries = await readdir(root, { withFileTypes: true })

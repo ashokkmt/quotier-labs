@@ -27,13 +27,13 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - run: npm ci
-        working-directory: frontend
+        working-directory: ui
       - run: ./scripts/check-runtime-paths.sh
-      - run: go test -race ./...
-      - run: npm test -- --run
-        working-directory: frontend
+      - run: npm test
+        working-directory: ui
       - run: npm run build
-        working-directory: frontend
+        working-directory: ui
+      - run: go test -race ./...
 
   macos:
     needs: verify
@@ -49,7 +49,7 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - run: npm ci
-        working-directory: frontend
+        working-directory: ui
       - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
       - name: Import Developer ID identities
         env:
@@ -99,7 +99,7 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
       - run: npm ci
-        working-directory: frontend
+        working-directory: ui
       - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
       - run: choco install nsis windows-sdk-10-version-2004-all -y
       - name: Prepare DigiCert KeyLocker authentication certificate

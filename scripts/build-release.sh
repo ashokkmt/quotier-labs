@@ -5,8 +5,8 @@ source "$(cd "$(dirname "$0")" && pwd)/lib/build-info.sh"
 [[ -n "$QL_PUBLIC_KEY" ]] || { echo "QUOTIER_UPDATE_PUBLIC_KEY is required so the signed build can verify future releases." >&2; exit 1; }
 
 echo "Testing exact tagged source for $QL_VERSION..."
+(cd "$QL_ROOT/ui" && npm ci && npm test && npm run build)
 (cd "$QL_ROOT" && go test -race ./...)
-(cd "$QL_ROOT/ui" && npm ci && npm run test && npm run build)
 mkdir -p "$QL_ROOT/release-artifacts"
 
 case "$(uname -s)" in

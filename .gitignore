@@ -32,6 +32,7 @@ apps/desktop/build/darwin/*
 !apps/desktop/build/windows/
 apps/desktop/build/windows/*
 !apps/desktop/build/windows/icon.ico
+!apps/desktop/build/windows/wails.exe.manifest
 !apps/desktop/build/windows/installer/
 apps/desktop/build/windows/installer/*
 !apps/desktop/build/windows/installer/project.nsi
@@ -54,6 +55,7 @@ quotierlabs
 .devdata/
 /release-artifacts/
 /local-release-artifacts/
+/artifact-sizes.json
 
 # Temporaries
 temp/

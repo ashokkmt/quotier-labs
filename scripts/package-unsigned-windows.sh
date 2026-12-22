@@ -11,8 +11,8 @@ WAILS_BIN="${WAILS_BIN:-$(command -v wails 2>/dev/null || true)}"
 command -v makensis >/dev/null || { echo "NSIS is required and makensis must be on PATH." >&2; exit 1; }
 
 echo "Testing tagged source for $QL_VERSION..."
+(cd "$QL_ROOT/ui" && npm ci && npm test && npm run build)
 (cd "$QL_ROOT" && go test ./...)
-(cd "$QL_ROOT/ui" && npm ci && npm run test -- --run)
 
 export QL_VERSION QL_PLATFORM_VERSION QL_APP_ID QL_NAME
 export QL_METADATA_VERSION="$QL_WINDOWS_VERSION"

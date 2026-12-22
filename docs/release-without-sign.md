@@ -28,7 +28,7 @@ the other mode's artifacts.
 ### macOS build machine
 
 Install the project toolchain used by the repository: Go, Node/npm, Xcode Command Line Tools, and
-Wails CLI v2.15.0. Install frontend dependencies once with `npm ci` in `frontend/`.
+Wails CLI v2.15.0. The script installs UI dependencies with `npm ci`.
 
 ```bash
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
@@ -41,7 +41,7 @@ certificate. A macOS build must be made on macOS.
 
 Install Go, Node/npm, Git for Windows (including Git Bash), WebView2 runtime/development
 prerequisites required by Wails, Wails CLI v2.15.0, and NSIS with `makensis` on `PATH`. Install
-frontend dependencies once with `npm ci` in `frontend/`.
+MinGW-w64 GCC for SQLite. The script runs `npm ci` in `ui/`.
 
 ```bash
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0

@@ -42,44 +42,93 @@ Quotier Labs relies on **Wails** to act as a bridge between a fast, modern React
 
 ## Development Guide
 
-### Prerequisites
-- [Go 1.25+](https://go.dev/)
-- [Node.js 20+](https://nodejs.org/)
-- [Wails v2 CLI](https://wails.io/docs/gettingstarted/installation)
+### First run on Windows, macOS or Linux
 
-### Running in Development Mode
+Use a Git checkout and run commands from the repository root. Install **Git**, **GNU Make**,
+**Go 1.25.7 or newer**, **Node.js 22.13+ or 24 LTS** with npm, and a native C compiler.
+SQLite uses CGO. Check that `go env CGO_ENABLED` prints `1`.
 
-Always start the desktop app through the repository target:
+| Host | Native requirements |
+| --- | --- |
+| Windows | Use PowerShell, Command Prompt or Git Bash with **Git for Windows** (including Bash), native GNU Make (`make.exe`), WebView2 Runtime and MinGW-w64 GCC. For MSYS2 UCRT64, put `C:\msys64\ucrt64\bin` on PATH and check `gcc --version`. Use Windows builds of Go and Node. The launcher selects Git Bash even when Windows exposes WSL as `bash.exe`. |
+| macOS | Install Xcode Command Line Tools with `xcode-select --install`. They provide Clang and Make. Use the system Bash. |
+| Linux | Use a graphical session with Bash, GCC, Make, pkg-config, GTK 3 and WebKitGTK development headers. On Ubuntu 24.04 install `sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`. The launcher selects Wails’ `webkit2_41` tag when available and otherwise uses WebKitGTK 4.0. |
 
-```bash
+Install the pinned Wails CLI and add the Go binary directory (`go env GOBIN`, or the `bin`
+directory under `go env GOPATH` when empty) to PATH. Reopen the terminal after changing PATH.
+
+```sh
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+wails doctor
+make setup
 make dev
 ```
 
-This derives a development version from the nearest Git tag, injects BuildInfo, enables HMR, disables in-app updating, and keeps all app-controlled test data inside ignored repository storage:
+Resolve missing native dependencies reported by `wails doctor` before launching.
+`make setup` runs these commands in order. You can also run them individually to isolate a failure.
 
-```text
-.devdata/quotier-labs/
-  data/db/quotierlabs.sqlite3
-  data/assets/
-  config/settings.json
-  state/recovery/
-  logs/
-  crashes/
-  cache/
-  backups/
-	  diagnostics/
-  exports/
-  tmp/
+```sh
+go mod download
+npm --prefix ui ci
+npm --prefix ui run build
 ```
 
-Use `make dev-open-data` to inspect it. Use `make dev-reset` for a confirmed, marker-checked reset, or `CONFIRM=1 make dev-reset` in automation. These commands never touch installed beta or production data. Do not run `wails dev` directly: the app deliberately requires the explicit development profile/root.
+`npm ci` installs the locked versions and replaces the existing `ui/node_modules`.
+The UI build type-checks the frontend and creates `ui/dist/index.html`. Go embeds
+`ui/dist` through `ui/embed.go`, even during development. A missing directory can cause
+`pattern all:dist: no matching files found`. The generated Wails bindings are checked in.
 
-The V6 document editor is the permanent editor. Start the desktop app with `make dev`. For a clean local test run:
+### Daily development
 
-```bash
-CONFIRM=1 make dev-reset
-make dev
-```
+Run **`make dev`**. It installs the UI dependencies if Vite is missing and builds the UI if
+`ui/dist/index.html` is absent. Rerun `make setup` after dependency changes. Wails starts
+Vite with hot reload and opens the desktop window. The first native SQLite compilation
+can take several minutes. Stop Wails with Ctrl+C before running tests, generating bindings
+or starting another build. Windows builds create and remove a temporary `.syso` file
+that a concurrent Go test can try to read.
+
+The launcher derives a development version from Git, sets `QUOTIERLABS_DEV_ROOT` to the
+repository, and disables updates. Running `wails dev` directly skips this configuration.
+The application creates the SQLite database and applies embedded migrations at startup.
+No database server or separate migration command is required.
+
+Development data lives under the ignored `.devdata/quotier-labs/` directory. Windows keeps private development logs in `logs/<user SID>/`.
+Use `make dev-open-data` to inspect it. To **delete development data**, close the app, run
+`make dev-reset` and type `DELETE`. The reset checks for the development marker.
+For unattended resets only, `make dev-reset CONFIRM=1` skips the prompt.
+
+### Make targets and scripts
+
+Paths in the script column are relative to `scripts/`. The last group handles native
+distribution. Local development on all three systems needs no signing credentials.
+The manual [Desktop development check](.github/workflows/desktop-check.yml) runs setup,
+tests, a local build and a size report on Windows, macOS and Linux without publishing artifacts.
+
+| Command or caller | Script | What it does and when to use it |
+| --- | --- | --- |
+| `make setup` | Makefile only | Download Go modules, install locked UI dependencies and build the embedded assets on a new checkout. |
+| `make prepare` | Makefile only | Fill in missing Vite or UI output before local development, builds, generation, tests and lint. |
+| Make shell targets | `bash.mjs` | Run shell scripts with Git Bash on Windows or Bash on Unix so the same recipes work across hosts. |
+| `make dev` | `dev.sh` | Start the desktop app with hot reload and isolated development data. |
+| `make build` | `dev.sh build` | Compile a local development app in `apps/desktop/build/bin/` for testing without Vite. |
+| `make generate` | `dev.sh generate` | Regenerate TypeScript bindings in `ui/wailsjs/` after changing Go handlers or exported DTOs. |
+| `make dev-open-data` | Makefile only | Open the development folder in Explorer, Finder or a Linux file manager (requires `xdg-open`). |
+| `make dev-reset` | `dev-reset.sh` | Remove marker-owned development data to test first launch again. |
+| `make test` | Makefile only | Run Go tests with race detection and the Vitest suite before committing. |
+| `make check-runtime-paths` | `check-runtime-paths.sh` | Use ripgrep (`rg`) to detect code bypassing the central storage paths. |
+| `make lint` | `check-runtime-paths.sh` and Makefile | Check runtime paths, run golangci-lint and check UI lint and formatting. |
+| `make perf-bench` | Makefile only | Measure PDF generation time and allocations. |
+| `make perf-size` | `perf/report-size.mjs` | After `make build`, report binary sizes in `artifact-sizes.json`. |
+| Local and release builds | `lib/build-info.sh` | Derive Git version, channel, app identity and Go linker flags. Validate release tags and clean trees. |
+| Wails builds and dev | `run-with-metadata.mjs` | Temporarily apply platform metadata, run Wails from `apps/desktop` and restore the templates on exit. |
+| `make release` | `build-release.sh` | Test a clean signed-release checkout and dispatch packaging on its native host. |
+| Signed macOS build | `package-macos.sh` | Sign and notarize a universal DMG for installation and PKG for updates. |
+| Signed Windows build | `package-windows.sh` | Build and verify a signed per-user NSIS installer. |
+| Windows packaging and NSIS | `windows-sign.cmd` | Run SignTool to sign, timestamp and verify Windows binaries. |
+| `make unsigned-release-macos` | `package-unsigned-macos.sh` | Test a tagged checkout and create an unsigned app and DMG on macOS. |
+| `make unsigned-release-windows` | `package-unsigned-windows.sh` | Test a tagged checkout and create an unsigned EXE and NSIS installer on Windows. |
+| After collecting signed artifacts | `finalize-release.sh` | Validate release inputs, invoke the manifest generator and checksum the metadata. |
+| Called by finalization | `generate-update-manifest.mjs` | Hash packages, record supported platforms and schema versions, and sign the update manifest with Ed25519. |
 
 ### Local performance diagnostics
 
@@ -91,18 +140,11 @@ On macOS, the in-app report intentionally omits native process-tree CPU/RSS/FD/I
 the embedded WebKit host stable; its Go and frontend measurements remain available. Use Instruments
 for native/WebKit memory or CPU investigation.
 
-Use the repeatable workflow and leak interpretation in [`plans/old/monitoring.md`](plans/old/monitoring.md). The report-only baselines are available through:
+See [performance workflows](scripts/perf/README.md). The report-only baselines are available through:
 
 ```bash
 make perf-bench
-make perf-size                 # after a local build has produced build/bin
-```
-
-### Code Generation & Bindings
-If you change any exported Go structs, DTOs, or Wails Handlers (`internal/transport/wails`), run a build or dev loop to regenerate the TypeScript bindings:
-```bash
-cd apps/desktop
-wails generate module
+make perf-size                 # after a local build has produced apps/desktop/build/bin
 ```
 
 ## Building and releases
@@ -160,7 +202,7 @@ Release builds must run on the target OS. They reject a dirty tree and require `
 QUOTIER_UPDATE_PUBLIC_KEY='base64-public-key' make release
 ```
 
-The native scripts are:
+The release target calls the matching native script. For direct invocation, run `make setup` first and export the public key in Bash.
 
 ```bash
 ./scripts/package-macos.sh

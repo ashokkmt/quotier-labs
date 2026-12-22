@@ -1,53 +1,52 @@
-.PHONY: build dev dev-reset dev-open-data test lint generate migrate release unsigned-release-macos unsigned-release-windows check-runtime-paths perf-bench perf-size
+.PHONY: setup prepare build dev generate dev-reset dev-open-data test lint check-runtime-paths \
+        release unsigned-release-macos unsigned-release-windows perf-bench perf-size
 
-build:
-	@./scripts/build-local.sh
+build dev generate: prepare
+	@node scripts/bash.mjs scripts/dev.sh $@
 
-dev:
-	@./scripts/dev.sh
+setup:
+	go mod download
+	npm --prefix ui ci
+	npm --prefix ui run build
+
+# Go embeds ui/dist even when Vite serves the live UI.
+prepare:
+ifeq ($(wildcard ui/node_modules/.bin/vite),)
+	npm --prefix ui ci
+endif
+ifeq ($(wildcard ui/dist/index.html),)
+	npm --prefix ui run build
+endif
 
 dev-reset:
-	@./scripts/dev-reset.sh
+	@node scripts/bash.mjs scripts/dev-reset.sh
 
 dev-open-data:
-	@open .devdata/quotier-labs 2>/dev/null || xdg-open .devdata/quotier-labs
+ifeq ($(OS),Windows_NT)
+	explorer.exe .devdata\quotier-labs
+else
+	open .devdata/quotier-labs || xdg-open .devdata/quotier-labs
+endif
 
-test:
-	@echo "Running Go tests..."
+test: prepare
 	go test -race ./...
-	@echo "Running frontend tests..."
-	cd ui && npm run test --if-present
+	npm --prefix ui test
 
-lint:
-	@./scripts/check-runtime-paths.sh
-	@echo "Running Go linter..."
+lint: prepare check-runtime-paths
 	go run github.com/golangci/golangci-lint/cmd/golangci-lint@latest run ./...
-	@echo "Running frontend linter..."
-	cd ui && npm run lint
-
-generate:
-	@echo "Generating types..."
-	./scripts/generate-types.sh
-
-migrate:
-	@echo "Running migrations..."
-	@mkdir -p "$(CURDIR)/.devdata/quotier-labs/data/db" && printf '%s\n' 'Quotier Labs development data' > "$(CURDIR)/.devdata/quotier-labs/.quotier-devdata"
-	go run github.com/pressly/goose/v3/cmd/goose@v3.27.3 -dir migrations sqlite3 "$(CURDIR)/.devdata/quotier-labs/data/db/quotierlabs.sqlite3" up
+	npm --prefix ui run lint
 
 check-runtime-paths:
-	@./scripts/check-runtime-paths.sh
+	@node scripts/bash.mjs scripts/check-runtime-paths.sh
 
 release:
-	@QL_RELEASE_BUILD=1 ./scripts/build-release.sh
+	@node scripts/bash.mjs scripts/build-release.sh
 
-unsigned-release-macos:
-	@./scripts/package-unsigned-macos.sh
-
-unsigned-release-windows:
-	@./scripts/package-unsigned-windows.sh
+unsigned-release-macos unsigned-release-windows:
+	@node scripts/bash.mjs scripts/package-$(subst -release,,$@).sh
 
 perf-bench:
-	go test -bench=. -benchmem ./internal/application/layoutir ./internal/infrastructure/pdf
+	go test -bench=. -benchmem ./internal/infrastructure/pdf
 
 perf-size:
-	node scripts/perf/report-size.mjs build/bin
+	node scripts/perf/report-size.mjs apps/desktop/build/bin

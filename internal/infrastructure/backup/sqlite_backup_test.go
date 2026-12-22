@@ -109,6 +109,11 @@ func TestBackupRejectsRetiredDocumentSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	if err := db.Exec("CREATE TABLE templates (id TEXT PRIMARY KEY, layout TEXT NOT NULL)").Error; err != nil {
 		t.Fatal(err)
 	}

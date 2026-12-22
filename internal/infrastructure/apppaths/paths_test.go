@@ -1,11 +1,28 @@
 package apppaths
 
 import (
+	"os/user"
 	"path/filepath"
 	"testing"
 
 	"quotierlabs/internal/infrastructure/appidentity"
 )
+
+func TestWindowsDevelopmentLogsArePerUser(t *testing.T) {
+	repo := t.TempDir()
+	account, err := user.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := Resolve(Options{Build: appidentity.BuildInfo{Channel: "development"}, DevRoot: repo, GOOS: "windows"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(repo, ".devdata", "quotier-labs", "logs", account.Uid)
+	if p.LogRoot != want {
+		t.Fatalf("development log root = %q, want %q", p.LogRoot, want)
+	}
+}
 
 func TestDevelopmentPathsStayInRepository(t *testing.T) {
 	repo := t.TempDir()

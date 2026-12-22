@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -79,6 +80,15 @@ func Resolve(opts Options) (Paths, error) {
 		p.ConfigRoot = filepath.Join(root, "config")
 		p.StateRoot = filepath.Join(root, "state")
 		p.LogRoot = filepath.Join(root, "logs")
+		// A copied checkout can contain an NTFS-protected log owned by
+		// another account. Keep each developer's private ACL intact.
+		if goos == "windows" {
+			account, err := user.Current()
+			if err != nil {
+				return Paths{}, fmt.Errorf("resolve development log owner: %w", err)
+			}
+			p.LogRoot = filepath.Join(p.LogRoot, account.Uid)
+		}
 		p.CrashRoot = filepath.Join(root, "crashes")
 		p.CacheRoot = filepath.Join(root, "cache")
 		p.WebViewRoot = filepath.Join(root, "webview")

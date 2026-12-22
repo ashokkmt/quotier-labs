@@ -1,5 +1,8 @@
 # Quotier Labs Desktop Runtime, Updates, and Release System
 
+> Historical handoff. Use the [README](../README.md#development-guide) for current commands
+> and [release steps](release-steps.md) for distribution. Linux packaging is deferred.
+
 This document explains the desktop runtime and release system now implemented in Quotier Labs. It is both an engineering handoff and an operator runbook. It covers development runs, installed application data, backup and recovery, version injection, signed native packages, the GitHub release workflow, in-app updates, database migrations, and the V5-only document boundary.
 
 ## 1. System outcome
@@ -243,7 +246,7 @@ The shared identity/version gate. It validates release tags and cleanliness, der
 
 Runs Wails development mode with HMR, injected development BuildInfo, explicit repository root, development identity, and disabled updater. This is what `make dev` invokes.
 
-### `scripts/build-local.sh`
+### `scripts/dev.sh build`
 
 Creates a local packaged development build with the same repository-local runtime-data behavior as `make dev`. It checks that the pinned Wails CLI exists and injects metadata. This is what `make build` invokes.
 
@@ -271,10 +274,6 @@ Build the per-user NSIS package on Windows, sign the app, let NSIS sign its gene
 
 Builds the universal app, signs and verifies the bundle, creates the signed/notarized/stapled manual-install DMG, creates the signed/notarized/stapled native-update PKG, assesses both, and writes checksums.
 
-### `scripts/package-linux.sh`
-
-Builds the Linux application, assembles and validates a Debian package with desktop integration, creates SHA-256 metadata, and creates a required detached GPG signature.
-
 ### `scripts/generate-update-manifest.mjs`
 
 Finds the installable native artifacts, computes exact sizes and SHA-256 hashes, derives resulting database schema from migrations, creates the channel/app/schema-bound update manifest, signs its exact bytes with Ed25519, and verifies that the private key matches the public key embedded in the released apps.
@@ -296,7 +295,7 @@ Validates the release/tag context and required compatibility variables, invokes 
 | `make test` | Go race suite and frontend tests |
 | `make lint` | runtime-path policy, Go lint, frontend lint |
 | `make generate` | regenerate bindings/types |
-| `make migrate` | apply Goose to the marked development database only |
+| `make setup` | download dependencies and build the UI. The app runs migrations at startup |
 | `make release` | signed native package for the current host |
 
 ## 10. GitHub release workflow
@@ -341,8 +340,8 @@ Do not move `v1.3.0-beta.1`; it permanently names its existing commit. After thi
 
 ```bash
 git status
-go test -race ./...
-cd frontend && npm ci && npm test -- --run && npm run build && cd ..
+make setup
+make test
 
 # Next beta example
 git tag -s v1.3.0-beta.2 -m "Quotier Labs v1.3.0-beta.2"
