@@ -197,9 +197,13 @@ func (s *Service) RestoreBackup(ctx context.Context, path string) (err error) {
 		}
 		return fmt.Errorf("backup is not restorable")
 	}
-	// Missing live PDFs prevent a complete rollback ZIP. Restore still retains the original database and asset directory.
-	if _, err := s.CreateBackup(ctx, filepath.Join(s.stateRoot, "restore-backups")); err != nil && !errors.Is(err, backup_domain.ErrDamagedPDF) {
-		return fmt.Errorf("create pre-restore rollback backup: %w", err)
+	// A fresh profile has no active company. The restore also keeps the original database and assets.
+	if _, err := s.companyRepo.GetActive(ctx); err == nil {
+		if _, err := s.CreateBackup(ctx, filepath.Join(s.stateRoot, "restore-backups")); err != nil && !errors.Is(err, backup_domain.ErrDamagedPDF) {
+			return fmt.Errorf("create pre-restore rollback backup: %w", err)
+		}
+	} else if !errors.Is(err, domain.ErrNotFound) {
+		return fmt.Errorf("check current company before restore: %w", err)
 	}
 	return s.backupRepo.RestoreBackup(ctx, path, s.currentDBPath, s.assetsRoot)
 }

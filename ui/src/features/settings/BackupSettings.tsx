@@ -9,24 +9,13 @@ import {
   ChooseAutoBackupDirectory,
   DisableAutoBackup,
   GetAutoBackupSettings,
-  RestoreBackup,
-  ValidateBackup,
 } from '../../../bindings/quotierlabs/internal/transport/wails/backuphandler'
 import { Download, FileArchive, FolderOpen, Upload } from 'lucide-react'
-import type * as backup from '../../../bindings/quotierlabs/internal/domain/backup/models'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { RestoreButton } from './RestoreButton'
 
 export function BackupSettings() {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [restoreCandidate, setRestoreCandidate] = useState<backup.ValidationResult | null>(null)
   const [automatic, setAutomatic] = useState<AutoBackupSettings | null>(null)
 
   useEffect(() => {
@@ -50,38 +39,6 @@ export function BackupSettings() {
       }
     } finally {
       setLoading(false)
-    }
-  }
-
-  const handleRestore = async () => {
-    try {
-      const validation = await ValidateBackup()
-      if (!validation) return
-
-      if (!validation.is_valid) {
-        toast({ title: 'Invalid Backup', description: validation.error, variant: 'destructive' })
-        return
-      }
-
-      setRestoreCandidate(validation)
-    } catch (err: any) {
-      if (err.message !== 'restore cancelled') {
-        toast({ title: 'Restore Failed', description: err.toString(), variant: 'destructive' })
-      }
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const confirmRestore = async () => {
-    if (!restoreCandidate?.info?.path) return
-    setLoading(true)
-    try {
-      await RestoreBackup(restoreCandidate.info.path)
-    } catch (err: any) {
-      toast({ title: 'Restore failed', description: err.toString(), variant: 'destructive' })
-      setLoading(false)
-      setRestoreCandidate(null)
     }
   }
 
@@ -124,14 +81,7 @@ export function BackupSettings() {
             Restore from a ZIP archive.{' '}
             <strong className="text-destructive">This replaces all current data.</strong>
           </p>
-          <Button
-            variant="outline"
-            onClick={handleRestore}
-            disabled={loading}
-            className="w-full border-destructive/60 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:text-destructive"
-          >
-            Restore from File
-          </Button>
+          <RestoreButton loading={loading} setLoading={setLoading} />
         </div>
       </div>
 
@@ -239,44 +189,9 @@ export function BackupSettings() {
       </div>
 
       <div className="border-t bg-muted/20 px-5 py-4 text-xs text-muted-foreground sm:px-6">
-        Backups contain your database and managed images. They are not encrypted; choose a private
-        location.
+        Backups contain your database, quotation PDFs and managed images. Choose a private location
+        because the archive is unencrypted.
       </div>
-
-      <Dialog
-        open={Boolean(restoreCandidate)}
-        onOpenChange={(open) => !open && !loading && setRestoreCandidate(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Restore this backup?</DialogTitle>
-            <DialogDescription>
-              This replaces the current local database and managed images, then closes Quotier Labs
-              so the restored data can be opened safely.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="rounded-lg border bg-muted/30 p-4 text-sm">
-            <p className="font-medium">{restoreCandidate?.info?.metadata.company_name}</p>
-            <p className="mt-1 text-muted-foreground">
-              Created{' '}
-              {restoreCandidate?.info?.metadata.created_at
-                ? new Date(restoreCandidate.info.metadata.created_at).toLocaleString()
-                : 'on an unknown date'}
-            </p>
-            <p className="mt-1 text-muted-foreground">
-              App version {restoreCandidate?.info?.metadata.app_version}
-            </p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" disabled={loading} onClick={() => setRestoreCandidate(null)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" disabled={loading} onClick={confirmRestore}>
-              {loading ? 'Restoring…' : 'Replace data and restart'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </section>
   )
 }

@@ -46,6 +46,20 @@ func testPDF(t *testing.T, pages int) *quotationpdf.Attachment {
 
 func setupPDF(t *testing.T) (apppaths.Paths, *quotationpdf.Store, *Service, *AutoBackupManager) {
 	t.Helper()
+	p, store, svc, auto := emptyProfile(t)
+	db, err := sql.Open("sqlite3", p.DBPath())
+	must(t, err)
+	defer db.Close()
+	_, err = db.Exec("INSERT INTO companies(id,name,currency,is_active,created_at,updated_at) VALUES ('co','Test','INR',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)")
+	must(t, err)
+	_, err = db.Exec("INSERT INTO customers(id,company_id,name,created_at,updated_at) VALUES ('customer','co','Test',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)")
+	must(t, err)
+
+	return p, store, svc, auto
+}
+
+func emptyProfile(t *testing.T) (apppaths.Paths, *quotationpdf.Store, *Service, *AutoBackupManager) {
+	t.Helper()
 	dir := t.TempDir()
 	p := apppaths.Paths{DataRoot: dir, StateRoot: dir, TempRoot: dir, BackupRoot: filepath.Join(dir, "backups")}
 	for _, d := range []string{filepath.Dir(p.DBPath()), p.AssetsRoot(), p.BackupRoot} {
@@ -56,8 +70,6 @@ func setupPDF(t *testing.T) (apppaths.Paths, *quotationpdf.Store, *Service, *Aut
 	conn, err := db.DB()
 	must(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
-	must(t, db.Exec("INSERT INTO companies(id,name,currency,is_active,created_at,updated_at) VALUES ('co','Test','INR',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").Error)
-	must(t, db.Exec("INSERT INTO customers(id,company_id,name,created_at,updated_at) VALUES ('customer','co','Test',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").Error)
 	ids := id.NewULIDGenerator()
 	settings := sqlite.NewSettingsRepository(db)
 	companies := sqlite.NewCompanyRepository(db)

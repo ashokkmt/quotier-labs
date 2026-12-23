@@ -1,3 +1,5 @@
+import { Toaster } from '@/components/ui/toaster'
+import { RestoreButton } from '../../settings/RestoreButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Check, ArrowRight, ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
@@ -107,6 +109,7 @@ export function OnboardingWizard() {
 
   return (
     <main className="h-dvh overflow-auto bg-background">
+      <Toaster />
       <header className="sticky top-0 z-10 flex h-[70px] items-center justify-between border-b bg-card px-5 sm:px-10">
         <strong className="text-xl">Quotier Labs</strong>
         <div className="w-10">
@@ -202,6 +205,14 @@ export function OnboardingWizard() {
               </CardFooter>
             </form>
           </Form>
+          {currentStep === 0 && (
+            <div className="border-t p-5 sm:px-7 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-muted-foreground text-sm">
+                Already have a Quotier Labs backup?
+              </span>
+              <RestoreButton setup loading={isSubmitting} setLoading={setIsSubmitting} />
+            </div>
+          )}
         </Card>
       </div>
     </main>
