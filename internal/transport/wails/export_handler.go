@@ -38,7 +38,7 @@ func NewExportHandler(
 	}
 }
 
-func (h *ExportHandler) Startup(ctx context.Context) {
+func (h *ExportHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

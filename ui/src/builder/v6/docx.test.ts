@@ -5,6 +5,8 @@ import { GetImageDataURI } from '../../../wailsjs/go/wails/CompanyHandler'
 import { generateV6Docx, generateV6DocxPackage } from './docx'
 
 vi.mock('../../../wailsjs/go/wails/CompanyHandler', () => ({
+  SelectImage: vi.fn(),
+  GetActiveCompany: vi.fn(),
   GetImageDataURI: vi.fn(
     async () =>
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',

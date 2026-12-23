@@ -15,7 +15,7 @@ type LegacyHandler struct {
 func NewLegacyHandler(service *legacydata.Service) *LegacyHandler {
 	return &LegacyHandler{service: service}
 }
-func (h *LegacyHandler) Startup(ctx context.Context) { h.ctx = ctx }
+func (h *LegacyHandler) startup(ctx context.Context) { h.ctx = ctx }
 func (h *LegacyHandler) DiscoverLegacyData() ([]legacydata.Candidate, error) {
 	return h.service.Discover(h.ctx)
 }

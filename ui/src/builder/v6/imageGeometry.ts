@@ -43,3 +43,17 @@ export function resizeImageFromHandle(
     offsetY: start.offsetY + (options.floating && handle.includes('n') ? actualY : 0),
   }
 }
+
+export function fitImage(
+  width: number,
+  height: number,
+  maxWidth: number,
+  maxHeight: number,
+  degrees = 0,
+) {
+  const angle = (degrees * Math.PI) / 180
+  const c = Math.abs(Math.cos(angle)),
+    s = Math.abs(Math.sin(angle))
+  const k = Math.min(1, maxWidth / (width * c + height * s), maxHeight / (width * s + height * c))
+  return { width: clampSize(Math.floor(width * k)), height: clampSize(Math.floor(height * k)) }
+}

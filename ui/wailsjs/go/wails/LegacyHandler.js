@@ -13,7 +13,3 @@ export function ImportLegacyData(arg1) {
 export function SkipLegacyData() {
   return window['go']['wails']['LegacyHandler']['SkipLegacyData']();
 }
-
-export function Startup(arg1) {
-  return window['go']['wails']['LegacyHandler']['Startup'](arg1);
-}

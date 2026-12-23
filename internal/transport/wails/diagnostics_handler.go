@@ -23,7 +23,7 @@ type DiagnosticsHandler struct {
 func NewDiagnosticsHandler(manager *diagnostics.Manager) *DiagnosticsHandler {
 	return &DiagnosticsHandler{manager: manager}
 }
-func (h *DiagnosticsHandler) Startup(ctx context.Context)              { h.ctx = ctx }
+func (h *DiagnosticsHandler) startup(ctx context.Context)              { h.ctx = ctx }
 func (h *DiagnosticsHandler) GetDiagnosticsStatus() diagnostics.Status { return h.manager.Status() }
 func (h *DiagnosticsHandler) StartDiagnosticsRecording(scenario string) (diagnostics.Status, error) {
 	return h.manager.Start(scenario)

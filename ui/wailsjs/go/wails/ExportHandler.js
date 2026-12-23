@@ -25,7 +25,3 @@ export function SavePDF(arg1, arg2) {
 export function SharePDF(arg1, arg2) {
   return window['go']['wails']['ExportHandler']['SharePDF'](arg1, arg2);
 }
-
-export function Startup(arg1) {
-  return window['go']['wails']['ExportHandler']['Startup'](arg1);
-}

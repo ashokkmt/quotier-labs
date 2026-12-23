@@ -22,16 +22,13 @@ func layoutLineItems(doc *documentv6.Document, attrs documentv6.LineItemTableAtt
 	configured := 0.0
 	for index, column := range columns {
 		physical[index] = float64(column.Width) / duPerMM
-		configured += physical[index]
-	}
-	if configured == 0 {
-		for index, column := range columns {
+		if physical[index] <= 0 {
 			physical[index] = width * lineItemColumnWeight(column.Key) / lineItemWeights(columns)
 		}
-	} else {
-		for index := range physical {
-			physical[index] = width * physical[index] / configured
-		}
+		configured += physical[index]
+	}
+	for index := range physical {
+		physical[index] = width * physical[index] / configured
 	}
 	headings := make([]string, len(columns))
 	for index, column := range columns {

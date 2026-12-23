@@ -160,8 +160,7 @@ func ProvideRecorder(manager *diagnostics.Manager) []diagnostics2.Recorder {
 	return []diagnostics2.Recorder{manager}
 }
 
-var InfrastructureSet = wire.NewSet(id.NewULIDGenerator, logging.NewSink, logging.NewLogger, diagnostics.NewManager, ProvidePreferences,
-	ProvideRecovery,
+var InfrastructureSet = wire.NewSet(id.NewULIDGenerator, logging.NewSink, logging.NewLogger, diagnostics.NewManager, ProvidePreferences, wire.Bind(new(update.PreferenceStore), new(*config.Store)), ProvideRecovery,
 	ProvideDB,
 	ProvideCurrentDBPath,
 	ProvideSchemaVersion, legacydata.NewService, sqlite.NewGormTxManager, sqlite.NewCompanyRepository, sqlite.NewCustomerRepository, sqlite.NewTemplateRepository, sqlite.NewQuotationRepository, sqlite.NewNumberSequenceRepository, sqlite.NewSettingsRepository, ProvidePDFGenerator, pdf.NewLayoutMetrics, os.NewPrintService, os.NewShareService, backup.NewSQLiteBackupService, wire.Bind(new(backup2.BackupRepo), new(*backup.SQLiteBackupService)), ProvideRecorder, export.NewCSVExportService, csvimport.NewCSVImportService, wire.Bind(new(document.PrintService), new(*os.PrintService)), wire.Bind(new(document.ShareService), new(*os.ShareService)),

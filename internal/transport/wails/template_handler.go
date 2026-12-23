@@ -24,7 +24,7 @@ func NewTemplateHandler(
 	}
 }
 
-func (h *TemplateHandler) Startup(ctx context.Context) {
+func (h *TemplateHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

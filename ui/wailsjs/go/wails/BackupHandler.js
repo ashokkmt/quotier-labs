@@ -42,10 +42,6 @@ export function SelectImportFile() {
   return window['go']['wails']['BackupHandler']['SelectImportFile']();
 }
 
-export function Startup(arg1) {
-  return window['go']['wails']['BackupHandler']['Startup'](arg1);
-}
-
 export function ValidateBackup() {
   return window['go']['wails']['BackupHandler']['ValidateBackup']();
 }

@@ -196,8 +196,9 @@ export function resizeTableColumnBoundary(
   boundary: number,
   delta: number,
 ) {
-  const table = validRectangularTable(editor, target)
-  if (!table || boundary < 0 || boundary > target.columns) return false
+  const table = editor.state.doc.nodeAt(target.tablePos)
+  if (!table || table.type.name !== 'table' || boundary < 0 || boundary > target.columns)
+    return false
   const widths = physicalColumnWidths(table)
   if (boundary === 0) widths[0] = clampV6TableTrack(widths[0] - delta)
   else if (boundary === widths.length)
@@ -212,20 +213,29 @@ export function resizeTableColumnBoundary(
     widths[boundary - 1] = Math.round(left + allowed)
     widths[boundary] = Math.round(right - allowed)
   }
-  return replaceTable(
-    editor,
-    target,
-    table,
-    children(table),
-    target.row,
-    Math.min(target.column, widths.length - 1),
-    {
-      ...table.attrs,
-      column_widths: widths,
-      width: widths.reduce((sum, width) => sum + width, 0),
-    },
-    widths,
-  )
+  const available = editor.isInitialized ? editor.view.dom?.clientWidth * 75 : 0
+  if (available && (boundary === 0 || boundary === widths.length)) {
+    const edge = boundary === 0 ? 0 : widths.length - 1
+    const excess = widths.reduce((a, b) => a + b, 0) - available
+    if (excess > 0) widths[edge] = clampV6TableTrack(widths[edge] - excess)
+  }
+  const map = TableMap.get(table)
+  const tr = editor.state.tr.setNodeMarkup(target.tablePos, undefined, {
+    ...table.attrs,
+    column_widths: widths,
+    width: widths.reduce((a, b) => a + b, 0),
+  })
+  for (const offset of new Set(map.map)) {
+    const cell = table.nodeAt(offset)
+    if (!cell) continue
+    const { left, right } = map.findCell(offset)
+    tr.setNodeMarkup(target.tablePos + 1 + offset, undefined, {
+      ...cell.attrs,
+      colwidth: widths.slice(left, right).map((w) => Math.round(w / 75)),
+    })
+  }
+  editor.view.dispatch(tr)
+  return true
 }
 
 export function resizeTableRowBoundary(
@@ -235,8 +245,9 @@ export function resizeTableRowBoundary(
   delta: number,
   minimums: number[] = [],
 ) {
-  const table = validRectangularTable(editor, target)
-  if (!table || boundary < 0 || boundary > table.childCount) return false
+  const table = editor.state.doc.nodeAt(target.tablePos)
+  if (!table || table.type.name !== 'table' || boundary < 0 || boundary > table.childCount)
+    return false
   const heights = children(table).map((row, index) =>
     Math.max(Number(row.attrs.min_height || 0), minimums[index] || V6_EMPTY_ROW_MIN_HEIGHT),
   )
@@ -326,8 +337,10 @@ function replaceTable(
 
 function physicalColumnWidths(table: ProseMirrorNode) {
   const stored = Array.isArray(table.attrs.column_widths) ? [...table.attrs.column_widths] : []
-  return Array.from({ length: table.firstChild?.childCount ?? 0 }, (_, index) => {
-    const colwidth = table.firstChild?.child(index).attrs.colwidth
+  const map = TableMap.get(table)
+  return Array.from({ length: map.width }, (_, index) => {
+    if (stored.length === map.width && stored[index] > 0) return Number(stored[index])
+    const colwidth = table.nodeAt(map.map[index])?.attrs.colwidth
     const pixels = Array.isArray(colwidth) ? Number(colwidth[0]) : 0
     return pixels > 0 ? Math.round(pixels * 75) : Number(stored[index] || 15000)
   })

@@ -21,7 +21,7 @@ export function calculateAdvisoryTotals(rows: AdvisoryLineItem[]) {
       : discounted
     const lineTax = row.tax_inclusive
       ? discounted - taxable
-      : Math.round((taxable * row.tax_rate) / 100)
+      : Math.round(taxable * (row.tax_rate / 100))
     subtotal += base
     discount += row.discount
     tax += lineTax

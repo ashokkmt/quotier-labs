@@ -37,7 +37,7 @@ func NewBackupHandler(
 	}
 }
 
-func (h *BackupHandler) Startup(ctx context.Context) {
+func (h *BackupHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

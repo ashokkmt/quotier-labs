@@ -37,10 +37,11 @@ func layoutTable(doc *documentv6.Document, node documentv6.Node, attrs documentv
 		occupied[row] = make([]bool, len(columns))
 	}
 	heights := make([]float64, len(node.Content))
+	for i, row := range node.Content {
+		heights[i] = math.Max(8, float64(decode[documentv6.TableRowAttrs](row.Attrs).MinHeight)/duPerMM)
+	}
 	placements := make([]tableCellPlacement, 0)
 	for rowIndex, rowNode := range node.Content {
-		rowAttrs := decode[documentv6.TableRowAttrs](rowNode.Attrs)
-		heights[rowIndex] = math.Max(8, float64(rowAttrs.MinHeight)/duPerMM)
 		column := 0
 		for _, cellNode := range rowNode.Content {
 			for occupied[rowIndex][column] {

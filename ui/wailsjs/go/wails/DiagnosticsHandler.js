@@ -30,10 +30,6 @@ export function StartDiagnosticsRecording(arg1) {
   return window['go']['wails']['DiagnosticsHandler']['StartDiagnosticsRecording'](arg1);
 }
 
-export function Startup(arg1) {
-  return window['go']['wails']['DiagnosticsHandler']['Startup'](arg1);
-}
-
 export function StopDiagnosticsRecording() {
   return window['go']['wails']['DiagnosticsHandler']['StopDiagnosticsRecording']();
 }

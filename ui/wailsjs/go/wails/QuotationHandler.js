@@ -38,10 +38,6 @@ export function SaveQuotationDocument(arg1) {
   return window['go']['wails']['QuotationHandler']['SaveQuotationDocument'](arg1);
 }
 
-export function Startup(arg1) {
-  return window['go']['wails']['QuotationHandler']['Startup'](arg1);
-}
-
 export function UpdateQuotationCustomer(arg1) {
   return window['go']['wails']['QuotationHandler']['UpdateQuotationCustomer'](arg1);
 }

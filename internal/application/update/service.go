@@ -114,7 +114,12 @@ type Provider interface {
 type githubProvider struct {
 	client      *http.Client
 	cachePath   string
-	preferences *appconfig.Store
+	preferences PreferenceStore
+}
+
+type PreferenceStore interface {
+	Load() (appconfig.Preferences, error)
+	Update(func(*appconfig.Preferences) error) (appconfig.Preferences, error)
 }
 
 type Service struct {
@@ -125,12 +130,12 @@ type Service struct {
 	manifest       *Manifest
 	asset          *Asset
 	downloadedPath string
-	preferences    *appconfig.Store
+	preferences    PreferenceStore
 	provider       Provider
 	dbSchema       int
 }
 
-func NewService(build appidentity.BuildInfo, paths apppaths.Paths, preferences *appconfig.Store, schemaVersion int64) *Service {
+func NewService(build appidentity.BuildInfo, paths apppaths.Paths, preferences PreferenceStore, schemaVersion int64) *Service {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSHandshakeTimeout = 15 * time.Second
 	transport.ResponseHeaderTimeout = 30 * time.Second

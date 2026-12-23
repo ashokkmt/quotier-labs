@@ -420,14 +420,19 @@ export function InsertMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem
-          onSelect={() =>
+          onSelect={() => {
+            const track = Math.max(3600, Math.floor((editor.view.dom.clientWidth * 75) / 3))
             editor
               .chain()
               .focus()
               .insertTable({ rows: 2, cols: 3, withHeaderRow: false })
-              .updateAttributes('table', { id: nodeID(), column_widths: [15000, 15000, 15000] })
+              .updateAttributes('table', {
+                id: nodeID(),
+                width: track * 3,
+                column_widths: [track, track, track],
+              })
               .run()
-          }
+          }}
         >
           Table
         </DropdownMenuItem>

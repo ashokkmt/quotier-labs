@@ -28,7 +28,7 @@ func NewQuotationHandler(
 	}
 }
 
-func (h *QuotationHandler) Startup(ctx context.Context) {
+func (h *QuotationHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

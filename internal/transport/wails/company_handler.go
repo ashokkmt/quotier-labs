@@ -27,7 +27,7 @@ func NewCompanyHandler(
 	}
 }
 
-func (h *CompanyHandler) Startup(ctx context.Context) {
+func (h *CompanyHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

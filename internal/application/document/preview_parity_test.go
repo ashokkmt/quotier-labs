@@ -3,6 +3,7 @@ package document_test
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 // always matches the exported bytes.
 func TestPreviewAndExportProduceIdenticalBytes(t *testing.T) {
 	doc := documentv6.NewBlank("parity")
+	doc.Body.Content[0].Content = []documentv6.Node{{Type: "text", Text: strings.Repeat("Quotation text. ", 900)}}
 	raw, _ := json.Marshal(doc)
 	q := &domain.Quotation{
 		ID:     "q-v6-parity",

@@ -1,14 +1,9 @@
+import { fitImage } from './imageGeometry'
 import { useEffect, useRef, useState } from 'react'
-import { EditorContent, useEditor } from '@tiptap/react'
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { Loader2 } from 'lucide-react'
-import {
-  SelectImage,
-  GetImageDataURI,
-  GetActiveCompany,
-} from '../../../wailsjs/go/wails/CompanyHandler'
-import { GetCustomer } from '../../../wailsjs/go/wails/CustomerHandler'
-import { SaveDOCX } from '../../../wailsjs/go/wails/ExportHandler'
-import { RecalculateQuotation } from '../../../wailsjs/go/wails/QuotationHandler'
+import { desktop } from '@/services/desktop'
+import { BuilderContext, type BuilderServices } from './builderServices'
 import { useToast } from '@/hooks/use-toast'
 import { v6Extensions } from './extensions'
 import {
@@ -30,15 +25,10 @@ import { TableControls } from './TableControls'
 import { ContextMenu, type MenuItem } from './ContextMenu'
 import { ImageInspector } from './ImageInspector'
 
-type PageMap = {
-  pageWidth: number
-  pageHeight: number
-  pageCount: number
-  ranges: Array<{ nodeId: string; page: number; y: number; height: number }>
-  diagnostics: Array<{ code: string; nodeId: string; message: string }>
-}
+import { PageContext, alignPageGaps, paginationKey, pageGap, type PageMap } from './pagination'
 
 export function V6BuilderEngine({
+  services = desktop,
   saveIndicator,
   preview = false,
   document,
@@ -48,6 +38,7 @@ export function V6BuilderEngine({
   quotationContext,
   prepareExport,
 }: {
+  services?: BuilderServices
   saveIndicator?: React.ReactNode
   preview?: boolean
   document: V6Document
@@ -57,6 +48,14 @@ export function V6BuilderEngine({
   quotationContext?: any
   prepareExport?: (document: V6Document) => Promise<any>
 }) {
+  const {
+    GetActiveCompany,
+    GetImageDataURI,
+    SelectImage,
+    GetCustomer,
+    SaveDOCX,
+    RecalculateQuotation,
+  } = services
   const [settings, setSettings] = useState<V6Settings>(document.settings)
   const [exportingDOCX, setExportingDOCX] = useState(false)
   const docxAbortRef = useRef<AbortController | null>(null)
@@ -71,6 +70,10 @@ export function V6BuilderEngine({
   const [pageMapFailed, setPageMapFailed] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<'document' | 'stories'>('document')
+  const resolver = useRef(resolvePageMap)
+  useEffect(() => {
+    resolver.current = resolvePageMap
+  }, [resolvePageMap])
   const [revision, setRevision] = useState(0)
   const [imageSelected, setImageSelected] = useState(false)
   const [zoom, setZoom] = useState(1)
@@ -96,14 +99,14 @@ export function V6BuilderEngine({
   }, [settings, assets, stories, document])
 
   useEffect(() => {
-    loadDocumentFonts().catch((error) =>
+    loadDocumentFonts(services.GetDocumentFonts).catch((error) =>
       toast({
         title: 'Document fonts unavailable',
         description: String(error),
         variant: 'destructive',
       }),
     )
-  }, [toast])
+  }, [toast, services])
 
   useEffect(() => () => docxAbortRef.current?.abort(), [])
 
@@ -140,9 +143,18 @@ export function V6BuilderEngine({
       emit(editor.getJSON())
     },
     onSelectionUpdate: ({ editor }) => {
-      setRevision((value) => value + 1)
       setImageSelected(editor.isActive('imageBlock'))
     },
+  })
+
+  // Refresh toolbar state on caret changes without scheduling another Go layout.
+  useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      selection: editor?.state.selection,
+      marks: editor?.state.storedMarks,
+    }),
+    equalityFn: (a, b) => a.selection === b?.selection && a.marks === b?.marks,
   })
 
   useEffect(() => {
@@ -150,9 +162,11 @@ export function V6BuilderEngine({
   }, [editor, preview])
 
   useEffect(() => {
+    const resolvePageMap = resolver.current
     if (!editor || !resolvePageMap) return
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
+      const source = editor.state.doc
       const current = {
         ...latestRef.current,
         body: normalizeV6Body(editor.getJSON()),
@@ -162,7 +176,13 @@ export function V6BuilderEngine({
       }
       resolvePageMap(current)
         .then((map) => {
-          if (!controller.signal.aborted) {
+          if (!controller.signal.aborted && !editor.isDestroyed && source === editor.state.doc) {
+            editor.view.dispatch(
+              editor.state.tr
+                .setMeta(paginationKey, map)
+                .setMeta('v6Styles', current.styles)
+                .setMeta('addToHistory', false),
+            )
             setPageMap(map)
             setPageMapFailed(false)
           }
@@ -175,39 +195,23 @@ export function V6BuilderEngine({
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [editor, resolvePageMap, revision, settings, assets, stories])
+  }, [editor, revision, settings, assets, stories])
 
-  // The editor remains one semantic ProseMirror document. Page gaps are derived from the
-  // authoritative Go page map, so header/footer reservations never enter saved document JSON.
   useEffect(() => {
-    if (!editor || !surfaceRef.current) return
-    const nodes = surfaceRef.current.querySelectorAll<HTMLElement>('[data-v6-node-id]')
-    nodes.forEach((node) => {
-      node.style.marginBottom = ''
+    if (!editor || !pageMap) return
+    const frame = requestAnimationFrame(() => {
+      if (!editor.isDestroyed) {
+        alignPageGaps(editor.view.dom, zoom)
+        if (editor.view.dom.querySelector('[data-cell-target]'))
+          alignPageGaps(editor.view.dom, zoom)
+      }
     })
-    if (!pageMap || pageMap.pageCount < 2) return
-    const byPage = new Map<number, { nodeId: string; y: number; height: number }>()
-    for (const range of pageMap.ranges) {
-      const current = byPage.get(range.page)
-      if (!current || range.y + range.height > current.y + current.height)
-        byPage.set(range.page, range)
-    }
-    for (const [page, range] of byPage) {
-      if (page >= pageMap.pageCount) continue
-      const node = [...nodes].find((candidate) => {
-        const id = candidate.dataset.v6NodeId || ''
-        return id === range.nodeId || range.nodeId.startsWith(`${id}-`)
-      })
-      if (!node) continue
-      const remaining = Math.max(0, pageMap.pageHeight - range.y - range.height)
-      const nextTop = settings.margins.top
-      node.style.marginBottom = `${(remaining + nextTop) / 75 + 12}px`
-    }
-  }, [editor, pageMap, settings.margins.top])
-
+    return () => cancelAnimationFrame(frame)
+  }, [editor, pageMap, zoom])
   const [fitMode, setFitMode] = useState('')
   const pageWidth = (settings.orientation === 'portrait' ? V6_A4.width : V6_A4.height) / 75
   const pageHeight = (settings.orientation === 'portrait' ? V6_A4.height : V6_A4.width) / 75
+  const pitch = pageHeight + pageGap
   useEffect(() => {
     const viewport = viewportRef.current
     if (!viewport || !fitMode) return
@@ -237,9 +241,13 @@ export function V6BuilderEngine({
       if (!source) return
       const uri = await GetImageDataURI(source)
       const dimensions = await imageDimensions(uri)
-      const maxWidth = 36000
-      const width = Math.min(maxWidth, Math.round(dimensions.width * 75))
-      const height = Math.max(100, Math.round((width * dimensions.height) / dimensions.width))
+      const { width, height } = fitImage(
+        dimensions.width * 75,
+        dimensions.height * 75,
+        pageWidth * 75 - settings.margins.left - settings.margins.right,
+        (pageMap?.bodyBottom ?? pageHeight * 75 - settings.margins.bottom) -
+          (pageMap?.bodyTop ?? settings.margins.top),
+      )
       const nextAssets = [
         ...assetsRef.current.filter((asset) => asset.source !== source),
         { source, pixel_width: dimensions.width, pixel_height: dimensions.height },
@@ -292,6 +300,7 @@ export function V6BuilderEngine({
         current,
         fieldValues(company, customer, authoritativeQuotation, calculation),
         controller.signal,
+        GetImageDataURI,
       )
       const encoded = bytesToBase64(new Uint8Array(buffer))
       const path = await SaveDOCX(encoded, `${safeName(exportName)}.docx`)
@@ -389,7 +398,7 @@ export function V6BuilderEngine({
       <div
         ref={viewportRef}
         onScroll={(event) =>
-          setCurrentPage(1 + Math.floor(event.currentTarget.scrollTop / (pageHeight * zoom) + 0.5))
+          setCurrentPage(1 + Math.floor(event.currentTarget.scrollTop / (pitch * zoom) + 0.5))
         }
         className="v6-editor-scroller min-h-0 flex-1 overflow-auto px-4 py-8"
       >
@@ -405,22 +414,28 @@ export function V6BuilderEngine({
             className="relative bg-white text-gray-950 shadow-xl"
             style={{
               width: pageWidth,
-              minHeight: pageHeight * count,
+              minHeight: pitch * count - pageGap,
               transform: `scale(${zoom})`,
               transformOrigin: 'top left',
-              marginBottom: `${(zoom - 1) * pageHeight * count}px`,
+              marginBottom: `${(zoom - 1) * (pitch * count - pageGap)}px`,
               backgroundImage:
                 count > 1
-                  ? `repeating-linear-gradient(to bottom, white 0, white ${pageHeight - 12}px, #cbd5e1 ${pageHeight - 12}px, #cbd5e1 ${pageHeight}px)`
+                  ? `repeating-linear-gradient(to bottom, white 0, white ${pageHeight}px, hsl(var(--border)) ${pageHeight}px, hsl(var(--border)) ${pitch}px)`
                   : undefined,
             }}
           >
             <div
               inert={preview}
               ref={surfaceRef}
+              data-body-height={
+                (pageMap?.bodyBottom ?? pageHeight * 75 - settings.margins.bottom) -
+                (pageMap?.bodyTop ?? settings.margins.top)
+              }
               className="relative"
               style={{
-                padding: `${settings.margins.top / 75}px ${settings.margins.right / 75}px ${settings.margins.bottom / 75}px ${settings.margins.left / 75}px`,
+                boxSizing: 'border-box',
+                width: pageWidth,
+                padding: `${(pageMap?.bodyTop ?? settings.margins.top) / 75}px ${settings.margins.right / 75}px ${settings.margins.bottom / 75}px ${settings.margins.left / 75}px`,
               }}
               onPointerDown={(event) => {
                 if (!(event.target instanceof Element) || event.target.closest('[data-v6-image]'))
@@ -431,7 +446,11 @@ export function V6BuilderEngine({
               }}
             >
               <div onContextMenu={openContextMenu}>
-                <EditorContent editor={editor} />
+                <BuilderContext.Provider value={services}>
+                  <PageContext.Provider value={pageMap}>
+                    <EditorContent editor={editor} />
+                  </PageContext.Provider>
+                </BuilderContext.Provider>
               </div>
               {!preview && <TableControls editor={editor} surfaceRef={surfaceRef} zoom={zoom} />}
               {contextMenu && (

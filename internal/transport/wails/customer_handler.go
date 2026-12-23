@@ -24,7 +24,7 @@ func NewCustomerHandler(
 	}
 }
 
-func (h *CustomerHandler) Startup(ctx context.Context) {
+func (h *CustomerHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

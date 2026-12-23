@@ -31,7 +31,7 @@ func NewAppHandler(build appidentity.BuildInfo, paths apppaths.Paths, preference
 	return &AppHandler{build: build, paths: paths, preferences: preferences, recovery: recoveryStore}
 }
 
-func (h *AppHandler) Startup(ctx context.Context) {
+func (h *AppHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

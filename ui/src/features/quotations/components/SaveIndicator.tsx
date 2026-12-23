@@ -1,4 +1,4 @@
-import type { SaveState } from '../hooks/useAutosave'
+import type { SaveState } from '@/shared/hooks/useAutosave'
 import { Loader2, CheckCircle2, AlertCircle, Save } from 'lucide-react'
 
 export function SaveIndicator({ state, lastSaved }: { state: SaveState; lastSaved: Date }) {

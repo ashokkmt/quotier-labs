@@ -21,7 +21,3 @@ export function InstallUpdate() {
 export function SkipUpdateVersion() {
   return window['go']['wails']['UpdateHandler']['SkipUpdateVersion']();
 }
-
-export function Startup(arg1) {
-  return window['go']['wails']['UpdateHandler']['Startup'](arg1);
-}

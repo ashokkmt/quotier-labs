@@ -263,3 +263,90 @@ func TestPhase2ListsStylesAndPageStories(t *testing.T) {
 		t.Fatalf("page fields were not resolved: %+v", last.Lines)
 	}
 }
+
+func TestParagraphAdvance(t *testing.T) {
+	doc := documentv6.NewBlank("body")
+	l, err := Resolve(context.Background(), doc, ResolveInput{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := l.Pages[0].Blocks[0]
+	if math.Abs(b.Height-12*25.4/72) > 0.001 || b.Lines[0].Advance != b.Height {
+		t.Fatalf("empty normal line: %+v", b)
+	}
+}
+
+func TestLongParagraphFragments(t *testing.T) {
+	d := documentv6.NewBlank("p")
+	d.Body.Content[0].Content = []documentv6.Node{{Type: "text", Text: strings.Repeat("A long sentence. ", 1500)}}
+	l, err := Resolve(context.Background(), d, ResolveInput{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Pages) < 3 {
+		t.Fatal("expected multiple pages")
+	}
+	off := 0
+	for i, p := range l.Pages {
+		b := p.Blocks[0]
+		if l.Ranges[i].Offset != off || b.Y+b.Height > p.Height-25.4+0.001 {
+			t.Fatal(i, b.Offset, off)
+		}
+		for _, line := range b.Lines {
+			for _, r := range line.Runs {
+				off += len(r.Text)
+			}
+		}
+	}
+	if off != len(d.Body.Content[0].Content[0].Text) {
+		t.Fatal("text lost")
+	}
+}
+
+func TestContinuationDoesNotDuplicateCells(t *testing.T) {
+	row := Block{ID: "row", Height: 32, TableRows: []TableRow{{Cells: []TableCell{{Padding: 1, Lines: []Line{{Advance: 10}, {Advance: 10}, {Advance: 10}}}, {Lines: []Line{{Advance: 5}}}}}}}
+	parts, err := splitTallRow(row, 22)
+	if err != nil || len(parts) != 2 || parts[0].Height != 22 || len(parts[1].TableRows[0].Cells[1].Lines) != 0 {
+		t.Fatal(parts, err)
+	}
+	if _, err := splitTallRow(row, 5); err == nil {
+		t.Fatal("expected impossible row failure")
+	}
+}
+
+func TestOversizedTableRetainsTextAndRepeatsHeader(t *testing.T) {
+	d := documentv6.NewBlank("p")
+	text := strings.Repeat("A quoted service. ", 600)
+	row := func(id, value, kind string) documentv6.Node {
+		return documentv6.Node{Type: "tableRow", Content: []documentv6.Node{{Type: kind, Attrs: attrs(documentv6.TableCellAttrs{}), Content: []documentv6.Node{{Type: "paragraph", Attrs: attrs(documentv6.ParagraphAttrs{ID: id}), Content: []documentv6.Node{{Type: "text", Text: value}}}}}}}
+	}
+	d.Body.Content = []documentv6.Node{{Type: "table", Attrs: attrs(documentv6.TableAttrs{ID: "table", HeaderRows: 1, ColumnWidths: []int64{22000}}), Content: []documentv6.Node{row("head", "Description", "tableHeader"), row("body", text, "tableCell")}}}
+	l, err := Resolve(context.Background(), d, ResolveInput{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Pages) < 3 {
+		t.Fatal(len(l.Pages))
+	}
+	var got strings.Builder
+	for i, p := range l.Pages {
+		if len(p.Blocks) < 2 || i > 0 && !p.Blocks[0].Repeated {
+			t.Fatalf("missing header on page %d", i+1)
+		}
+		b := p.Blocks[1]
+		if b.Y+b.Height > p.Height-25.4+0.001 {
+			t.Fatal("footer overlap")
+		}
+		if i > 0 && (len(b.CellOffsets) != 1 || b.CellOffsets[0] != got.Len()) {
+			t.Fatal("wrong continuation offset")
+		}
+		for _, line := range b.TableRows[0].Cells[0].Lines {
+			for _, r := range line.Runs {
+				got.WriteString(r.Text)
+			}
+		}
+	}
+	if got.String() != text {
+		t.Fatal("lost or repeated content")
+	}
+}

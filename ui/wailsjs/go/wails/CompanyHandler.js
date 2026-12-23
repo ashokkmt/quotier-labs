@@ -26,10 +26,6 @@ export function SelectImage(arg1) {
   return window['go']['wails']['CompanyHandler']['SelectImage'](arg1);
 }
 
-export function Startup(arg1) {
-  return window['go']['wails']['CompanyHandler']['Startup'](arg1);
-}
-
 export function UpdateCompany(arg1) {
   return window['go']['wails']['CompanyHandler']['UpdateCompany'](arg1);
 }

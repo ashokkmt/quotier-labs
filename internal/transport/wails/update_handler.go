@@ -26,7 +26,7 @@ func NewUpdateHandler(service *updateapp.Service, backup *backupapp.Service, aut
 	return &UpdateHandler{service: service, backup: backup, auto: auto, paths: paths}
 }
 
-func (h *UpdateHandler) Startup(ctx context.Context) { h.ctx = ctx }
+func (h *UpdateHandler) startup(ctx context.Context) { h.ctx = ctx }
 
 func (h *UpdateHandler) CheckForUpdates() (updateapp.CheckResult, error) {
 	return h.service.Check(h.ctx)

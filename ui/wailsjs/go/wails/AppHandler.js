@@ -49,7 +49,3 @@ export function SetDensity(arg1) {
 export function SetTheme(arg1) {
   return window['go']['wails']['AppHandler']['SetTheme'](arg1);
 }
-
-export function Startup(arg1) {
-  return window['go']['wails']['AppHandler']['Startup'](arg1);
-}

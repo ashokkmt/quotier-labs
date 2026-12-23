@@ -290,18 +290,14 @@ func (s *Service) updateQuotationDocument(ctx context.Context, companyID string,
 		return nil, ErrQuotationNotDraft
 	}
 
-	version, err := documentformat.Validate([]byte(input.Document))
+	doc, err := documentv6.Parse([]byte(input.Document))
 	if err != nil {
 		return nil, &domain.ValidationError{Field: "document", Message: "document must be a valid supported document"}
 	}
 	q.Document = input.Document
-	q.SchemaVersion = version
+	q.SchemaVersion = documentv6.SchemaVersion
 	q.UpdatedAt = time.Now().UTC()
-	if version == documentv6.SchemaVersion {
-		doc, parseErr := documentv6.Parse([]byte(input.Document))
-		if parseErr != nil {
-			return nil, &domain.ValidationError{Field: "document", Message: "document must be a valid supported document"}
-		}
+	{
 		company, companyErr := s.companyRepo.GetByID(txCtx, companyID)
 		if companyErr != nil {
 			return nil, companyErr

@@ -68,6 +68,7 @@ var InfrastructureSet = wire.NewSet(
 	logging.NewLogger,
 	diagnostics.NewManager,
 	ProvidePreferences,
+	wire.Bind(new(update_app.PreferenceStore), new(*appconfig.Store)),
 	ProvideRecovery,
 	ProvideDB,
 	ProvideCurrentDBPath,

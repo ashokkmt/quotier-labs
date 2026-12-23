@@ -19,7 +19,7 @@ func NewDocumentHandler(docService *document.Service) *DocumentHandler {
 	}
 }
 
-func (h *DocumentHandler) Startup(ctx context.Context) {
+func (h *DocumentHandler) startup(ctx context.Context) {
 	h.ctx = ctx
 }
 

@@ -1,4 +1,4 @@
-import { GetDocumentFonts } from '../../../wailsjs/go/wails/DocumentHandler'
+import { desktop } from '@/services/desktop'
 
 type DocumentFontAsset = {
   family: string
@@ -9,7 +9,7 @@ type DocumentFontAsset = {
 
 let loading: Promise<void> | null = null
 
-export function loadDocumentFonts(): Promise<void> {
+export function loadDocumentFonts(GetDocumentFonts = desktop.GetDocumentFonts): Promise<void> {
   if (loading) return loading
   loading = (async () => {
     if (typeof FontFace === 'undefined' || !globalThis.document?.fonts) return

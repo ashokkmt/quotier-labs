@@ -24,17 +24,16 @@ type BackupRepo interface {
 }
 
 type Service struct {
-	backupRepo    BackupRepo
-	companyRepo   domain.CompanyRepository
-	quotationRepo domain.QuotationRepository
-	customerRepo  domain.CustomerRepository
-	settingsRepo  domain.SettingsRepository
-	idGenerator   domain.IDGenerator
-	currentDBPath string
-	build         appidentity.BuildInfo
-	paths         apppaths.Paths
-	schemaVersion int64
-	recorder      appdiagnostics.Recorder
+	backupRepo                                          BackupRepo
+	companyRepo                                         domain.CompanyRepository
+	quotationRepo                                       domain.QuotationRepository
+	customerRepo                                        domain.CustomerRepository
+	settingsRepo                                        domain.SettingsRepository
+	idGenerator                                         domain.IDGenerator
+	currentDBPath                                       string
+	version, channel, backupRoot, stateRoot, assetsRoot string
+	schemaVersion                                       int64
+	recorder                                            appdiagnostics.Recorder
 }
 
 func NewService(
@@ -62,8 +61,7 @@ func NewService(
 		settingsRepo:  settingsRepo,
 		idGenerator:   idGenerator,
 		currentDBPath: currentDBPath,
-		build:         build,
-		paths:         paths,
+		version:       build.Version, channel: build.Channel, backupRoot: paths.BackupRoot, stateRoot: paths.StateRoot, assetsRoot: paths.AssetsRoot(),
 		schemaVersion: schemaVersion,
 		recorder:      recorder,
 	}
@@ -126,8 +124,8 @@ func (s *Service) CreateBackup(ctx context.Context, destDir string) (info *backu
 		s.recorder.RecordOperation(ctx, "backup.create", time.Since(started), result, nil)
 	}()
 	if strings.TrimSpace(destDir) == "" {
-		if s.build.Channel == "development" && s.paths.BackupRoot != "" {
-			destDir = s.paths.BackupRoot
+		if s.channel == "development" && s.backupRoot != "" {
+			destDir = s.backupRoot
 		} else {
 			return nil, fmt.Errorf("backup location is required")
 		}
@@ -149,8 +147,8 @@ func (s *Service) CreateBackup(ctx context.Context, destDir string) (info *backu
 
 	metadata := backup_domain.BackupMetadata{
 		FormatVersion:  1,
-		AppVersion:     s.build.Version,
-		Channel:        s.build.Channel,
+		AppVersion:     s.version,
+		Channel:        s.channel,
 		SchemaVersion:  int(s.schemaVersion),
 		CompanyID:      comp.ID,
 		CompanyName:    comp.Name,
@@ -162,7 +160,7 @@ func (s *Service) CreateBackup(ctx context.Context, destDir string) (info *backu
 	filename := fmt.Sprintf("quotierlabs-backup-%s-%s.zip", time.Now().UTC().Format("20060102T150405.000000000Z"), safeFilename(comp.Name))
 	destPath := filepath.Join(destDir, filename)
 
-	return s.backupRepo.CreateBackup(ctx, destPath, metadata, s.paths.AssetsRoot())
+	return s.backupRepo.CreateBackup(ctx, destPath, metadata, s.assetsRoot)
 }
 
 func (s *Service) ValidateBackup(ctx context.Context, path string) (*backup_domain.ValidationResult, error) {
@@ -195,10 +193,10 @@ func (s *Service) RestoreBackup(ctx context.Context, path string) (err error) {
 	}
 	// A verified application-owned rollback archive is created before the
 	// infrastructure layer closes and swaps the live database generation.
-	if _, err := s.CreateBackup(ctx, filepath.Join(s.paths.StateRoot, "restore-backups")); err != nil {
+	if _, err := s.CreateBackup(ctx, filepath.Join(s.stateRoot, "restore-backups")); err != nil {
 		return fmt.Errorf("create pre-restore rollback backup: %w", err)
 	}
-	return s.backupRepo.RestoreBackup(ctx, path, s.currentDBPath, s.paths.AssetsRoot())
+	return s.backupRepo.RestoreBackup(ctx, path, s.currentDBPath, s.assetsRoot)
 }
 
 func (s *Service) RecordAutoBackupResult(ctx context.Context, companyID string, succeeded bool) {

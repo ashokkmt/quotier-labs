@@ -120,7 +120,11 @@ export function TableControls({
       if (hovered && geometryRef.current) measure(geometryRef.current.cell)
     }
     const mouseMove = (event: MouseEvent) => {
-      const element = event.target instanceof Element ? event.target.closest('td,th') : null
+      const element =
+        event.target instanceof Element &&
+        !event.target.closest('.ProseMirror-widget,[data-v6-line-items]')
+          ? event.target.closest('td,th')
+          : null
       if (element instanceof HTMLTableCellElement && root.contains(element)) {
         setHovered(true)
         measure(element)
@@ -182,9 +186,12 @@ export function TableControls({
     event.currentTarget.setPointerCapture(event.pointerId)
     const startY = event.clientY
     const rowIndex = boundary === 0 ? 0 : boundary - 1
-    const resizedRow = geometry.table.rows[rowIndex]
+    const logicalRows = Array.from(geometry.table.rows).filter(
+      (row) => !row.classList.contains('ProseMirror-widget') && !row.inert,
+    )
+    const resizedRow = logicalRows[rowIndex]
     if (!resizedRow) return
-    const nextRow = boundary < target.rows ? geometry.table.rows[boundary] : null
+    const nextRow = boundary < target.rows ? logicalRows[boundary] : null
     const startHeight = Math.max(
       Number(resizedRow.dataset.v6MinHeight || 0),
       Math.round((resizedRow.getBoundingClientRect().height / zoom) * 75),

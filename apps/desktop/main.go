@@ -15,6 +15,7 @@ import (
 	"quotierlabs/internal/infrastructure/apppaths"
 	"quotierlabs/internal/infrastructure/di"
 	"quotierlabs/internal/infrastructure/lifecycle"
+	transport "quotierlabs/internal/transport/wails"
 	"quotierlabs/ui"
 )
 
@@ -34,17 +35,19 @@ func (a *DesktopApp) startup(ctx context.Context) {
 	a.diApp.Logger.Info("Quotier Labs Desktop App Started")
 
 	// Start Wails handlers
-	a.diApp.AppHandler.Startup(ctx)
-	a.diApp.DiagnosticsHandler.Startup(ctx)
-	a.diApp.CompanyHandler.Startup(ctx)
-	a.diApp.CustomerHandler.Startup(ctx)
-	a.diApp.TemplateHandler.Startup(ctx)
-	a.diApp.QuotationHandler.Startup(ctx)
-	a.diApp.DocumentHandler.Startup(ctx)
-	a.diApp.ExportHandler.Startup(ctx)
-	a.diApp.BackupHandler.Startup(ctx)
-	a.diApp.UpdateHandler.Startup(ctx)
-	a.diApp.LegacyHandler.Startup(ctx)
+	transport.StartHandlers(ctx,
+		a.diApp.AppHandler,
+		a.diApp.DiagnosticsHandler,
+		a.diApp.CompanyHandler,
+		a.diApp.CustomerHandler,
+		a.diApp.TemplateHandler,
+		a.diApp.QuotationHandler,
+		a.diApp.DocumentHandler,
+		a.diApp.ExportHandler,
+		a.diApp.BackupHandler,
+		a.diApp.UpdateHandler,
+		a.diApp.LegacyHandler,
+	)
 
 	a.diApp.AutoBackup.Start()
 	lifecycle.MarkHealthy(a.diApp.Paths, a.diApp.Build)

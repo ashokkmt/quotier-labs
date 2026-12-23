@@ -22,10 +22,6 @@ export function ListTemplates() {
   return window['go']['wails']['TemplateHandler']['ListTemplates']();
 }
 
-export function Startup(arg1) {
-  return window['go']['wails']['TemplateHandler']['Startup'](arg1);
-}
-
 export function UpdateTemplate(arg1) {
   return window['go']['wails']['TemplateHandler']['UpdateTemplate'](arg1);
 }

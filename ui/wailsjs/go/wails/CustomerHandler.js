@@ -22,10 +22,6 @@ export function SearchCustomers(arg1) {
   return window['go']['wails']['CustomerHandler']['SearchCustomers'](arg1);
 }
 
-export function Startup(arg1) {
-  return window['go']['wails']['CustomerHandler']['Startup'](arg1);
-}
-
 export function UpdateCustomer(arg1) {
   return window['go']['wails']['CustomerHandler']['UpdateCustomer'](arg1);
 }

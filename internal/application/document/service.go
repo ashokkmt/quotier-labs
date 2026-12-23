@@ -7,7 +7,6 @@ import (
 	"quotierlabs/internal/application/documentlayout"
 	"quotierlabs/internal/application/flowlayout"
 	"quotierlabs/internal/domain"
-	"quotierlabs/internal/domain/documentformat"
 	"quotierlabs/internal/domain/documentv6"
 	domain_quotation "quotierlabs/internal/domain/quotation"
 	"time"
@@ -39,6 +38,18 @@ func (s *Service) ResolveDocumentLayoutDiagnostics(ctx context.Context, companyI
 	if len(rawDocument) == 0 || len(rawDocument) > maxDocumentBytes {
 		return nil, &domain.ValidationError{Field: "document", Message: "document size is out of bounds"}
 	}
+	// Template drafts have no quotation or customer. Never look up records in this mode.
+	if quotationID == "" && companyID == "" {
+		doc, err := documentv6.Parse([]byte(rawDocument))
+		if err != nil {
+			return nil, err
+		}
+		layout, err := flowlayout.Resolve(ctx, doc, flowlayout.ResolveInput{}, s.metrics)
+		if err != nil {
+			return nil, err
+		}
+		return layout.PageMap(doc), nil
+	}
 	q, err := s.quotationRepo.GetByID(ctx, quotationID, companyID)
 	if err != nil {
 		return nil, fmt.Errorf("get quotation: %w", err)
@@ -65,10 +76,6 @@ func (s *Service) resolveDiagnostics(ctx context.Context, q *domain.Quotation, c
 	var customer *domain.Customer
 	if q.CustomerID != "" {
 		customer, _ = s.customerRepo.GetByID(ctx, q.CustomerID, companyID)
-	}
-	_, err = documentformat.Validate([]byte(rawDocument))
-	if err != nil {
-		return nil, fmt.Errorf("parse document: %w", err)
 	}
 	doc, parseErr := documentv6.Parse([]byte(rawDocument))
 	if parseErr != nil {

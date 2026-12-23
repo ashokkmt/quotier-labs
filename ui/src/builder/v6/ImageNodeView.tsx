@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react'
-import { GetImageDataURI } from '../../../wailsjs/go/wails/CompanyHandler'
-import { resizeImageFromHandle, type ImageHandle } from './imageGeometry'
+import { useContext } from 'react'
+import { BuilderContext } from './builderServices'
+import { fitImage, resizeImageFromHandle, type ImageHandle } from './imageGeometry'
 
 type Dimensions = { width: number; height: number; offsetX: number; offsetY: number }
 const clamp = (value: number) => Math.max(100, Math.min(84189, Math.round(value)))
 const bounded = (value: unknown) => Math.max(0, Math.min(0.95, Number(value) || 0))
 
-export function ImageNodeView({ node, selected, updateAttributes }: ReactNodeViewProps) {
+export function ImageNodeView({ editor, node, selected, updateAttributes }: ReactNodeViewProps) {
+  const { GetImageDataURI } = useContext(BuilderContext)
   const [uri, setURI] = useState('')
   const [failed, setFailed] = useState(false)
   const [drag, setDrag] = useState<Dimensions | null>(null)
@@ -20,7 +22,7 @@ export function ImageNodeView({ node, selected, updateAttributes }: ReactNodeVie
     return () => {
       active = false
     }
-  }, [node.attrs.source])
+  }, [node.attrs.source, GetImageDataURI])
 
   const base = {
     width: Number(node.attrs.width),
@@ -49,16 +51,27 @@ export function ImageNodeView({ node, selected, updateAttributes }: ReactNodeVie
     }
   }, [node.attrs.crop_bottom, node.attrs.crop_left, node.attrs.crop_right, node.attrs.crop_top])
   const commit = (next: Dimensions) => {
+    const root = editor.view.dom
+    const bounds = Number(
+      root.closest<HTMLElement>('[data-body-height]')?.dataset.bodyHeight || 84189,
+    )
+    const size = fitImage(
+      next.width,
+      next.height,
+      root.clientWidth * 75,
+      bounds - Number(node.attrs.space_before || 0) - Number(node.attrs.space_after || 0),
+      Number(node.attrs.rotation || 0),
+    )
     updateAttributes({
-      width: clamp(next.width),
-      height: clamp(next.height),
+      width: clamp(size.width),
+      height: clamp(size.height),
       offset_x: Math.round(next.offsetX),
       offset_y: Math.round(next.offsetY),
     })
     setDrag(null)
   }
   const scaleFor = (element: HTMLElement) => {
-    const page = element.closest('.v6-editor-scroller')?.firstElementChild
+    const page = element.closest('.v6-editor-scroller')?.firstElementChild?.firstElementChild
     const transform = page instanceof HTMLElement ? getComputedStyle(page).transform : 'none'
     return transform === 'none' ? 1 : Math.max(0.1, new DOMMatrix(transform).a)
   }
@@ -134,6 +147,7 @@ export function ImageNodeView({ node, selected, updateAttributes }: ReactNodeVie
     <NodeViewWrapper
       as="figure"
       data-v6-image=""
+      data-v6-node-id={node.attrs.id}
       data-v6-image-layout={layout}
       contentEditable={false}
       className={`v6-image-node my-0 select-none ${layout === 'wrap' ? 'v6-image-wrap' : ''}`}
@@ -167,7 +181,7 @@ export function ImageNodeView({ node, selected, updateAttributes }: ReactNodeVie
           onPointerDown={beginMove}
         >
           <img
-            src={uri}
+            src={uri || undefined}
             alt={String(node.attrs.alt || '')}
             className="pointer-events-none absolute max-w-none object-cover select-none"
             style={{

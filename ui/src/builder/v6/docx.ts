@@ -24,7 +24,7 @@ import {
   TextWrappingType,
   type ParagraphChild,
 } from 'docx'
-import { GetImageDataURI } from '../../../wailsjs/go/wails/CompanyHandler'
+import { desktop } from '@/services/desktop'
 import type { JSONContent } from '@tiptap/react'
 import { isSafeV6Link, starterV6Styles, v6Style, type V6Document, type V6Style } from './model'
 import { calculateAdvisoryTotals } from './lineItemCalculation'
@@ -36,6 +36,7 @@ const styleID = (name: string) => `Quotier${name.replace(/\s+/g, '')}`
 export type DOCXWarning = { code: string; nodeId?: string; message: string }
 export type DOCXPackage = { buffer: ArrayBuffer; warnings: DOCXWarning[] }
 type ProjectorContext = {
+  resolveImage: typeof desktop.GetImageDataURI
   fields: Record<string, string>
   warnings: DOCXWarning[]
   images: Map<string, Promise<{ bytes: Uint8Array; type: 'jpg' | 'png' }>>
@@ -53,8 +54,15 @@ export async function generateV6DocxPackage(
   document: V6Document,
   fields: Record<string, string> = {},
   signal?: AbortSignal,
+  resolveImage = desktop.GetImageDataURI,
 ): Promise<DOCXPackage> {
-  const context: ProjectorContext = { fields, warnings: [], images: new Map(), signal }
+  const context: ProjectorContext = {
+    resolveImage,
+    fields,
+    warnings: [],
+    images: new Map(),
+    signal,
+  }
   const children = await blocks(document, document.body.content ?? [], 0, context)
   const portrait = document.settings.orientation === 'portrait'
   const width = twips(portrait ? 59528 : 84189)
@@ -300,6 +308,7 @@ async function table(
       (node.content ?? []).map(
         async (row) =>
           new TableRow({
+            cantSplit: true,
             tableHeader: row.content?.every((cell) => cell.type === 'tableHeader'),
             height: Number(row.attrs?.min_height || 0)
               ? { value: twips(Number(row.attrs?.min_height)), rule: HeightRule.ATLEAST }
@@ -407,6 +416,7 @@ function lineItems(document: V6Document, node: JSONContent, context: ProjectorCo
     rows: values.map(
       (values, index) =>
         new TableRow({
+          cantSplit: true,
           tableHeader: index === 0,
           children: values.map(
             (value) =>
@@ -467,7 +477,7 @@ async function image(node: JSONContent, context: ProjectorContext): Promise<Para
   const source = String(node.attrs?.source ?? '')
   let loaded = context.images.get(source)
   if (!loaded) {
-    loaded = GetImageDataURI(source).then((dataURI) => {
+    loaded = context.resolveImage(source).then((dataURI) => {
       const [header, encoded] = dataURI.split(',', 2)
       if (!encoded || !/^data:image\/(png|jpeg);base64$/i.test(header))
         throw new Error('Managed image data is invalid')
@@ -484,7 +494,12 @@ async function image(node: JSONContent, context: ProjectorContext): Promise<Para
   const alt = String(node.attrs?.alt || '').trim()
   const layout = String(node.attrs?.layout_mode || node.attrs?.positioning || 'inline')
   const floating = layout !== 'inline'
-  const wrap = layout === 'wrap' ? TextWrappingType.SQUARE : layout === 'break' ? TextWrappingType.TOP_AND_BOTTOM : TextWrappingType.NONE
+  const wrap =
+    layout === 'wrap'
+      ? TextWrappingType.SQUARE
+      : layout === 'break'
+        ? TextWrappingType.TOP_AND_BOTTOM
+        : TextWrappingType.NONE
   if (!alt)
     context.warnings.push({
       code: 'missing_alt_text',
@@ -504,8 +519,20 @@ async function image(node: JSONContent, context: ProjectorContext): Promise<Para
         type,
         floating: floating
           ? {
-              horizontalPosition: { relative: node.attrs?.position_mode === 'fixed_on_page' ? HorizontalPositionRelativeFrom.PAGE : HorizontalPositionRelativeFrom.COLUMN, offset: Math.round(Number(node.attrs?.offset_x || 0) / 75) },
-              verticalPosition: { relative: node.attrs?.position_mode === 'fixed_on_page' ? VerticalPositionRelativeFrom.PAGE : VerticalPositionRelativeFrom.PARAGRAPH, offset: Math.round(Number(node.attrs?.offset_y || 0) / 75) },
+              horizontalPosition: {
+                relative:
+                  node.attrs?.position_mode === 'fixed_on_page'
+                    ? HorizontalPositionRelativeFrom.PAGE
+                    : HorizontalPositionRelativeFrom.COLUMN,
+                offset: Math.round(Number(node.attrs?.offset_x || 0) / 75),
+              },
+              verticalPosition: {
+                relative:
+                  node.attrs?.position_mode === 'fixed_on_page'
+                    ? VerticalPositionRelativeFrom.PAGE
+                    : VerticalPositionRelativeFrom.PARAGRAPH,
+                offset: Math.round(Number(node.attrs?.offset_y || 0) / 75),
+              },
               behindDocument: layout === 'behind',
               allowOverlap: true,
               wrap: { type: wrap },
@@ -525,7 +552,14 @@ function cellBorders(attrs: Record<string, unknown> | undefined) {
     return {
       color: color(String(item.color || '#D1D5DB')),
       size: Math.max(1, Math.round(Number(item.width) / 12.5)),
-      style: style === 'dashed' ? BorderStyle.DASHED : style === 'dotted' ? BorderStyle.DOTTED : style === 'double' ? BorderStyle.DOUBLE : BorderStyle.SINGLE,
+      style:
+        style === 'dashed'
+          ? BorderStyle.DASHED
+          : style === 'dotted'
+            ? BorderStyle.DOTTED
+            : style === 'double'
+              ? BorderStyle.DOUBLE
+              : BorderStyle.SINGLE,
     }
   }
   const top = border(attrs?.border_top)

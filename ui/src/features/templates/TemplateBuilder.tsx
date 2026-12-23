@@ -1,3 +1,5 @@
+import { RecoveryChoice } from '@/shared/components/RecoveryChoice'
+import { GetDocumentLayoutDiagnostics } from '../../../wailsjs/go/wails/DocumentHandler'
 import { PreviewHeader } from '@/builder/v6/PreviewHeader'
 import {
   DropdownMenu,
@@ -12,8 +14,8 @@ import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
 import { GetTemplate, UpdateTemplate } from '../../../wailsjs/go/wails/TemplateHandler'
 import { V6BuilderEngine, createBlankV6Document, type V6Document } from '../../builder'
-import { useAutosave, useSerialSave } from '../quotations/hooks/useAutosave'
-import { useRecovery } from '../quotations/hooks/useRecovery'
+import { useAutosave, useSerialSave } from '@/shared/hooks/useAutosave'
+import { useRecovery } from '@/shared/hooks/useRecovery'
 import { useNavigationGuard } from '../../shared/hooks/useNavigationGuard'
 import { SaveIndicator } from '../quotations/components/SaveIndicator'
 
@@ -35,7 +37,7 @@ export function TemplateBuilder({
   const [dirty, setDirty] = useState(false)
   const { toast } = useToast()
 
-  const { clearRecovery } = useRecovery(templateId, document)
+  const { clearRecovery, checkRecovery, pending, choose } = useRecovery(templateId, document, dirty)
   useNavigationGuard(dirty)
 
   useEffect(() => {
@@ -53,6 +55,7 @@ export function TemplateBuilder({
         if (parsed?.schema_version !== 6) {
           throw new Error('This template uses an unsupported document format.')
         }
+        await checkRecovery(parsed, res.updated_at)
         if (!cancelled) setDocument(parsed)
       } catch (err) {
         if (cancelled) return
@@ -87,7 +90,7 @@ export function TemplateBuilder({
       description: payload.description,
       layout: JSON.stringify(docToSave),
     })
-    clearRecovery()
+    clearRecovery(docToSave)
   }
   const save = useSerialSave(persistTemplate)
 
@@ -101,7 +104,7 @@ export function TemplateBuilder({
 
   const handleBack = async () => {
     if (leaving) return
-    if (!dirty || saveState === 'Saved') {
+    if (!dirty) {
       onBack()
       return
     }
@@ -120,6 +123,17 @@ export function TemplateBuilder({
     }
   }
 
+  if (pending)
+    return (
+      <RecoveryChoice
+        onRestore={() => {
+          setDocument(pending)
+          setDirty(true)
+          choose(true)
+        }}
+        onDiscard={() => choose(false)}
+      />
+    )
   if (loading)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6" role="status">
@@ -214,6 +228,7 @@ export function TemplateBuilder({
       )}
       <div className="min-h-0 flex-1 relative overflow-hidden">
         <V6BuilderEngine
+          resolvePageMap={(doc) => GetDocumentLayoutDiagnostics('', '', JSON.stringify(doc))}
           saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
           preview={preview}
           document={document as V6Document}

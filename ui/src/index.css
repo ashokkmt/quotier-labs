@@ -3,8 +3,19 @@
 @tailwind utilities;
 
 @layer components {
+  .v6-prosemirror {
+    box-sizing: border-box;
+    width: 100%;
+    overflow-wrap: break-word;
+    display: flex;
+    flex-direction: column;
+  }
+  .v6-prosemirror > * {
+    min-width: 0;
+    flex-shrink: 0;
+  }
   .v6-prosemirror p {
-    min-height: 1.4em;
+    min-height: 1lh;
     position: relative;
     z-index: 1;
   }
@@ -14,9 +25,9 @@
     z-index: 4;
     width: 10px;
     height: 10px;
-    border: 1px solid #2563eb;
+    border: 1px solid hsl(var(--primary));
     border-radius: 9999px;
-    background: white;
+    background: hsl(var(--popover));
   }
 
   .v6-image-node {
@@ -83,6 +94,16 @@
     cursor: nwse-resize;
   }
 
+  .v6-prosemirror [data-v6-line-items] :is(input, textarea) {
+    min-width: 0;
+    width: 100%;
+    font: inherit;
+    padding: 2px;
+    height: auto;
+  }
+  .v6-prosemirror [data-v6-line-items] :is(td, th) {
+    padding: 3px;
+  }
   .v6-prosemirror table {
     width: 100%;
     table-layout: fixed;
@@ -98,7 +119,8 @@
   .v6-prosemirror td,
   .v6-prosemirror th {
     position: relative;
-    min-width: 48px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     border: 1px solid #d1d5db;
     padding: 6px;
     vertical-align: top;
@@ -163,8 +185,10 @@
   }
 
   .v6-prosemirror [data-v6-page-break] {
-    margin: 24px 0;
-    border-top: 2px dashed #94a3b8;
+    margin: 0;
+    height: 0;
+    overflow: hidden;
+    outline: 1px dashed hsl(var(--border));
     color: #64748b;
     font-size: 12px;
     text-align: center;

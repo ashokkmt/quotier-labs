@@ -1,3 +1,4 @@
+import { paginationPlugin } from './pagination'
 import { Extension, Node, mergeAttributes } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Fragment, Slice } from '@tiptap/pm/model'
@@ -24,7 +25,9 @@ const cellBorderStyle = (value: unknown) => {
   const border = value as { color?: unknown; width?: unknown; style?: unknown } | null
   if (!border || typeof border.color !== 'string') return ''
   const width = Math.max(0, Math.min(10, Number(border.width || 0) / 100))
-  return width ? `${width}pt ${['solid', 'dashed', 'dotted', 'double'].includes(String(border.style)) ? border.style : 'solid'} ${border.color}` : '0'
+  return width
+    ? `${width}pt ${['solid', 'dashed', 'dotted', 'double'].includes(String(border.style)) ? border.style : 'solid'} ${border.color}`
+    : '0'
 }
 
 const ParagraphV6 = Paragraph.extend({
@@ -79,7 +82,11 @@ const ParagraphV6 = Paragraph.extend({
     ].filter(Boolean)
     return [
       'p',
-      mergeAttributes(HTMLAttributes, { 'data-v6-node-id': attrs.id || '' }, styles.length ? { style: styles.join(';') } : {}),
+      mergeAttributes(
+        HTMLAttributes,
+        { 'data-v6-node-id': attrs.id || '' },
+        styles.length ? { style: styles.join(';') } : {},
+      ),
       0,
     ]
   },
@@ -142,7 +149,9 @@ const TableV6 = Table.extend({
     }
   },
   renderHTML({ node, HTMLAttributes }) {
-    const width = `${Number(node.attrs.width || 45000) / 75}px`
+    const tracks: number[] = node.attrs.column_widths
+    const sum = tracks.reduce((a, b) => a + b, 0)
+    const width = sum / 75 + 'px'
     const margin =
       node.attrs.alignment === 'center'
         ? '0 auto'
@@ -154,8 +163,15 @@ const TableV6 = Table.extend({
       mergeAttributes(HTMLAttributes, {
         'data-v6-node-id': node.attrs.id || '',
         'data-v6-border': node.attrs.border_preset,
-        style: `width:${width};margin:${margin};border-color:${node.attrs.border_color}`,
+        style: `max-width:100%;width:${width};margin:${margin};border-color:${node.attrs.border_color}`,
       }),
+      [
+        'colgroup',
+        ...tracks.map(
+          (w) =>
+            ['col', { style: 'width:' + (100 * w) / sum + '%' }] as [string, { style: string }],
+        ),
+      ],
       ['tbody', 0],
     ]
   },
@@ -207,7 +223,25 @@ const TableCellV6 = TableCell.extend({
   },
   renderHTML({ node, HTMLAttributes }) {
     const attrs = node.attrs
-    return ['td', mergeAttributes(HTMLAttributes, { style: [`background:${attrs.background}`, `vertical-align:${attrs.vertical_alignment}`, `padding:${Number(attrs.padding) / 75}px`, cellBorderStyle(attrs.border_top) && `border-top:${cellBorderStyle(attrs.border_top)}`, cellBorderStyle(attrs.border_right) && `border-right:${cellBorderStyle(attrs.border_right)}`, cellBorderStyle(attrs.border_bottom) && `border-bottom:${cellBorderStyle(attrs.border_bottom)}`, cellBorderStyle(attrs.border_left) && `border-left:${cellBorderStyle(attrs.border_left)}`].filter(Boolean).join(';') }), 0]
+    return [
+      'td',
+      mergeAttributes(HTMLAttributes, {
+        style: [
+          `background:${attrs.background}`,
+          `vertical-align:${attrs.vertical_alignment}`,
+          `padding:${Number(attrs.padding) / 75}px`,
+          cellBorderStyle(attrs.border_top) && `border-top:${cellBorderStyle(attrs.border_top)}`,
+          cellBorderStyle(attrs.border_right) &&
+            `border-right:${cellBorderStyle(attrs.border_right)}`,
+          cellBorderStyle(attrs.border_bottom) &&
+            `border-bottom:${cellBorderStyle(attrs.border_bottom)}`,
+          cellBorderStyle(attrs.border_left) && `border-left:${cellBorderStyle(attrs.border_left)}`,
+        ]
+          .filter(Boolean)
+          .join(';'),
+      }),
+      0,
+    ]
   },
 })
 
@@ -237,7 +271,25 @@ const TableHeaderV6 = TableHeader.extend({
   },
   renderHTML({ node, HTMLAttributes }) {
     const attrs = node.attrs
-    return ['th', mergeAttributes(HTMLAttributes, { style: [`background:${attrs.background}`, `vertical-align:${attrs.vertical_alignment}`, `padding:${Number(attrs.padding) / 75}px`, cellBorderStyle(attrs.border_top) && `border-top:${cellBorderStyle(attrs.border_top)}`, cellBorderStyle(attrs.border_right) && `border-right:${cellBorderStyle(attrs.border_right)}`, cellBorderStyle(attrs.border_bottom) && `border-bottom:${cellBorderStyle(attrs.border_bottom)}`, cellBorderStyle(attrs.border_left) && `border-left:${cellBorderStyle(attrs.border_left)}`].filter(Boolean).join(';') }), 0]
+    return [
+      'th',
+      mergeAttributes(HTMLAttributes, {
+        style: [
+          `background:${attrs.background}`,
+          `vertical-align:${attrs.vertical_alignment}`,
+          `padding:${Number(attrs.padding) / 75}px`,
+          cellBorderStyle(attrs.border_top) && `border-top:${cellBorderStyle(attrs.border_top)}`,
+          cellBorderStyle(attrs.border_right) &&
+            `border-right:${cellBorderStyle(attrs.border_right)}`,
+          cellBorderStyle(attrs.border_bottom) &&
+            `border-bottom:${cellBorderStyle(attrs.border_bottom)}`,
+          cellBorderStyle(attrs.border_left) && `border-left:${cellBorderStyle(attrs.border_left)}`,
+        ]
+          .filter(Boolean)
+          .join(';'),
+      }),
+      0,
+    ]
   },
 })
 
@@ -316,7 +368,10 @@ const ImageBlock = Node.create({
   parseHTML: () => [{ tag: 'figure[data-v6-image]' }],
   renderHTML: ({ node, HTMLAttributes }) => [
     'figure',
-    mergeAttributes(HTMLAttributes, { 'data-v6-image': '', 'data-v6-node-id': node.attrs.id || '' }),
+    mergeAttributes(HTMLAttributes, {
+      'data-v6-image': '',
+      'data-v6-node-id': node.attrs.id || '',
+    }),
   ],
   addNodeView: () => ReactNodeViewRenderer(ImageNodeView),
 })
@@ -341,7 +396,10 @@ const LineItemTable = Node.create({
   parseHTML: () => [{ tag: 'div[data-v6-line-items]' }],
   renderHTML: ({ node, HTMLAttributes }) => [
     'div',
-    mergeAttributes(HTMLAttributes, { 'data-v6-line-items': '', 'data-v6-node-id': node.attrs.id || '' }),
+    mergeAttributes(HTMLAttributes, {
+      'data-v6-line-items': '',
+      'data-v6-node-id': node.attrs.id || '',
+    }),
   ],
   addNodeView: () => ReactNodeViewRenderer(LineItemNodeView),
 })
@@ -466,6 +524,7 @@ const Phase2Commands = Extension.create({
 })
 
 export const v6Extensions = [
+  Extension.create({ name: 'pageGuides', addProseMirrorPlugins: () => [paginationPlugin] }),
   StarterKit.configure({
     paragraph: false,
     heading: false,

@@ -102,12 +102,11 @@ func drawV6Paragraph(pdf *fpdf.Fpdf, block flowlayout.Block) {
 	y := block.Y
 	for lineIndex, line := range block.Lines {
 		lineWidth := 0.0
-		lineHeight := 4.3
+		lineHeight := line.Advance
 		for _, run := range line.Runs {
 			family, style := v6Font(run)
 			pdf.SetFont(family, style, run.FontSizePt)
 			lineWidth += pdf.GetStringWidth(run.Text)
-			lineHeight = max(lineHeight, run.FontSizePt*25.4/72*1.2)
 		}
 		x := block.X
 		if lineIndex == 0 {
@@ -264,10 +263,7 @@ func drawV6CellBorder(pdf *fpdf.Fpdf, border *documentv6.TableBorderAttrs, x1, y
 func tableCellContentHeight(cell flowlayout.TableCell) float64 {
 	height := 0.0
 	for _, line := range cell.Lines {
-		lineHeight := 4.3
-		for _, run := range line.Runs {
-			lineHeight = max(lineHeight, run.FontSizePt*25.4/72*1.2)
-		}
+		lineHeight := line.Advance
 		height += lineHeight
 	}
 	return height
@@ -277,12 +273,11 @@ func drawV6TableCell(pdf *fpdf.Fpdf, cell flowlayout.TableCell, x, y, width floa
 	lineY := y
 	for _, line := range cell.Lines {
 		lineWidth := 0.0
-		lineHeight := 4.3
+		lineHeight := line.Advance
 		for _, run := range line.Runs {
 			family, style := v6Font(run)
 			pdf.SetFont(family, style, run.FontSizePt)
 			lineWidth += pdf.GetStringWidth(run.Text)
-			lineHeight = max(lineHeight, run.FontSizePt*25.4/72*1.2)
 		}
 		lineX := x
 		if cell.Align == "center" {

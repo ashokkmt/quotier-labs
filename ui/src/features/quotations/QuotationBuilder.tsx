@@ -1,3 +1,4 @@
+import { RecoveryChoice } from '@/shared/components/RecoveryChoice'
 import { PreviewHeader } from '@/builder/v6/PreviewHeader'
 import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
@@ -23,8 +24,8 @@ import { GetDocumentLayoutDiagnostics } from '../../../wailsjs/go/wails/Document
 import { BuilderHeader } from './BuilderHeader'
 import { V6BuilderEngine, type V6Document } from '../../builder'
 import { Preview as FinalizedPreview } from './components/Preview'
-import { useAutosave, useSerialSave } from './hooks/useAutosave'
-import { useRecovery } from './hooks/useRecovery'
+import { useAutosave, useSerialSave } from '@/shared/hooks/useAutosave'
+import { useRecovery } from '@/shared/hooks/useRecovery'
 import { useNavigationGuard } from '../../shared/hooks/useNavigationGuard'
 import { SaveIndicator } from './components/SaveIndicator'
 import { useFrontendDiagnostics } from '../../shared/diagnostics/useFrontendDiagnostics'
@@ -51,13 +52,19 @@ export function QuotationBuilder({
   const { toast } = useToast()
   useFrontendDiagnostics(!readOnly && !loading)
 
-  const { clearRecovery } = useRecovery(quotationId, document)
+  const { clearRecovery, checkRecovery, pending, choose } = useRecovery(
+    quotationId,
+    document,
+    dirty && !readOnly,
+  )
   useNavigationGuard(dirty)
 
   useEffect(() => {
+    let cancelled = false
     const load = async () => {
       try {
         const res = await GetQuotation(quotationId)
+        if (cancelled) return
         setQuotation(res)
         if (res.document) {
           const raw = JSON.parse(res.document)
@@ -66,6 +73,8 @@ export function QuotationBuilder({
           }
           // Never replace persisted content silently with a local checkpoint.
           // A stale checkpoint previously made an existing quotation appear empty.
+          if (res.status === 'DRAFT') await checkRecovery(raw, res.updated_at)
+          if (cancelled) return
           setDocument(raw)
           setDirty(false)
         }
@@ -82,6 +91,9 @@ export function QuotationBuilder({
       }
     }
     load()
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quotationId])
 
@@ -92,7 +104,7 @@ export function QuotationBuilder({
       document: JSON.stringify(docToSave),
     })
     setQuotation(res)
-    clearRecovery()
+    clearRecovery(docToSave)
     return res
   }
   const executeSave = useSerialSave(persistDocument)
@@ -156,7 +168,7 @@ export function QuotationBuilder({
 
   const handleBack = async () => {
     if (leaving) return
-    if (!dirty || saveState === 'Saved') {
+    if (!dirty) {
       onBack()
       return
     }
@@ -192,6 +204,17 @@ export function QuotationBuilder({
     }
   }
 
+  if (pending)
+    return (
+      <RecoveryChoice
+        onRestore={() => {
+          setDocument(pending)
+          setDirty(true)
+          choose(true)
+        }}
+        onDiscard={() => choose(false)}
+      />
+    )
   if (loading) {
     return (
       <div className="flex justify-center py-20">

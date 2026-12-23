@@ -1,5 +1,4 @@
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from './hooks/use-theme'
 import { AppLayout } from './layouts/AppLayout'
 import { Dashboard } from './features/dashboard/Dashboard'
@@ -24,8 +23,6 @@ import { Products } from './features/Products'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/jetbrains-mono/400.css'
-
-const queryClient = new QueryClient()
 
 const router = createBrowserRouter([
   {
@@ -80,20 +77,18 @@ const router = createBrowserRouter([
 function QuotationBuilderWrapper() {
   const { id } = useParams()
   const navigate = useNavigate()
-  return <QuotationBuilder quotationId={id!} onBack={() => navigate('/quotations')} />
+  return <QuotationBuilder key={id} quotationId={id!} onBack={() => navigate('/quotations')} />
 }
 function TemplateBuilderWrapper() {
   const { id } = useParams()
   const navigate = useNavigate()
-  return <TemplateBuilder templateId={id!} onBack={() => navigate('/templates')} />
+  return <TemplateBuilder key={id} templateId={id!} onBack={() => navigate('/templates')} />
 }
 
 function App() {
   return (
     <ThemeProvider defaultTheme="system" storageKey="quotierlabs-theme">
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <RouterProvider router={router} />
     </ThemeProvider>
   )
 }

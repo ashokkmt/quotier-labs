@@ -3,7 +3,6 @@
 import {wails} from '../models';
 import {config} from '../models';
 import {recovery} from '../models';
-import {context} from '../models';
 
 export function ClearRecovery(arg1:string):Promise<void>;
 
@@ -28,5 +27,3 @@ export function SetAutomaticUpdates(arg1:boolean):Promise<void>;
 export function SetDensity(arg1:string):Promise<void>;
 
 export function SetTheme(arg1:string):Promise<void>;
-
-export function Startup(arg1:context.Context):Promise<void>;

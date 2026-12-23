@@ -27,15 +27,22 @@ type Diagnostic struct {
 }
 
 type SourceRange struct {
-	NodeID string `json:"nodeId"`
-	Page   int    `json:"page"`
-	X      int64  `json:"x"`
-	Y      int64  `json:"y"`
-	Width  int64  `json:"width"`
-	Height int64  `json:"height"`
+	CellOffsets []int  `json:"cellOffsets,omitempty"`
+	Offset      int    `json:"offset"`
+	TableID     string `json:"tableId,omitempty"`
+	Row         int    `json:"row"`
+	Repeated    bool   `json:"repeated,omitempty"`
+	NodeID      string `json:"nodeId"`
+	Page        int    `json:"page"`
+	X           int64  `json:"x"`
+	Y           int64  `json:"y"`
+	Width       int64  `json:"width"`
+	Height      int64  `json:"height"`
 }
 
 type PageMap struct {
+	BodyTop       int64         `json:"bodyTop"`
+	BodyBottom    int64         `json:"bodyBottom"`
 	SchemaVersion int           `json:"schemaVersion"`
 	PageWidth     int64         `json:"pageWidth"`
 	PageHeight    int64         `json:"pageHeight"`
@@ -58,7 +65,24 @@ type Run struct {
 	Field      string
 }
 
-type Line struct{ Runs []Run }
+type Line struct {
+	Runs    []Run
+	Advance float64
+	Offset  int
+}
+
+func measureLines(lines []Line, style documentv6.ResolvedStyle) float64 {
+	height := float64(style.SpacingBefore+style.SpacingAfter) / duPerMM
+	for i, line := range lines {
+		size := float64(style.FontSize) / 100
+		for _, r := range line.Runs {
+			size = math.Max(size, r.FontSizePt)
+		}
+		lines[i].Advance = size * 25.4 / 72 * style.LineHeight
+		height += lines[i].Advance
+	}
+	return height
+}
 
 type TableRow struct {
 	Cells []TableCell
@@ -83,6 +107,11 @@ type TableCell struct {
 }
 
 type Block struct {
+	CellOffsets   []int
+	Offset        int
+	TableID       string
+	Row           int
+	Repeated      bool
 	ID            string
 	Kind          string
 	X, Y          float64
@@ -118,10 +147,11 @@ type Page struct {
 }
 
 type Layout struct {
-	SchemaVersion int
-	Pages         []Page
-	Ranges        []SourceRange
-	Diagnostics   []Diagnostic
+	BodyTop, BodyBottom int64
+	SchemaVersion       int
+	Pages               []Page
+	Ranges              []SourceRange
+	Diagnostics         []Diagnostic
 }
 
 type ResolveInput struct {
@@ -152,7 +182,11 @@ func Resolve(ctx context.Context, doc *documentv6.Document, input ResolveInput, 
 	reservedFooter := math.Max(storyHeight(doc, doc.FooterStory, contentWidth, metrics, input), storyHeight(doc, doc.FirstPageFooterStory, contentWidth, metrics, input))
 	top = math.Max(top, reservedHeader+4)
 	bottom = math.Max(bottom, reservedFooter+4)
-	result := &Layout{SchemaVersion: LayoutSchemaVersion, Pages: []Page{{Width: pageWidth, Height: pageHeight}}, Ranges: []SourceRange{}, Diagnostics: []Diagnostic{}}
+	limit := pageHeight - bottom
+	if limit <= top {
+		return nil, fmt.Errorf("header and footer leave no printable body")
+	}
+	result := &Layout{BodyTop: int64(math.Round(top * duPerMM)), BodyBottom: int64(math.Round(limit * duPerMM)), SchemaVersion: LayoutSchemaVersion, Pages: []Page{{Width: pageWidth, Height: pageHeight}}, Ranges: []SourceRange{}, Diagnostics: []Diagnostic{}}
 	pageIndex, y := 0, top
 
 	newPage := func() {
@@ -161,12 +195,12 @@ func Resolve(ctx context.Context, doc *documentv6.Document, input ResolveInput, 
 		y = top
 	}
 	place := func(block Block) {
-		if y+block.Height > pageHeight-bottom && len(result.Pages[pageIndex].Blocks) > 0 {
+		if y+block.Height > pageHeight-bottom+1e-7 && len(result.Pages[pageIndex].Blocks) > 0 {
 			newPage()
 		}
 		block.Y = y + block.OffsetY
 		result.Pages[pageIndex].Blocks = append(result.Pages[pageIndex].Blocks, block)
-		result.Ranges = append(result.Ranges, SourceRange{NodeID: block.ID, Page: pageIndex + 1, X: int64(math.Round(block.X * duPerMM)), Y: int64(math.Round(block.Y * duPerMM)), Width: int64(math.Round(block.Width * duPerMM)), Height: int64(math.Round(block.Height * duPerMM))})
+		result.Ranges = append(result.Ranges, SourceRange{CellOffsets: block.CellOffsets, Offset: block.Offset, TableID: block.TableID, Row: block.Row, Repeated: block.Repeated, NodeID: block.ID, Page: pageIndex + 1, X: int64(math.Round(block.X * duPerMM)), Y: int64(math.Round(block.Y * duPerMM)), Width: int64(math.Round(block.Width * duPerMM)), Height: int64(math.Round(block.Height * duPerMM))})
 		y += block.Height
 	}
 
@@ -192,29 +226,60 @@ func Resolve(ctx context.Context, doc *documentv6.Document, input ResolveInput, 
 			}
 			firstLine := float64(style.FirstLineIndent-style.HangingIndent) / duPerMM
 			lines := wrapRuns(fontRuns, math.Max(10, available-firstLine), metrics)
-			lineHeight := style.LineHeight
-			maxPt := 10.0
-			for _, run := range fontRuns {
-				if run.FontSizePt > maxPt {
-					maxPt = run.FontSizePt
+			measureLines(lines, style)
+			before, after := float64(style.SpacingBefore)/duPerMM, float64(style.SpacingAfter)/duPerMM
+			for len(lines) > 0 {
+				h, n := before, 0
+				for n < len(lines) {
+					next := h + lines[n].Advance
+					if n+1 == len(lines) {
+						next += after
+					}
+					if y+next > limit {
+						break
+					}
+					h = next
+					n++
+				}
+				if n == 0 {
+					if y > top {
+						newPage()
+						continue
+					}
+					return nil, fmt.Errorf("paragraph %s exceeds printable line height", attrs.ID)
+				}
+				place(Block{ID: attrs.ID, Kind: "paragraph", Offset: lines[0].Offset, X: left + float64(style.LeftIndent)/duPerMM, Width: available, Height: h, Align: style.Alignment, FirstLine: firstLine, TextTop: before, Lines: lines[:n]})
+				lines = lines[n:]
+				before = 0
+				firstLine = 0
+				if len(lines) > 0 {
+					newPage()
 				}
 			}
-			height := float64(style.SpacingBefore+style.SpacingAfter)/duPerMM + math.Max(1, float64(len(lines)))*metrics.LineHeightMM(maxPt)*lineHeight/1.2
-			x := left + float64(style.LeftIndent)/duPerMM
-			place(Block{ID: attrs.ID, Kind: "paragraph", X: x, Width: available, Height: height, Align: style.Alignment, FirstLine: firstLine, TextTop: float64(style.SpacingBefore) / duPerMM, Lines: lines})
 		case "horizontalRule":
 			attrs := decode[documentv6.IDAttrs](node.Attrs)
 			place(Block{ID: attrs.ID, Kind: "horizontalRule", X: left, Width: contentWidth, Height: 3})
 		case "imageBlock":
 			attrs := decode[documentv6.ImageAttrs](node.Attrs)
-			w, h := float64(attrs.Width)/duPerMM, float64(attrs.Height+attrs.SpaceBefore+attrs.SpaceAfter)/duPerMM
+			w, h := float64(attrs.Width)/duPerMM, float64(attrs.Height)/duPerMM
+			angle := attrs.Rotation * math.Pi / 180
+			c, s := math.Abs(math.Cos(angle)), math.Abs(math.Sin(angle))
+			bw, bh := w*c+h*s, w*s+h*c
+			spacing := float64(attrs.SpaceBefore+attrs.SpaceAfter) / duPerMM
+			if spacing >= limit-top {
+				return nil, fmt.Errorf("image spacing exceeds printable area")
+			}
+			scale := math.Min(1, math.Min(contentWidth/bw, (limit-top-spacing)/bh))
+			w, h, bw, bh = w*scale, h*scale, bw*scale, bh*scale
 			x := left
 			if attrs.Alignment == "center" {
 				x = left + (contentWidth-w)/2
 			} else if attrs.Alignment == "right" {
 				x = pageWidth - right - w
 			}
-			place(Block{ID: attrs.ID, Kind: "image", X: x + float64(attrs.OffsetX)/duPerMM, Width: w, Height: h, TextTop: float64(attrs.SpaceBefore) / duPerMM, ContentHeight: float64(attrs.Height) / duPerMM, Align: attrs.Alignment, Source: attrs.Source, Alt: attrs.Alt, OffsetY: float64(attrs.OffsetY) / duPerMM, Layer: attrs.Layer, LayoutMode: defaultString(attrs.LayoutMode, defaultString(attrs.Positioning, "inline")), CropLeft: attrs.CropLeft, CropTop: attrs.CropTop, CropRight: attrs.CropRight, CropBottom: attrs.CropBottom, Rotation: attrs.Rotation})
+			x = math.Max(left+(bw-w)/2, math.Min(x+float64(attrs.OffsetX)/duPerMM, pageWidth-right-(bw+w)/2))
+			dy := math.Max(0, math.Min(float64(attrs.OffsetY)/duPerMM, limit-top-spacing-bh))
+			place(Block{ID: attrs.ID, Kind: "image", X: x, Width: w, Height: bh + spacing + dy, TextTop: float64(attrs.SpaceBefore)/duPerMM + (bh-h)/2 + dy, ContentHeight: h, Align: attrs.Alignment, Source: attrs.Source, Alt: attrs.Alt, Layer: attrs.Layer, LayoutMode: defaultString(attrs.LayoutMode, defaultString(attrs.Positioning, "inline")), CropLeft: attrs.CropLeft, CropTop: attrs.CropTop, CropRight: attrs.CropRight, CropBottom: attrs.CropBottom, Rotation: attrs.Rotation})
 		case "table":
 			attrs := decode[documentv6.TableAttrs](node.Attrs)
 			rows, sum := layoutTable(doc, node, attrs, contentWidth, input, metrics, &result.Diagnostics)
@@ -224,38 +289,9 @@ func Resolve(ctx context.Context, doc *documentv6.Document, input ResolveInput, 
 			} else if attrs.Alignment == "right" {
 				x = pageWidth - right - sum
 			}
-			if attrs.KeepTogether {
-				totalHeight := 0.0
-				for _, row := range rows {
-					totalHeight += row.Height
-				}
-				if totalHeight <= pageHeight-top-bottom && y+totalHeight > pageHeight-bottom && len(result.Pages[pageIndex].Blocks) > 0 {
-					newPage()
-				}
-			}
-			for rowIndex, row := range rows {
-				row.X, row.Width = x, sum
-				groupHeight := 0.0
-				for index := rowIndex; index <= row.TableGroupEnd; index++ {
-					groupHeight += rows[index].Height
-				}
-				if groupHeight > pageHeight-top-bottom {
-					result.Diagnostics = append(result.Diagnostics, Diagnostic{Code: "oversized_table_row", NodeID: row.ID, Message: "A table row or merged span is taller than the printable page"})
-				}
-				if rowIndex == 0 || rows[rowIndex-1].TableGroupEnd < rowIndex {
-					if y+groupHeight > pageHeight-bottom && len(result.Pages[pageIndex].Blocks) > 0 {
-						newPage()
-						if rowIndex >= attrs.HeaderRows {
-							for headerIndex := 0; headerIndex < attrs.HeaderRows; headerIndex++ {
-								header := rows[headerIndex]
-								header.ID = fmt.Sprintf("%s-repeat-%d-%d", attrs.ID, pageIndex+1, headerIndex)
-								header.X, header.Width = x, sum
-								place(header)
-							}
-						}
-					}
-				}
-				place(row)
+			headers := min(attrs.HeaderRows, len(rows))
+			if err := paginateRows(attrs.ID, x, rows[:headers], rows[headers:], nil, attrs.KeepTogether, top, limit, &y, newPage, place); err != nil {
+				return nil, err
 			}
 		case "lineItemTable":
 			attrs := decode[documentv6.LineItemTableAttrs](node.Attrs)
@@ -266,24 +302,8 @@ func Resolve(ctx context.Context, doc *documentv6.Document, input ResolveInput, 
 			} else if attrs.Alignment == "right" {
 				x = pageWidth - right - header.Width
 			}
-			header.X = x
-			place(header)
-			for _, row := range rows {
-				row.X = x
-				if row.Height > pageHeight-top-bottom {
-					result.Diagnostics = append(result.Diagnostics, Diagnostic{Code: "oversized_table_row", NodeID: row.ID, Message: "A line-item row is taller than the printable page"})
-				}
-				if y+row.Height > pageHeight-bottom && len(result.Pages[pageIndex].Blocks) > 0 {
-					newPage()
-					repeated := header
-					repeated.ID = fmt.Sprintf("%s-repeat-%d", attrs.ID, pageIndex+1)
-					place(repeated)
-				}
-				place(row)
-			}
-			for _, total := range totals {
-				total.X = x
-				place(total)
+			if err := paginateRows(attrs.ID, x, []Block{header}, rows, totals, true, top, limit, &y, newPage, place); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -309,7 +329,7 @@ func (l *Layout) PageMap(doc *documentv6.Document) PageMap {
 	if doc.Settings.Orientation == "landscape" {
 		w, h = h, w
 	}
-	return PageMap{SchemaVersion: LayoutSchemaVersion, PageWidth: w, PageHeight: h, PageCount: len(l.Pages), Ranges: l.Ranges, Diagnostics: l.Diagnostics}
+	return PageMap{BodyTop: l.BodyTop, BodyBottom: l.BodyBottom, SchemaVersion: LayoutSchemaVersion, PageWidth: w, PageHeight: h, PageCount: len(l.Pages), Ranges: l.Ranges, Diagnostics: l.Diagnostics}
 }
 
 func storyHeight(doc *documentv6.Document, story *documentv6.Node, width float64, metrics documentlayout.Metrics, input ResolveInput) float64 {
@@ -332,7 +352,7 @@ func storyHeight(doc *documentv6.Document, story *documentv6.Node, width float64
 		}
 		runs := inlineRuns(node.Content, style, input, &[]Diagnostic{}, attrs.ID)
 		lines := wrapRuns(runs, width, metrics)
-		height += float64(style.SpacingBefore+style.SpacingAfter)/duPerMM + math.Max(1, float64(len(lines)))*metrics.LineHeightMM(float64(style.FontSize)/100)*style.LineHeight/1.2
+		height += measureLines(lines, style)
 	}
 	return height
 }
@@ -461,8 +481,8 @@ func appendStory(doc *documentv6.Document, page *Page, story *documentv6.Node, x
 			}
 			runs := inlineRuns(node.Content, style, input, diagnostics, attrs.ID)
 			lines := wrapRuns(runs, width, metrics)
-			height := math.Max(1, float64(len(lines))) * metrics.LineHeightMM(float64(style.FontSize)/100)
-			page.Blocks = append(page.Blocks, Block{ID: fmt.Sprintf("%s-%d-%s", kind, pageNumber, attrs.ID), Kind: "paragraph", X: x, Y: y, Width: width, Height: height, Align: style.Alignment, Lines: lines})
+			height := measureLines(lines, style)
+			page.Blocks = append(page.Blocks, Block{ID: fmt.Sprintf("%s-%d-%s", kind, pageNumber, attrs.ID), Kind: "paragraph", X: x, Y: y, Width: width, Height: height, TextTop: float64(style.SpacingBefore) / duPerMM, Align: style.Alignment, Lines: lines})
 			y += height
 		case "horizontalRule":
 			attrs := decode[documentv6.IDAttrs](node.Attrs)
@@ -500,39 +520,53 @@ func textTableRow(doc *documentv6.Document, styleName string, values []string, b
 
 func wrapRuns(runs []Run, maxWidth float64, m documentlayout.Metrics) []Line {
 	lines := []Line{{}}
-	width := 0.0
+	width, offset := 0.0, 0
+	newline := func() { lines = append(lines, Line{Offset: offset}); width = 0 }
 	for _, run := range runs {
 		style := documentlayout.TextStyle{Family: fontKey(run.FontFamily), Bold: run.Bold, Italic: run.Italic}
-		chunk := ""
-		for _, r := range run.Text {
+		glyphs := []rune(run.Text)
+		advances := make([]float64, len(glyphs))
+		for i, r := range glyphs {
+			advances[i] = m.TextWidthMM(string(r), run.FontSizePt, style)
+		}
+		start := 0
+		flush := func(end int) {
+			if end > start {
+				l := &lines[len(lines)-1]
+				l.Runs = append(l.Runs, withText(run, string(glyphs[start:end])))
+			}
+			start = end
+		}
+		for i, r := range glyphs {
 			if r == '\n' {
-				if chunk != "" {
-					lines[len(lines)-1].Runs = append(lines[len(lines)-1].Runs, withText(run, chunk))
-					chunk = ""
-				}
-				lines = append(lines, Line{})
-				width = 0
+				flush(i)
+				start++
+				offset++
+				newline()
 				continue
 			}
-			char := string(r)
-			advance := m.TextWidthMM(char, run.FontSizePt, style)
-			if width+advance > maxWidth && (width > 0 || chunk != "") {
-				if chunk != "" {
-					lines[len(lines)-1].Runs = append(lines[len(lines)-1].Runs, withText(run, chunk))
-					chunk = ""
+			word := advances[i]
+			if r != ' ' && (i == 0 || glyphs[i-1] == ' ') {
+				for j := i + 1; j < len(glyphs) && glyphs[j] != ' ' && glyphs[j] != '\n'; j++ {
+					word += advances[j]
 				}
-				lines = append(lines, Line{})
-				width = 0
 			}
-			chunk += char
-			width += advance
+			if width > 0 && width+word > maxWidth && r != ' ' {
+				flush(i)
+				newline()
+			}
+			width += advances[i]
+			if run.Field == "" {
+				offset++
+				if r > 0xffff {
+					offset++
+				}
+			}
 		}
-		if chunk != "" {
-			lines[len(lines)-1].Runs = append(lines[len(lines)-1].Runs, withText(run, chunk))
+		flush(len(glyphs))
+		if run.Field != "" {
+			offset++
 		}
-	}
-	if len(lines) == 1 && len(lines[0].Runs) == 0 {
-		return nil
 	}
 	return lines
 }
@@ -542,12 +576,16 @@ func tableLinesHeight(lines []Line, metrics documentlayout.Metrics) float64 {
 		return metrics.LineHeightMM(10)
 	}
 	height := 0.0
-	for _, line := range lines {
-		maxPt := 10.0
+	for i, line := range lines {
+		maxPt := 0.0
 		for _, run := range line.Runs {
 			maxPt = math.Max(maxPt, run.FontSizePt)
 		}
-		height += metrics.LineHeightMM(maxPt)
+		if maxPt == 0 {
+			maxPt = 10
+		}
+		lines[i].Advance = maxPt * 25.4 / 72 * 1.2
+		height += lines[i].Advance
 	}
 	return height
 }
