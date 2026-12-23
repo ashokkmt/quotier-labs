@@ -7,8 +7,8 @@ import {
   OpenDiagnosticsFolder,
   StartDiagnosticsRecording,
   StopDiagnosticsRecording,
-} from '../../../wailsjs/go/wails/DiagnosticsHandler'
-import { diagnostics } from '../../../wailsjs/go/models'
+} from '../../../bindings/quotierlabs/internal/transport/wails/diagnosticshandler'
+import type * as diagnostics from '../../../bindings/quotierlabs/internal/infrastructure/diagnostics/models'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -20,8 +20,8 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 
-function bytes(value?: number) {
-  if (value === undefined) return 'Unavailable'
+function bytes(value?: number | null) {
+  if (value == null) return 'Unavailable'
   return `${(value / 1024 / 1024).toFixed(1)} MB`
 }
 function duration(value: number) {
@@ -212,7 +212,7 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
               <Metric
                 label="Tree CPU"
                 value={
-                  status?.latest?.tree.cpu_percent === undefined
+                  status?.latest?.tree.cpu_percent == null
                     ? 'Unavailable'
                     : `${status.latest.tree.cpu_percent.toFixed(1)}%`
                 }

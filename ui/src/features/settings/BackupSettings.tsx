@@ -1,16 +1,19 @@
+import type { AutoBackupSettings } from '../../../bindings/quotierlabs/internal/application/backup/models'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import {
   CreateBackup,
+  ExportQuotations,
+  ExportCustomers,
   ChooseAutoBackupDirectory,
   DisableAutoBackup,
   GetAutoBackupSettings,
   RestoreBackup,
   ValidateBackup,
-} from '../../../wailsjs/go/wails/BackupHandler'
+} from '../../../bindings/quotierlabs/internal/transport/wails/backuphandler'
 import { Download, FileArchive, FolderOpen, Upload } from 'lucide-react'
-import { backup } from '../../../wailsjs/go/models'
+import type * as backup from '../../../bindings/quotierlabs/internal/domain/backup/models'
 import {
   Dialog,
   DialogContent,
@@ -24,7 +27,7 @@ export function BackupSettings() {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [restoreCandidate, setRestoreCandidate] = useState<backup.ValidationResult | null>(null)
-  const [automatic, setAutomatic] = useState<backup.AutoBackupSettings | null>(null)
+  const [automatic, setAutomatic] = useState<AutoBackupSettings | null>(null)
 
   useEffect(() => {
     GetAutoBackupSettings()
@@ -42,7 +45,7 @@ export function BackupSettings() {
         toast({ title: 'Backup Created', description: `Saved to ${info.path}` })
       }
     } catch (err: any) {
-      if (err !== 'backup cancelled') {
+      if (err.message !== 'backup cancelled') {
         toast({ title: 'Backup Failed', description: err.toString(), variant: 'destructive' })
       }
     } finally {
@@ -62,7 +65,7 @@ export function BackupSettings() {
 
       setRestoreCandidate(validation)
     } catch (err: any) {
-      if (err !== 'restore cancelled') {
+      if (err.message !== 'restore cancelled') {
         toast({ title: 'Restore Failed', description: err.toString(), variant: 'destructive' })
       }
     } finally {
@@ -142,11 +145,11 @@ export function BackupSettings() {
             variant="outline"
             onClick={async () => {
               try {
-                const res = await (window as any).go.wails.BackupHandler.ExportQuotations()
+                const res = await ExportQuotations()
                 if (res && res.success)
                   toast({ title: 'Exported', description: `Saved to ${res.path}` })
               } catch (e: any) {
-                if (e !== 'cancelled')
+                if (e.message !== 'cancelled')
                   toast({ title: 'Error', description: e.toString(), variant: 'destructive' })
               }
             }}
@@ -157,11 +160,11 @@ export function BackupSettings() {
             variant="outline"
             onClick={async () => {
               try {
-                const res = await (window as any).go.wails.BackupHandler.ExportCustomers()
+                const res = await ExportCustomers()
                 if (res && res.success)
                   toast({ title: 'Exported', description: `Saved to ${res.path}` })
               } catch (e: any) {
-                if (e !== 'cancelled')
+                if (e.message !== 'cancelled')
                   toast({ title: 'Error', description: e.toString(), variant: 'destructive' })
               }
             }}
@@ -196,7 +199,7 @@ export function BackupSettings() {
                 try {
                   setAutomatic(await ChooseAutoBackupDirectory())
                 } catch (error) {
-                  if (String(error) !== 'backup location selection cancelled')
+                  if ((error instanceof Error ? error.message : error) !== 'backup location selection cancelled')
                     toast({
                       title: 'Could not configure backup',
                       description: String(error),

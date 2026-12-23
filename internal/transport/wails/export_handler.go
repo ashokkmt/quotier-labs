@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"quotierlabs/internal/application/document"
 	"quotierlabs/internal/infrastructure/apppaths"
@@ -62,11 +62,10 @@ func (h *ExportHandler) SaveDOCX(encoded, defaultFilename string) (string, error
 	if !strings.EqualFold(filepath.Ext(name), ".docx") {
 		name += ".docx"
 	}
-	savePath, err := wailsRuntime.SaveFileDialog(h.ctx, wailsRuntime.SaveDialogOptions{
-		DefaultFilename: name,
-		Title:           "Save Quotation DOCX",
-		Filters:         []wailsRuntime.FileFilter{{DisplayName: "Word Documents (*.docx)", Pattern: "*.docx"}},
-	})
+	savePath, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: "Save Quotation DOCX", Filename: name,
+		Filters: []application.FileFilter{{DisplayName: "Word Documents (*.docx)", Pattern: "*.docx"}},
+	}).PromptForSingleSelection()
 	if err != nil || savePath == "" {
 		return "", err
 	}
@@ -82,13 +81,10 @@ func (h *ExportHandler) SavePDF(companyID, quotationID string) (string, error) {
 		return "", err
 	}
 
-	savePath, err := wailsRuntime.SaveFileDialog(h.ctx, wailsRuntime.SaveDialogOptions{
-		DefaultFilename: defaultFilename,
-		Title:           "Save Quotation PDF",
-		Filters: []wailsRuntime.FileFilter{
-			{DisplayName: "PDF Files (*.pdf)", Pattern: "*.pdf"},
-		},
-	})
+	savePath, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: "Save Quotation PDF", Filename: defaultFilename,
+		Filters: []application.FileFilter{{DisplayName: "PDF Files (*.pdf)", Pattern: "*.pdf"}},
+	}).PromptForSingleSelection()
 	if err != nil {
 		return "", fmt.Errorf("dialog error: %w", err)
 	}

@@ -1,45 +1,83 @@
-import { readFileSync, writeFileSync } from 'node:fs'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const root = resolve(import.meta.dirname, '..')
-const configPath = resolve(root, 'apps/desktop/wails.json')
-const plistPath = resolve(root, 'apps/desktop/build/darwin/Info.plist')
-const windowsManifestPath = resolve(root, 'apps/desktop/build/windows/wails.exe.manifest')
-const originalConfig = readFileSync(configPath, 'utf8')
-const originalPlist = readFileSync(plistPath, 'utf8')
-const originalWindowsManifest = readFileSync(windowsManifestPath, 'utf8')
-if (!process.env.QL_VERSION || !process.env.QL_PLATFORM_VERSION || !process.env.QL_APP_ID || process.argv.length < 3) {
-  console.error('run-with-metadata requires QL_* build variables and a command')
-  process.exit(2)
+process.chdir(resolve(import.meta.dirname, '../apps/desktop'))
+const { QL_NAME: name, QL_APP_ID: id, QL_WINDOWS_VERSION: version, QL_LDFLAGS: flags,
+  QL_MAC_BUILD: build, QL_PLATFORM_VERSION: platformVersion, WAILS_BIN = 'wails3' } = process.env
+const mode = process.argv[2]
+const windows = process.platform === 'win32'
+const mac = process.platform === 'darwin'
+const dev = mode === 'dev'
+const company = 'Quotier Labs'
+const copyright = 'Copyright © 2026 Quotier Labs'
+if (!['Quotier Labs', 'Quotier Labs Beta', 'Quotier Labs Dev'].includes(name) || !flags || !id || !version || !['build', 'dev', 'package'].includes(mode)) {
+  throw new Error('Run through the configured Make target')
 }
-const config = JSON.parse(originalConfig)
-config.name = process.env.QL_NAME
-config.info.productName = process.env.QL_NAME
-config.info.productVersion = process.env.QL_METADATA_VERSION || process.env.QL_PLATFORM_VERSION
-const plist = originalPlist
-  .replace(/<key>CFBundleIdentifier<\/key><string>[^<]+<\/string>/, `<key>CFBundleIdentifier</key><string>${process.env.QL_APP_ID}</string>`)
-  .replace(/<key>CFBundleVersion<\/key><string>[^<]+<\/string>/, `<key>CFBundleVersion</key><string>${process.env.QL_MAC_BUILD || '1'}</string>`)
-  .replace(/<key>CFBundleShortVersionString<\/key><string>[^<]+<\/string>/, `<key>CFBundleShortVersionString</key><string>${process.env.QL_PLATFORM_VERSION}</string>`)
-// NSIS builds already supply all four Windows version components.
-const windowsManifest = originalWindowsManifest.replace(
-  '{{.Info.ProductVersion}}.0',
-  config.info.productVersion.split('.').length === 4 ? '{{.Info.ProductVersion}}' : '{{.Info.ProductVersion}}.0',
-).replace(
-  /(<assemblyIdentity type="win32" name=")[^"]+(" version=")/,
-  `$1${process.env.QL_APP_ID}$2`,
-)
+const cli = spawnSync(WAILS_BIN, ['version'], { encoding: 'utf8' })
+if (cli.status !== 0 || (cli.stdout + cli.stderr).trim() !== 'v3.1.0') {
+  throw new Error('Install wails3 v3.1.0')
+}
+const run = (cmd, ...args) => execFileSync(cmd, args, { stdio: 'inherit' })
+const generate = (...args) => run(WAILS_BIN, 'generate', ...args)
+const bin = 'build/bin'
+const installer = 'build/windows/installer'
+const arch = windows && mode === 'package' ? 'amd64' : execFileSync('go', ['env', 'GOARCH'], { encoding: 'utf8' }).trim()
+const syso = 'wails_windows_' + arch + '.syso'
+const tmp = mkdtempSync('build/.assets-')
+mkdirSync(bin, { recursive: true })
+
+function compile(output, target = arch) {
+  const args = ['build', '-trimpath', '-o', output]
+  if (!dev) args.push('-tags', 'production')
+  const ldflags = [flags, dev ? '' : '-s -w', windows ? '-H windowsgui' : ''].join(' ').trim()
+  execFileSync('go', [...args, '-ldflags', ldflags, '.'], {
+    stdio: 'inherit', env: { ...process.env, GOARCH: target, CGO_ENABLED: '1' },
+  })
+}
+
 try {
-  // Let the foreground Wails process handle Ctrl+C, then restore the templates.
-  process.on('SIGINT', () => {})
-  writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n')
-  writeFileSync(plistPath, plist)
-  writeFileSync(windowsManifestPath, windowsManifest)
-  const result = spawnSync(process.argv[2], process.argv.slice(3), { cwd: resolve(root, 'apps/desktop'), stdio: 'inherit', env: process.env })
-  if (result.error) throw result.error
-  process.exitCode = result.status ?? 1
+  if (windows) {
+    generate('build-assets', '-silent', '-dir', tmp, '-name', 'quotierlabs', '-binaryname', 'quotierlabs',
+      '-productcompany', company, '-productname', name, '-productversion', version,
+      '-productidentifier', id, '-productcopyright', copyright, '-productdescription', name,
+      '-productcomments', 'Offline-first professional quotation and PDF editor')
+    const manifest = readFileSync('build/windows/wails.exe.manifest', 'utf8')
+      .replace('{{.Info.ProductVersion}}.0', version).replace('com.quotierlabs.QuotierLabs.Dev', id)
+    writeFileSync(tmp + '/manifest.xml', manifest)
+    generate('syso', '-arch', arch, '-icon', 'build/windows/icon.ico', '-manifest', tmp + '/manifest.xml',
+      '-info', tmp + '/windows/info.json', '-out', syso)
+    compile(bin + '/quotierlabs.exe')
+    if (mode === 'package') {
+      copyFileSync(tmp + '/windows/nsis/wails_tools.nsh', installer + '/wails_tools.nsh')
+      generate('webview2bootstrapper', '-dir', resolve(installer))
+      execFileSync('makensis', ['-DWAILS_INSTALL_SCOPE=user', '-DREQUEST_EXECUTION_LEVEL=user',
+        '-DARG_WAILS_AMD64_BINARY=' + resolve(bin, 'quotierlabs.exe'), 'project.nsi'],
+        { cwd: installer, stdio: 'inherit' })
+    }
+  } else if (mac && !dev) {
+    const contents = tmp + '/Quotier Labs.app/Contents'
+    mkdirSync(contents + '/MacOS', { recursive: true })
+    mkdirSync(contents + '/Resources')
+    const exe = contents + '/MacOS/quotierlabs'
+    if (mode === 'package') {
+      for (const cpu of ['amd64', 'arm64']) compile(tmp + '/' + cpu, cpu)
+      run('lipo', '-create', tmp + '/amd64', tmp + '/arm64', '-output', exe)
+    } else compile(exe)
+    generate('icons', '-input', 'build/appicon.png', '-macfilename', contents + '/Resources/iconfile.icns',
+      '-windowsfilename', tmp + '/icon.ico')
+    const plist = readFileSync('build/darwin/Info.plist', 'utf8')
+      .replaceAll('{{.Info.ProductName}}', name).replace('{{.OutputFilename}}', 'quotierlabs')
+      .replace('{{.Info.Copyright}}', copyright).replace('{{.Info.Comments}}', 'Offline-first professional quotation and PDF editor')
+      .replace('com.quotierlabs.QuotierLabs.Dev', id)
+      .replace(/(<key>CFBundleVersion<\/key><string>)[^<]+/, (_, prefix) => prefix + build)
+      .replace(/(<key>CFBundleShortVersionString<\/key><string>)[^<]+/, (_, prefix) => prefix + platformVersion)
+    writeFileSync(contents + '/Info.plist', plist)
+    const bundle = bin + '/' + name + '.app'
+    rmSync(bundle, { recursive: true, force: true })
+    renameSync(tmp + '/Quotier Labs.app', bundle)
+  } else compile(bin + '/quotierlabs')
 } finally {
-  writeFileSync(configPath, originalConfig)
-  writeFileSync(plistPath, originalPlist)
-  writeFileSync(windowsManifestPath, originalWindowsManifest)
+  if (windows) rmSync(syso, {force: true})
+  rmSync(tmp, {recursive: true, force: true})
 }

@@ -1,0 +1,18 @@
+version: '3'
+dev_mode:
+  root_path: .
+  log_level: info
+  debounce: 600
+  ignore:
+    dir: [.git, .devdata, node_modules, ui, build, graphify-out]
+    watched_extension: ['*.go']
+    git_ignore: true
+  executes:
+    - cmd: npm --prefix ui run dev
+      type: background
+    - cmd: node scripts/bash.mjs scripts/dev.sh generate
+      type: blocking
+    - cmd: node scripts/run-with-metadata.mjs dev
+      type: blocking
+    - cmd: node scripts/bash.mjs scripts/dev.sh run
+      type: primary

@@ -2,7 +2,7 @@ import { useState, useEffect, lazy, Suspense } from 'react'
 import {
   GetQuotationLayoutDiagnostics,
   GetQuotationPreviewPDF,
-} from '../../../../wailsjs/go/wails/DocumentHandler'
+} from '../../../../bindings/quotierlabs/internal/transport/wails/documenthandler'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 
 const PdfPages = lazy(() => import('./PdfPages').then((m) => ({ default: m.PdfPages })))

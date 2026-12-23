@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import {
   GetDiagnosticsStatus,
   RecordFrontendDiagnostics,
-} from '../../../wailsjs/go/wails/DiagnosticsHandler'
+} from '../../../bindings/quotierlabs/internal/transport/wails/diagnosticshandler'
 import { summarizeFrameIntervals } from './frameSampler'
 
 // The rAF loop exists only while a developer explicitly records diagnostics.

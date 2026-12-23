@@ -6,7 +6,7 @@ import {
   ListQuotations,
   DuplicateQuotation,
   DeleteQuotation,
-} from '../../../wailsjs/go/wails/QuotationHandler'
+} from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from './components/StatusBadge'
 import { useToast } from '@/hooks/use-toast'
@@ -52,17 +52,18 @@ export function QuotationList() {
       const data = await ListQuotations({
         limit,
         offset,
-        status: status === 'ALL' ? undefined : status,
-        search: search || undefined,
-        sort_by: sortBy || undefined,
+        status: status === 'ALL' ? null : status,
+        search: search || null,
+        sort_by: sortBy || null,
         sort_desc: sortDesc,
-        customer_id: undefined,
-        template_id: undefined,
-        start_date: startDate ? new Date(startDate).toISOString() : undefined,
-        end_date: endOfSelectedDate?.toISOString(),
-        min_amount: minAmount ? Math.round(Number(minAmount) * 100) : undefined,
-        max_amount: maxAmount ? Math.round(Number(maxAmount) * 100) : undefined,
+        customer_id: null,
+        template_id: null,
+        start_date: startDate ? new Date(startDate).toISOString() : null,
+        end_date: endOfSelectedDate?.toISOString() ?? null,
+        min_amount: minAmount ? Math.round(Number(minAmount) * 100) : null,
+        max_amount: maxAmount ? Math.round(Number(maxAmount) * 100) : null,
       })
+      if (!data) throw new Error('Quotation list unavailable')
       setQuotations(data.items || [])
       setTotal(data.total || 0)
     } catch (err: any) {
@@ -88,6 +89,7 @@ export function QuotationList() {
   const handleDuplicate = async (id: string) => {
     try {
       const res = await DuplicateQuotation(id)
+      if (!res) throw new Error('Quotation duplication failed')
       toast({ title: 'Quotation duplicated successfully' })
       navigate(`/quotations/${res.id}/edit`)
     } catch (err: any) {

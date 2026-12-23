@@ -13,8 +13,8 @@ import { useToast } from '@/hooks/use-toast'
 import { CustomerCreateDialog } from '../../shared/components/CustomerCreateDialog'
 import { DeleteConfirmDialog } from '../../shared/components/DeleteConfirmDialog'
 
-import { ListCustomers, DeleteCustomer } from '../../../wailsjs/go/wails/CustomerHandler'
-import { customer } from '../../../wailsjs/go/models'
+import { ListCustomers, DeleteCustomer } from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
+import type * as customer from '../../../bindings/quotierlabs/internal/application/customer/models'
 
 export function CustomerList() {
   const [customers, setCustomers] = useState<customer.CustomerDTO[]>([])
@@ -36,9 +36,11 @@ export function CustomerList() {
     setLoading(true)
     try {
       const result = await ListCustomers({ limit: 100, offset: 0 })
+      if (!result) throw new Error('Customer list unavailable')
       const items = [...(result.items ?? [])]
       while (items.length < result.total) {
         const page = await ListCustomers({ limit: 100, offset: items.length })
+        if (!page) throw new Error('Customer list unavailable')
         if (!page.items?.length) break
         items.push(...page.items)
       }

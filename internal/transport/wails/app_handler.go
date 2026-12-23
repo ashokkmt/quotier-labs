@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"quotierlabs/internal/infrastructure/appidentity"
 	"quotierlabs/internal/infrastructure/apppaths"
@@ -149,10 +149,10 @@ func (h *AppHandler) ClearRecovery(id string) error {
 // intentionally excluded. It never includes the database, quotation content,
 // managed images, or recovery checkpoints.
 func (h *AppHandler) ExportDiagnostics() (string, error) {
-	destination, err := wailsRuntime.SaveFileDialog(h.ctx, wailsRuntime.SaveDialogOptions{
-		Title: "Export Quotier Labs Diagnostics", DefaultFilename: "quotier-labs-diagnostics.zip",
-		Filters: []wailsRuntime.FileFilter{{DisplayName: "ZIP archive", Pattern: "*.zip"}},
-	})
+	destination, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: "Export Quotier Labs Diagnostics", Filename: "quotier-labs-diagnostics.zip",
+		Filters: []application.FileFilter{{DisplayName: "ZIP archive", Pattern: "*.zip"}},
+	}).PromptForSingleSelection()
 	if err != nil || destination == "" {
 		return "", err
 	}

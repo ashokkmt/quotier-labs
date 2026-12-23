@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { BackupSettings } from './BackupSettings'
-import { GetAppInfo, GetPreferences, SetDensity } from '../../../wailsjs/go/wails/AppHandler'
+import { GetAppInfo, GetPreferences, SetDensity } from '../../../bindings/quotierlabs/internal/transport/wails/apphandler'
 import { Building2, Palette } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/hooks/use-theme'
@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useNavigate } from 'react-router-dom'
-import { wails } from '../../../wailsjs/go/models'
+import type * as wails from '../../../bindings/quotierlabs/internal/transport/wails/models'
 import { UpdateSettings } from './UpdateSettings'
 import { DiagnosticsSettings } from './DiagnosticsSettings'
 

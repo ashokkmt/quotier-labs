@@ -1,5 +1,5 @@
 import type { OnboardingData } from '../onboarding/schemas/onboarding-schema'
-import type { company } from '../../../wailsjs/go/models'
+import type * as company from '../../../bindings/quotierlabs/internal/application/company/models'
 
 export function toCompanyPayload(
   data: OnboardingData,

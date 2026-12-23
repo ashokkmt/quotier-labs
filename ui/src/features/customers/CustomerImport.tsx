@@ -6,7 +6,7 @@ import {
   SelectImportFile,
   PreviewImport,
   ImportCustomers,
-} from '../../../wailsjs/go/wails/BackupHandler'
+} from '../../../bindings/quotierlabs/internal/transport/wails/backuphandler'
 import { FileUp, Loader2, CheckCircle2 } from 'lucide-react'
 
 export function CustomerImport({ onComplete }: { onComplete: () => void }) {

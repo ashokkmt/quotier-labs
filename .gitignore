@@ -52,6 +52,7 @@ quotierlabs.db-shm
 quotierlabs.db-wal
 quotierlabs.log
 quotierlabs
+!ui/bindings/quotierlabs/
 .devdata/
 /release-artifacts/
 /local-release-artifacts/

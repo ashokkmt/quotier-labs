@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { inflateRawSync } from 'node:zlib'
 import { createBlankV6Document } from './model'
-import { GetImageDataURI } from '../../../wailsjs/go/wails/CompanyHandler'
+import { GetImageDataURI } from '../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
 import { generateV6Docx, generateV6DocxPackage } from './docx'
 
-vi.mock('../../../wailsjs/go/wails/CompanyHandler', () => ({
+vi.mock('../../../bindings/quotierlabs/internal/transport/wails/companyhandler', () => ({
   SelectImage: vi.fn(),
   GetActiveCompany: vi.fn(),
   GetImageDataURI: vi.fn(

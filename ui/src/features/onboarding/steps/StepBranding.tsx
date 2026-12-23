@@ -1,6 +1,6 @@
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
-import { SelectImage } from '../../../../wailsjs/go/wails/CompanyHandler'
+import { SelectImage } from '../../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
 
 export function StepBranding({ form }: any) {
   const handleUpload = async (field: any) => {

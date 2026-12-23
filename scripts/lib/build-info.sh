@@ -40,8 +40,6 @@ QL_PLATFORM_VERSION="$(printf '%s' "$QL_VERSION" | sed -E 's/^([0-9]+\.[0-9]+\.[
 QL_PRERELEASE_NUMBER="$(printf '%s' "$QL_VERSION" | sed -nE 's/.*-beta\.([0-9]+).*/\1/p')"
 QL_WINDOWS_VERSION="${QL_PLATFORM_VERSION}.${QL_PRERELEASE_NUMBER:-0}"
 QL_MAC_BUILD="$(git -C "$QL_ROOT" rev-list --count HEAD)"
-# Wails' NSIS template appends its fourth numeric component. Runtime SemVer
-# retains beta/RC detail; native package metadata receives the numeric core.
 QL_NAME="Quotier Labs"
 QL_APP_ID="com.quotierlabs.QuotierLabs"
 if [[ "$QL_CHANNEL" == "beta" ]]; then QL_NAME="Quotier Labs Beta"; QL_APP_ID="${QL_APP_ID}.Beta"; fi
@@ -58,8 +56,11 @@ fi
 # Wails' macOS file dialogs use UTType on current SDKs. Export this explicitly
 # because some Command Line Tools installations do not retain the framework
 # flag from Wails' generated child-process environment.
-if [[ "$(uname -s)" == "Darwin" && " ${CGO_LDFLAGS:-} " != *" -framework UniformTypeIdentifiers "* ]]; then
-  export CGO_LDFLAGS="${CGO_LDFLAGS:+$CGO_LDFLAGS }-framework UniformTypeIdentifiers"
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export MACOSX_DEPLOYMENT_TARGET=12.0
+  if [[ " ${CGO_LDFLAGS:-} " != *" -framework UniformTypeIdentifiers "* ]]; then
+    export CGO_LDFLAGS="${CGO_LDFLAGS:+$CGO_LDFLAGS }-framework UniformTypeIdentifiers"
+  fi
 fi
 
 export QL_ROOT QL_COMMIT QL_BUILD_TIME QL_TAG QL_VERSION QL_CHANNEL QL_PLATFORM_VERSION QL_WINDOWS_VERSION QL_MAC_BUILD QL_NAME QL_APP_ID QL_LDFLAGS

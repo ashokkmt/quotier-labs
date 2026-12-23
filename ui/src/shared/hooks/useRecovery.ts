@@ -1,6 +1,6 @@
 import { useLayoutEffect, useEffect, useRef, useState } from 'react'
 import type { V6Document } from '@/builder'
-import { ClearRecovery, LoadRecovery, SaveRecovery } from '../../../wailsjs/go/wails/AppHandler'
+import { ClearRecovery, LoadRecovery, SaveRecovery } from '../../../bindings/quotierlabs/internal/transport/wails/apphandler'
 
 // Order checkpoint writes, clears and reads even across a quick close/reopen.
 let tail = Promise.resolve()

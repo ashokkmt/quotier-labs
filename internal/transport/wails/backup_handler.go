@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"quotierlabs/internal/application/backup"
 	"quotierlabs/internal/application/company"
 	backup_domain "quotierlabs/internal/domain/backup"
@@ -51,9 +51,7 @@ func (h *BackupHandler) getCompanyID() (string, error) {
 
 func (h *BackupHandler) CreateBackup() (*backup_domain.BackupInfo, error) {
 	// Let user pick directory
-	dir, err := wailsRuntime.OpenDirectoryDialog(h.ctx, wailsRuntime.OpenDialogOptions{
-		Title: "Select Backup Location",
-	})
+	dir, err := application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("Select Backup Location").PromptForSingleSelection()
 	if err != nil || dir == "" {
 		return nil, fmt.Errorf("backup cancelled")
 	}
@@ -63,10 +61,7 @@ func (h *BackupHandler) CreateBackup() (*backup_domain.BackupInfo, error) {
 
 func (h *BackupHandler) ValidateBackup() (*backup_domain.ValidationResult, error) {
 	// Pick file
-	file, err := wailsRuntime.OpenFileDialog(h.ctx, wailsRuntime.OpenDialogOptions{
-		Title:   "Select Backup Archive",
-		Filters: []wailsRuntime.FileFilter{{DisplayName: "ZIP Archive", Pattern: "*.zip"}},
-	})
+	file, err := application.Get().Dialog.OpenFile().SetTitle("Select Backup Archive").AddFilter("ZIP Archive", "*.zip").PromptForSingleSelection()
 	if err != nil || file == "" {
 		return nil, fmt.Errorf("restore cancelled")
 	}
@@ -80,7 +75,7 @@ func (h *BackupHandler) RestoreBackup(path string) error {
 	if err == nil {
 		// SQLite has been replaced while closed. A process restart is required so
 		// every repository receives a fresh connection to the restored generation.
-		wailsRuntime.Quit(h.ctx)
+		application.Get().Quit()
 	} else {
 		h.autoBackup.Start()
 	}
@@ -96,7 +91,7 @@ func (h *BackupHandler) GetAutoBackupSettings() (backup.AutoBackupSettings, erro
 }
 
 func (h *BackupHandler) ChooseAutoBackupDirectory() (backup.AutoBackupSettings, error) {
-	dir, err := wailsRuntime.OpenDirectoryDialog(h.ctx, wailsRuntime.OpenDialogOptions{Title: "Choose Automatic Backup Location"})
+	dir, err := application.Get().Dialog.OpenFile().CanChooseFiles(false).CanChooseDirectories(true).SetTitle("Choose Automatic Backup Location").PromptForSingleSelection()
 	if err != nil || dir == "" {
 		return backup.AutoBackupSettings{}, fmt.Errorf("backup location selection cancelled")
 	}
@@ -125,11 +120,10 @@ func (h *BackupHandler) ExportQuotations() (*backup_domain.ExportResult, error) 
 		return nil, err
 	}
 
-	path, err := wailsRuntime.SaveFileDialog(h.ctx, wailsRuntime.SaveDialogOptions{
-		Title:           "Export Quotations",
-		DefaultFilename: "quotations_export.csv",
-		Filters:         []wailsRuntime.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}},
-	})
+	path, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: "Export Quotations", Filename: "quotations_export.csv",
+		Filters: []application.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}},
+	}).PromptForSingleSelection()
 	if err != nil || path == "" {
 		return nil, fmt.Errorf("cancelled")
 	}
@@ -143,11 +137,10 @@ func (h *BackupHandler) ExportCustomers() (*backup_domain.ExportResult, error) {
 		return nil, err
 	}
 
-	path, err := wailsRuntime.SaveFileDialog(h.ctx, wailsRuntime.SaveDialogOptions{
-		Title:           "Export Customers",
-		DefaultFilename: "customers_export.csv",
-		Filters:         []wailsRuntime.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}},
-	})
+	path, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: "Export Customers", Filename: "customers_export.csv",
+		Filters: []application.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}},
+	}).PromptForSingleSelection()
 	if err != nil || path == "" {
 		return nil, fmt.Errorf("cancelled")
 	}
@@ -160,10 +153,7 @@ func (h *BackupHandler) PreviewImport(path string) (*backup_domain.ImportPreview
 }
 
 func (h *BackupHandler) SelectImportFile() (string, error) {
-	file, err := wailsRuntime.OpenFileDialog(h.ctx, wailsRuntime.OpenDialogOptions{
-		Title:   "Select CSV File",
-		Filters: []wailsRuntime.FileFilter{{DisplayName: "CSV", Pattern: "*.csv"}},
-	})
+	file, err := application.Get().Dialog.OpenFile().SetTitle("Select CSV File").AddFilter("CSV", "*.csv").PromptForSingleSelection()
 	return file, err
 }
 

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"sync"
 
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	backupapp "quotierlabs/internal/application/backup"
 	updateapp "quotierlabs/internal/application/update"
 	"quotierlabs/internal/infrastructure/apppaths"
@@ -43,7 +43,7 @@ func (h *UpdateHandler) DownloadUpdate() (string, error) {
 	h.mu.Unlock()
 	defer func() { h.mu.Lock(); h.cancel = nil; h.mu.Unlock() }()
 	return h.service.Download(ctx, func(progress updateapp.Progress) {
-		wailsRuntime.EventsEmit(h.ctx, "update-progress", progress)
+		application.Get().Event.Emit("update-progress", progress)
 	})
 }
 
@@ -66,7 +66,7 @@ func (h *UpdateHandler) InstallUpdate() error {
 		h.auto.Start()
 		return err
 	}
-	wailsRuntime.Quit(h.ctx)
+	application.Get().Quit()
 	return nil
 }
 

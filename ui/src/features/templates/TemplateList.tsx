@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useToast } from '@/hooks/use-toast'
 import { DeleteConfirmDialog } from '@/shared/components/DeleteConfirmDialog'
-import { CreateQuotationDraft } from '../../../wailsjs/go/wails/QuotationHandler'
-import { ListCustomers } from '../../../wailsjs/go/wails/CustomerHandler'
+import { CreateQuotationDraft } from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
+import { ListCustomers } from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
 import {
   ListTemplates,
   CreateTemplate,
   DuplicateTemplate,
   DeleteTemplate,
-} from '../../../wailsjs/go/wails/TemplateHandler'
+} from '../../../bindings/quotierlabs/internal/transport/wails/templatehandler'
 
 export function TemplateList() {
   const [templates, setTemplates] = useState<any[]>([])
@@ -37,6 +37,7 @@ export function TemplateList() {
         template_id: templateId,
         customer_id: customers.items[0].id,
       })
+      if (!res) throw new Error('Creation returned no record')
       navigate(`/quotations/${res.id}/edit`)
     } catch (err: any) {
       toast({ title: 'Failed', description: err.toString(), variant: 'destructive' })
@@ -67,6 +68,7 @@ export function TemplateList() {
         name: 'Untitled template',
         layout: '',
       })
+      if (!res) throw new Error('Creation returned no record')
       toast({ title: 'Template created' })
       navigate(`/templates/${res.id}/edit`)
     } catch (err: any) {

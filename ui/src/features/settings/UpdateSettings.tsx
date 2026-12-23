@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
-import { BrowserOpenURL, EventsOn } from '../../../wailsjs/runtime/runtime'
+import { Browser, Events } from '@wailsio/runtime'
 import {
   CancelUpdateDownload,
   CheckForUpdates,
   DownloadUpdate,
   InstallUpdate,
   SkipUpdateVersion,
-} from '../../../wailsjs/go/wails/UpdateHandler'
+} from '../../../bindings/quotierlabs/internal/transport/wails/updatehandler'
 import {
   GetPreferences,
   ExportDiagnostics,
   RecordUpdateCheck,
   SetAutomaticUpdates,
-} from '../../../wailsjs/go/wails/AppHandler'
-import { update, wails } from '../../../wailsjs/go/models'
+} from '../../../bindings/quotierlabs/internal/transport/wails/apphandler'
+import type * as update from '../../../bindings/quotierlabs/internal/application/update/models'
+import type * as wails from '../../../bindings/quotierlabs/internal/transport/wails/models'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useToast } from '@/hooks/use-toast'
@@ -31,13 +32,7 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
   const [lastChecked, setLastChecked] = useState('')
   const [progress, setProgress] = useState({ percent: 0, stage: '' })
 
-  useEffect(
-    () =>
-      EventsOn('update-progress', (value: { percent: number; stage: string }) =>
-        setProgress(value),
-      ),
-    [],
-  )
+  useEffect(() => Events.On('update-progress', event => setProgress(event.data)), [])
 
   const check = useCallback(
     async (quiet = false) => {
@@ -215,7 +210,7 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => BrowserOpenURL(candidate.release_url)}
+                    onClick={() => Browser.OpenURL(candidate.release_url)}
                   >
                     Release notes <ExternalLink className="ml-1 h-3.5 w-3.5" />
                   </Button>
@@ -257,7 +252,7 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
               )}
               <div className="mt-4 flex gap-2">
                 {state === 'manual' && candidate.release_url && (
-                  <Button onClick={() => BrowserOpenURL(candidate.release_url)}>
+                  <Button onClick={() => Browser.OpenURL(candidate.release_url)}>
                     <ExternalLink className="mr-2 h-4 w-4" />
                     Open GitHub release
                   </Button>

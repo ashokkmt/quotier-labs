@@ -1,5 +1,5 @@
 import { RecoveryChoice } from '@/shared/components/RecoveryChoice'
-import { GetDocumentLayoutDiagnostics } from '../../../wailsjs/go/wails/DocumentHandler'
+import { GetDocumentLayoutDiagnostics } from '../../../bindings/quotierlabs/internal/transport/wails/documenthandler'
 import { PreviewHeader } from '@/builder/v6/PreviewHeader'
 import {
   DropdownMenu,
@@ -12,7 +12,7 @@ import { ArrowLeft, MoreHorizontal, FileText, Eye, Save, Loader2 } from 'lucide-
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
-import { GetTemplate, UpdateTemplate } from '../../../wailsjs/go/wails/TemplateHandler'
+import { GetTemplate, UpdateTemplate } from '../../../bindings/quotierlabs/internal/transport/wails/templatehandler'
 import { V6BuilderEngine, createBlankV6Document, type V6Document } from '../../builder'
 import { useAutosave, useSerialSave } from '@/shared/hooks/useAutosave'
 import { useRecovery } from '@/shared/hooks/useRecovery'
@@ -47,6 +47,7 @@ export function TemplateBuilder({
     const load = async () => {
       try {
         const res = await withTimeout(GetTemplate(templateId), 8000)
+        if (!res) throw new Error('Template unavailable')
         if (cancelled) return
         setName(res.name)
         setDescription(res.description || '')

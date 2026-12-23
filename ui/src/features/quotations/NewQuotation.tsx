@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { CreateQuotationDraft } from '../../../wailsjs/go/wails/QuotationHandler'
-import { ListTemplates } from '../../../wailsjs/go/wails/TemplateHandler'
+import { CreateQuotationDraft } from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
+import { ListTemplates } from '../../../bindings/quotierlabs/internal/transport/wails/templatehandler'
 
 export function NewQuotation() {
   const navigate = useNavigate()
@@ -14,7 +14,7 @@ export function NewQuotation() {
   const [creating, setCreating] = useState(false)
   useEffect(() => {
     ListTemplates()
-      .then(setTemplates)
+      .then(items => setTemplates(items ?? []))
       .catch(() => setError('Could not load templates. Please retry.'))
   }, [])
   const create = async (template_id?: string) => {
@@ -24,6 +24,7 @@ export function NewQuotation() {
       const q = await CreateQuotationDraft({
         template_id: template_id || '',
       })
+      if (!q) throw new Error('Quotation creation failed')
       navigate(`/quotations/${q.id}/edit`, { replace: true })
     } catch {
       setError('Could not create the quotation. Your data was not changed.')

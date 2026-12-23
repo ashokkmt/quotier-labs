@@ -9,7 +9,7 @@ import { onboardingSchema, type OnboardingData } from '../onboarding/schemas/onb
 import { StepCompanyInfo } from '../onboarding/steps/StepCompanyInfo'
 import { StepGST } from '../onboarding/steps/StepGST'
 import { StepBank } from '../onboarding/steps/StepBank'
-import { GetActiveCompany, UpdateCompany } from '../../../wailsjs/go/wails/CompanyHandler'
+import { GetActiveCompany, UpdateCompany } from '../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
 import { toCompanyPayload } from './companyPayload'
 
 export function CompanyProfile() {
@@ -30,6 +30,7 @@ export function CompanyProfile() {
   const [saved, setSaved] = useState(false)
   const loadProfile = async () => {
     const c = await GetActiveCompany()
+    if (!c) throw new Error('Company record unavailable')
     form.reset({
       name: c.name,
       legalName: c.legal_name || '',
@@ -57,7 +58,9 @@ export function CompanyProfile() {
     setIsSubmitting(true)
     try {
       const current = await GetActiveCompany()
+      if (!current) throw new Error('Company record unavailable')
       const updated = await UpdateCompany(toCompanyPayload(data, current.id) as any)
+      if (!updated) throw new Error('Company record unavailable')
       form.reset({
         ...data,
         legalName: updated.legal_name || '',

@@ -19,8 +19,8 @@ import {
   UpdateQuotationCustomer,
   UpdateQuotationExpectedTotal,
   SaveAsTemplate,
-} from '../../../wailsjs/go/wails/QuotationHandler'
-import { GetDocumentLayoutDiagnostics } from '../../../wailsjs/go/wails/DocumentHandler'
+} from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
+import { GetDocumentLayoutDiagnostics } from '../../../bindings/quotierlabs/internal/transport/wails/documenthandler'
 import { BuilderHeader } from './BuilderHeader'
 import { V6BuilderEngine, type V6Document } from '../../builder'
 import { Preview as FinalizedPreview } from './components/Preview'
@@ -29,7 +29,7 @@ import { useRecovery } from '@/shared/hooks/useRecovery'
 import { useNavigationGuard } from '../../shared/hooks/useNavigationGuard'
 import { SaveIndicator } from './components/SaveIndicator'
 import { useFrontendDiagnostics } from '../../shared/diagnostics/useFrontendDiagnostics'
-import { FinalizeQuotation } from '../../../wailsjs/go/wails/QuotationHandler'
+import { FinalizeQuotation } from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
 
 export function QuotationBuilder({
   quotationId,
@@ -64,6 +64,7 @@ export function QuotationBuilder({
     const load = async () => {
       try {
         const res = await GetQuotation(quotationId)
+        if (!res) throw new Error('Quotation unavailable')
         if (cancelled) return
         setQuotation(res)
         if (res.document) {

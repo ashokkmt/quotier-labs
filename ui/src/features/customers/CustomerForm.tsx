@@ -1,3 +1,4 @@
+import type { CustomerDTO } from '../../../bindings/quotierlabs/internal/application/customer/models'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -14,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { customerSchema, type CustomerData } from './schemas/customer-schema'
 
 interface CustomerFormProps {
-  initialData?: Partial<CustomerData>
+  initialData?: CustomerDTO
   onSubmit: (data: CustomerData) => Promise<void>
   onCancel: () => void
   isSubmitting?: boolean

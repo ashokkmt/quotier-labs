@@ -3,19 +3,19 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
 import { ShortcutManager } from '@/components/ShortcutManager'
 import { Toaster } from '@/components/ui/toaster'
-import { IsFirstRun } from '../../wailsjs/go/wails/CompanyHandler'
+import { IsFirstRun } from '../../bindings/quotierlabs/internal/transport/wails/companyhandler'
 import {
   ConsumeUpdateNotice,
   GetPreferences,
   RecordUpdateCheck,
-} from '../../wailsjs/go/wails/AppHandler'
-import { CheckForUpdates } from '../../wailsjs/go/wails/UpdateHandler'
+} from '../../bindings/quotierlabs/internal/transport/wails/apphandler'
+import { CheckForUpdates } from '../../bindings/quotierlabs/internal/transport/wails/updatehandler'
 import {
   DiscoverLegacyData,
   ImportLegacyData,
   SkipLegacyData,
-} from '../../wailsjs/go/wails/LegacyHandler'
-import { legacydata } from '../../wailsjs/go/models'
+} from '../../bindings/quotierlabs/internal/transport/wails/legacyhandler'
+import type * as legacydata from '../../bindings/quotierlabs/internal/infrastructure/legacydata/models'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -60,7 +60,7 @@ export function AppLayout() {
         try {
           const candidates = await withTimeout(DiscoverLegacyData(), 5000)
           if (cancelled) return
-          if (candidates.length > 0) {
+          if (candidates?.length) {
             setLegacyCandidates(candidates)
             setLegacyChoice(candidates[0].path)
             setLoading(false)

@@ -6,21 +6,16 @@ export QL_UNSIGNED_RELEASE_BUILD=1
 unset QUOTIER_UPDATE_PUBLIC_KEY
 source "$(cd "$(dirname "$0")" && pwd)/lib/build-info.sh"
 
-WAILS_BIN="${WAILS_BIN:-$(command -v wails 2>/dev/null || true)}"
-[[ -n "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4" >&2; exit 1; }
 command -v makensis >/dev/null || { echo "NSIS is required and makensis must be on PATH." >&2; exit 1; }
 
 echo "Testing tagged source for $QL_VERSION..."
 (cd "$QL_ROOT/ui" && npm ci && npm test && npm run build)
 (cd "$QL_ROOT" && go test ./...)
 
-export QL_VERSION QL_PLATFORM_VERSION QL_APP_ID QL_NAME
-export QL_METADATA_VERSION="$QL_WINDOWS_VERSION"
-node "$QL_ROOT/scripts/run-with-metadata.mjs" "$WAILS_BIN" build \
-  -platform windows/amd64 -nsis -installscope user -clean -trimpath -ldflags "$QL_LDFLAGS"
+node "$QL_ROOT/scripts/run-with-metadata.mjs" package
 
 APP_EXE="$QL_ROOT/apps/desktop/build/bin/quotierlabs.exe"
-INSTALLER="$(find "$QL_ROOT/apps/desktop/build/bin" -maxdepth 1 -iname '*installer.exe' -print -quit)"
+INSTALLER="$QL_ROOT/apps/desktop/build/bin/quotierlabs-amd64-installer.exe"
 [[ -f "$APP_EXE" ]] || { echo "Wails did not produce quotierlabs.exe." >&2; exit 1; }
 [[ -n "$INSTALLER" && -f "$INSTALLER" ]] || { echo "Wails did not produce an NSIS installer." >&2; exit 1; }
 

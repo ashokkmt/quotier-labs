@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	wails_runtime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"quotierlabs/internal/infrastructure/assets"
 	"quotierlabs/internal/infrastructure/fileutil"
 )
@@ -58,12 +58,7 @@ func (h *CompanyHandler) GetImageDataURI(path string) (string, error) {
 }
 
 func (h *CompanyHandler) SelectImage(dialogTitle string) (string, error) {
-	selectedFile, err := wails_runtime.OpenFileDialog(h.ctx, wails_runtime.OpenDialogOptions{
-		Title: dialogTitle,
-		Filters: []wails_runtime.FileFilter{
-			{DisplayName: "Images", Pattern: "*.png;*.jpg;*.jpeg;*.webp"},
-		},
-	})
+	selectedFile, err := application.Get().Dialog.OpenFile().SetTitle(dialogTitle).AddFilter("Images", "*.png;*.jpg;*.jpeg;*.webp").PromptForSingleSelection()
 	if err != nil {
 		return "", err
 	}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Building2, Loader2 } from 'lucide-react'
-import { GetActiveCompany } from '../../../wailsjs/go/wails/CompanyHandler'
-import type { company } from '../../../wailsjs/go/models'
+import { GetActiveCompany } from '../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
+import type * as company from '../../../bindings/quotierlabs/internal/application/company/models'
 
 export function Dashboard() {
   const [activeCompany, setActiveCompany] = useState<company.CompanyDTO | null>(null)

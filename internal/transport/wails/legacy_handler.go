@@ -3,7 +3,7 @@ package wails
 import (
 	"context"
 
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"quotierlabs/internal/infrastructure/legacydata"
 )
 
@@ -23,7 +23,7 @@ func (h *LegacyHandler) ImportLegacyData(path string) error {
 	if err := h.service.Import(h.ctx, path); err != nil {
 		return err
 	}
-	wailsRuntime.Quit(h.ctx)
+	application.Get().Quit()
 	return nil
 }
 func (h *LegacyHandler) SkipLegacyData() error { return h.service.Skip() }

@@ -2,11 +2,11 @@ import {
   GetActiveCompany,
   GetImageDataURI,
   SelectImage,
-} from '../../wailsjs/go/wails/CompanyHandler'
-import { GetDocumentFonts } from '../../wailsjs/go/wails/DocumentHandler'
-import { GetCustomer } from '../../wailsjs/go/wails/CustomerHandler'
-import { SaveDOCX } from '../../wailsjs/go/wails/ExportHandler'
-import { RecalculateQuotation } from '../../wailsjs/go/wails/QuotationHandler'
+} from '../../bindings/quotierlabs/internal/transport/wails/companyhandler'
+import { GetDocumentFonts } from '../../bindings/quotierlabs/internal/transport/wails/documenthandler'
+import { GetCustomer } from '../../bindings/quotierlabs/internal/transport/wails/customerhandler'
+import { SaveDOCX } from '../../bindings/quotierlabs/internal/transport/wails/exporthandler'
+import { RecalculateQuotation } from '../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
 
 export const desktop = {
   GetActiveCompany,

@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { CustomerCreateDialog } from './CustomerCreateDialog'
-import { SearchCustomers } from '../../../wailsjs/go/wails/CustomerHandler'
+import { SearchCustomers } from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
 
 export function CustomerCombobox({
   value,

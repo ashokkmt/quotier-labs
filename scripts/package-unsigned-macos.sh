@@ -6,21 +6,15 @@ export QL_UNSIGNED_RELEASE_BUILD=1
 unset QUOTIER_UPDATE_PUBLIC_KEY
 source "$(cd "$(dirname "$0")" && pwd)/lib/build-info.sh"
 
-WAILS_BIN="${WAILS_BIN:-$(command -v wails 2>/dev/null || true)}"
-WAILS_BIN="${WAILS_BIN:-$(go env GOPATH)/bin/wails}"
-[[ -x "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4" >&2; exit 1; }
 command -v hdiutil >/dev/null || { echo "hdiutil is required." >&2; exit 1; }
 
 echo "Testing tagged source for $QL_VERSION..."
 (cd "$QL_ROOT/ui" && npm ci && npm test && npm run build)
 (cd "$QL_ROOT" && go test ./...)
 
-export QL_VERSION QL_PLATFORM_VERSION QL_APP_ID QL_NAME
-export QL_METADATA_VERSION="$QL_PLATFORM_VERSION" QL_MAC_BUILD
-node "$QL_ROOT/scripts/run-with-metadata.mjs" "$WAILS_BIN" build \
-  -platform darwin/universal -clean -trimpath -ldflags "$QL_LDFLAGS"
+node "$QL_ROOT/scripts/run-with-metadata.mjs" package
 
-APP_PATH="$(find "$QL_ROOT/apps/desktop/build/bin" -maxdepth 1 -name '*.app' -print -quit)"
+APP_PATH="$QL_ROOT/apps/desktop/build/bin/$QL_NAME.app"
 [[ -n "$APP_PATH" ]] || { echo "Wails did not produce an app bundle." >&2; exit 1; }
 
 OUT="$QL_ROOT/local-release-artifacts/macos"

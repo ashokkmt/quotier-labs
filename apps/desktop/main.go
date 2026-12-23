@@ -6,10 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	winoptions "github.com/wailsapp/wails/v2/pkg/options/windows"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"go.uber.org/zap"
 	"quotierlabs/internal/infrastructure/appidentity"
 	"quotierlabs/internal/infrastructure/apppaths"
@@ -20,7 +17,6 @@ import (
 )
 
 type DesktopApp struct {
-	ctx   context.Context
 	diApp *di.App
 }
 
@@ -30,8 +26,7 @@ func NewDesktopApp(diApp *di.App) *DesktopApp {
 	}
 }
 
-func (a *DesktopApp) startup(ctx context.Context) {
-	a.ctx = ctx
+func (a *DesktopApp) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	a.diApp.Logger.Info("Quotier Labs Desktop App Started")
 
 	// Start Wails handlers
@@ -51,9 +46,10 @@ func (a *DesktopApp) startup(ctx context.Context) {
 
 	a.diApp.AutoBackup.Start()
 	lifecycle.MarkHealthy(a.diApp.Paths, a.diApp.Build)
+	return nil
 }
 
-func (a *DesktopApp) shutdown(ctx context.Context) {
+func (a *DesktopApp) ServiceShutdown() error {
 	if a.diApp.AutoBackup != nil {
 		a.diApp.AutoBackup.Stop()
 	}
@@ -69,6 +65,7 @@ func (a *DesktopApp) shutdown(ctx context.Context) {
 		_ = a.diApp.LogSink.Close()
 	}
 	_ = os.RemoveAll(a.diApp.Paths.TempRoot)
+	return nil
 }
 
 func main() {
@@ -107,34 +104,28 @@ func main() {
 
 	app := NewDesktopApp(diApp)
 
-	err = wails.Run(&options.App{
-		Title:  build.Name,
-		Width:  1024,
-		Height: 768,
-		AssetServer: &assetserver.Options{
-			Assets: frontend.Assets,
-		},
-		OnStartup:  app.startup,
-		OnShutdown: app.shutdown,
-		Windows: &winoptions.Options{
-			WebviewUserDataPath: paths.WebViewRoot,
-			Theme:               winoptions.SystemDefault,
-		},
-		Bind: []interface{}{
-			app,
-			diApp.AppHandler,
-			diApp.DiagnosticsHandler,
-			diApp.CompanyHandler,
-			diApp.CustomerHandler,
-			diApp.TemplateHandler,
-			diApp.QuotationHandler,
-			diApp.DocumentHandler,
-			diApp.ExportHandler,
-			diApp.BackupHandler,
-			diApp.UpdateHandler,
-			diApp.LegacyHandler,
+	desktop := application.New(application.Options{
+		Name:    build.Name,
+		Assets:  application.AssetOptions{Handler: application.AssetFileServerFS(frontend.Assets)},
+		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		Windows: application.WindowsOptions{WebviewUserDataPath: paths.WebViewRoot},
+		Services: []application.Service{
+			application.NewService(app),
+			application.NewService(diApp.AppHandler),
+			application.NewService(diApp.DiagnosticsHandler),
+			application.NewService(diApp.CompanyHandler),
+			application.NewService(diApp.CustomerHandler),
+			application.NewService(diApp.TemplateHandler),
+			application.NewService(diApp.QuotationHandler),
+			application.NewService(diApp.DocumentHandler),
+			application.NewService(diApp.ExportHandler),
+			application.NewService(diApp.BackupHandler),
+			application.NewService(diApp.UpdateHandler),
+			application.NewService(diApp.LegacyHandler),
 		},
 	})
+	desktop.Window.NewWithOptions(application.WebviewWindowOptions{Title: build.Name, Width: 1024, Height: 768, URL: "/"})
+	err = desktop.Run()
 
 	if err != nil {
 		lifecycle.RecordPanic(paths, build, "wails-runtime", err)

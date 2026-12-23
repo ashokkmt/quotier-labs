@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"quotierlabs/internal/infrastructure/diagnostics"
 	"quotierlabs/internal/infrastructure/fileutil"
@@ -55,7 +55,10 @@ func (h *DiagnosticsHandler) ExportDiagnosticsRecording(sessionID string) (strin
 	if sessionID == "" {
 		return "", fmt.Errorf("select a completed diagnostic recording")
 	}
-	destination, err := wailsRuntime.SaveFileDialog(h.ctx, wailsRuntime.SaveDialogOptions{Title: "Export diagnostic recording", DefaultFilename: "quotier-labs-recording.zip", Filters: []wailsRuntime.FileFilter{{DisplayName: "ZIP archive", Pattern: "*.zip"}}})
+	destination, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Title: "Export diagnostic recording", Filename: "quotier-labs-recording.zip",
+		Filters: []application.FileFilter{{DisplayName: "ZIP archive", Pattern: "*.zip"}},
+	}).PromptForSingleSelection()
 	if err != nil || destination == "" {
 		return "", err
 	}

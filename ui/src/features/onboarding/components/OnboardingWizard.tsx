@@ -25,7 +25,7 @@ import { StepSignature } from '../steps/StepSignature'
 import { StepDocumentSettings } from '../steps/StepDocumentSettings'
 import { StepBackup } from '../steps/StepBackup'
 
-import { CompleteOnboarding } from '../../../../wailsjs/go/wails/CompanyHandler'
+import { CompleteOnboarding } from '../../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
 import { toCompanyPayload } from '../../company/companyPayload'
 
 const steps = [

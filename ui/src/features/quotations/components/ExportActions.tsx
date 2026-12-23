@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { FileDown, Printer, Share2, Loader2 } from 'lucide-react'
-import { SavePDF, PrintPDF } from '../../../../wailsjs/go/wails/ExportHandler'
+import { SavePDF, PrintPDF } from '../../../../bindings/quotierlabs/internal/transport/wails/exporthandler'
 import { useToast } from '@/hooks/use-toast'
 
 export function ExportActions({

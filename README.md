@@ -51,20 +51,20 @@ SQLite uses CGO. Check that `go env CGO_ENABLED` prints `1`.
 | Host | Native requirements |
 | --- | --- |
 | Windows | Use PowerShell, Command Prompt or Git Bash with **Git for Windows** (including Bash), native GNU Make (`make.exe`), WebView2 Runtime and MinGW-w64 GCC. For MSYS2 UCRT64, put `C:\msys64\ucrt64\bin` on PATH and check `gcc --version`. Use Windows builds of Go and Node. The launcher selects Git Bash even when Windows exposes WSL as `bash.exe`. |
-| macOS | Install Xcode Command Line Tools with `xcode-select --install`. They provide Clang and Make. Use the system Bash. |
-| Linux | Use a graphical session with Bash, GCC, Make, pkg-config, GTK 3 and WebKitGTK development headers. On Ubuntu 24.04 install `sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev`. The launcher selects Wails’ `webkit2_41` tag when available and otherwise uses WebKitGTK 4.0. |
+| macOS | Requires macOS 12 or newer. Install Xcode Command Line Tools with `xcode-select --install`. They provide Clang and Make. Use the system Bash. |
+| Linux | Use a graphical session with Bash, GCC, Make, pkg-config, GTK 4 and WebKitGTK development headers. On Ubuntu 24.04 install `sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`. |
 
 Install the pinned Wails CLI and add the Go binary directory (`go env GOBIN`, or the `bin`
 directory under `go env GOPATH` when empty) to PATH. Reopen the terminal after changing PATH.
 
 ```sh
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4
-wails doctor
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+wails3 doctor
 make setup
 make dev
 ```
 
-Resolve missing native dependencies reported by `wails doctor` before launching.
+Resolve missing native dependencies reported by `wails3 doctor` before launching.
 `make setup` runs these commands in order. You can also run them individually to isolate a failure.
 
 ```sh
@@ -88,7 +88,7 @@ or starting another build. Windows builds create and remove a temporary `.syso` 
 that a concurrent Go test can try to read.
 
 The launcher derives a development version from Git, sets `QUOTIERLABS_DEV_ROOT` to the
-repository, and disables updates. Running `wails dev` directly skips this configuration.
+repository, and disables updates. Running `wails3 dev` directly skips this configuration.
 The application creates the SQLite database and applies embedded migrations at startup.
 No database server or separate migration command is required.
 
@@ -111,7 +111,7 @@ tests, a local build and a size report on Windows, macOS and Linux without publi
 | Make shell targets | `bash.mjs` | Run shell scripts with Git Bash on Windows or Bash on Unix so the same recipes work across hosts. |
 | `make dev` | `dev.sh` | Start the desktop app with hot reload and isolated development data. |
 | `make build` | `dev.sh build` | Compile a local development app in `apps/desktop/build/bin/` for testing without Vite. |
-| `make generate` | `dev.sh generate` | Regenerate TypeScript bindings in `ui/wailsjs/` after changing Go handlers or exported DTOs. |
+| `make generate` | `dev.sh generate` | Regenerate TypeScript bindings in `ui/bindings/` after changing Go handlers or exported DTOs. |
 | `make dev-open-data` | Makefile only | Open the development folder in Explorer, Finder or a Linux file manager (requires `xdg-open`). |
 | `make dev-reset` | `dev-reset.sh` | Remove marker-owned development data to test first launch again. |
 | `make test` | Makefile only | Run Go tests with race detection and the Vitest suite before committing. |
@@ -120,7 +120,7 @@ tests, a local build and a size report on Windows, macOS and Linux without publi
 | `make perf-bench` | Makefile only | Measure PDF generation time and allocations. |
 | `make perf-size` | `perf/report-size.mjs` | After `make build`, report binary sizes in `artifact-sizes.json`. |
 | Local and release builds | `lib/build-info.sh` | Derive Git version, channel, app identity and Go linker flags. Validate release tags and clean trees. |
-| Wails builds and dev | `run-with-metadata.mjs` | Temporarily apply platform metadata, run Wails from `apps/desktop` and restore the templates on exit. |
+| Wails builds and dev | `run-with-metadata.mjs` | Build with Wails v3 resources and Git metadata without editing tracked templates. |
 | `make release` | `build-release.sh` | Test a clean signed-release checkout and dispatch packaging on its native host. |
 | Signed macOS build | `package-macos.sh` | Sign and notarize a universal DMG for installation and PKG for updates. |
 | Signed Windows build | `package-windows.sh` | Build and verify a signed per-user NSIS installer. |
