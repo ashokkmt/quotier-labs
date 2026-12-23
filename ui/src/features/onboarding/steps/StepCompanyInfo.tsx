@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 
 export function StepCompanyInfo({ form }: any) {
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4 sm:grid-cols-2 sm:[&>div:nth-last-child(-n+2)]:col-span-2">
       <FormField
         control={form.control}
         name="name"

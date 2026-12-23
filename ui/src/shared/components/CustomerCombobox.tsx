@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Check, ChevronsUpDown, Plus } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { Check, ChevronsUpDown, Plus, Search } from 'lucide-react'
+import { Command as CommandPrimitive } from 'cmdk'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
   Command,
-  CommandEmpty,
   CommandGroup,
-  CommandInput,
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
@@ -52,18 +51,23 @@ export function CustomerCombobox({
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[300px] p-0">
-          <Command shouldFilter={false}>
-            <CommandInput
-              placeholder="Search customers..."
-              value={search}
-              onValueChange={setSearch}
-            />
-            <CommandList>
-              <CommandEmpty>No customers found.</CommandEmpty>
-              <CommandGroup>
+        <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] min-w-[260px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-border/80 bg-popover p-0 shadow-lg">
+          <Command label="Search customers" shouldFilter={false} className="rounded-xl">
+            <div className="relative flex items-center p-2.5">
+              <Search className="pointer-events-none absolute ml-3 size-4 text-muted-foreground" />
+              <CommandPrimitive.Input asChild value={search} onValueChange={setSearch}>
+                <Input className="h-[42px] pl-9" placeholder="Search customers..." />
+              </CommandPrimitive.Input>
+            </div>
+            <CommandList className="max-h-64 overscroll-contain px-1.5 pb-1.5">
+              {customers.length === 0 && (
+                <p className="py-3 text-center text-sm text-muted-foreground">No customers found.</p>
+              )}
+              <CommandGroup className="p-0">
                 {customers.map((customer) => (
                   <CommandItem
+                    hoverOnly
+                    className="h-9 cursor-pointer rounded-md px-3"
                     key={customer.id}
                     value={customer.id}
                     onSelect={(currentValue: string) => {
@@ -71,25 +75,21 @@ export function CustomerCombobox({
                       setOpen(false)
                     }}
                   >
-                    <Check
-                      className={cn(
-                        'mr-2 h-4 w-4',
-                        value === customer.id ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
-                    {customer.name}
+                    <span className="truncate">{customer.name}</span>
+                    {value === customer.id && <Check className="ml-auto text-primary" />}
                   </CommandItem>
                 ))}
               </CommandGroup>
-              <CommandGroup>
+              <CommandGroup className="mt-1 border-t border-border/70 p-0 pt-1">
                 <CommandItem
+                  hoverOnly
                   onSelect={() => {
                     setOpen(false)
                     setDialogOpen(true)
                   }}
-                  className="text-primary font-medium border-t rounded-none justify-center mt-1"
+                  className="h-9 cursor-pointer rounded-md px-3 font-medium text-primary"
                 >
-                  <Plus className="mr-2 h-4 w-4" /> Create New Customer
+                  <Plus /> Create New Customer
                 </CommandItem>
               </CommandGroup>
             </CommandList>

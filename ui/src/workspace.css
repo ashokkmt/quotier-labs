@@ -1,0 +1,511 @@
+body {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ql-side {
+  display: flex;
+  flex-direction: column;
+  width: 238px;
+  height: 100%;
+  background: var(--sidebar);
+  border-right: 1px solid hsl(var(--border));
+  white-space: nowrap;
+  overflow: hidden;
+  transition: width 0.24s ease;
+}
+
+.ql-side.compact {
+  width: 64px;
+}
+
+.ql-side.compact > div:first-child {
+  padding: 12px 0;
+  height: 106px;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+.ql-side nav a,
+.ql-switch {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+
+.ql-side nav a {
+  height: 40px;
+  gap: 14px;
+  padding: 0 12px;
+  color: var(--nav);
+  font-weight: 500;
+  border-radius: 6px;
+}
+
+.ql-side.compact a {
+  justify-content: center;
+}
+
+.ql-switch {
+  justify-content: center;
+  border: 1px solid hsl(var(--input));
+  background: var(--control);
+  color: var(--nav);
+}
+
+.ql-side nav a:hover,
+.ql-switch:hover {
+  background: hsl(var(--muted));
+}
+
+.ql-side nav a.active {
+  background: hsl(var(--accent));
+  color: hsl(var(--primary));
+}
+
+.ql-page {
+  padding: 40px 24px;
+  scrollbar-gutter: stable both-edges;
+  container-type: inline-size;
+}
+
+.ql-page > div {
+  width: 100%;
+  margin-inline: auto;
+  animation: enter 0.2s ease-out;
+}
+
+.ql-page > div > :first-child {
+  margin-bottom: 28px;
+}
+
+.ql-page h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  line-height: 34px;
+}
+
+.ql-page h1 + p {
+  margin-top: 6px;
+  color: hsl(var(--muted-foreground));
+  line-height: 22px;
+}
+
+.ql-page :is(.bg-card, section) {
+  box-shadow: none;
+  border-radius: 12px;
+}
+
+.ql-page :is(input, button[role='combobox'], textarea),
+[role='dialog'] :is(input, textarea) {
+  background: var(--field);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.ql-page :is(input, button[role='combobox']),
+.ql-page > div > div:first-child > button {
+  height: 42px;
+}
+
+.ql-page button,
+[role='dialog'] button {
+  border-radius: 8px;
+}
+
+.ql-page table {
+  background: hsl(var(--card));
+}
+
+.ql-page thead {
+  background: hsl(var(--muted));
+  font-size: 13px;
+  text-transform: none;
+}
+
+.ql-page th {
+  height: 48px;
+  font-weight: 600;
+}
+
+.ql-page td {
+  height: 64px;
+}
+
+.ql-page tr:hover td {
+  background: hsl(var(--accent) / 0.4);
+}
+
+.ql-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 2fr repeat(5, minmax(0, 1fr));
+  padding: 19px;
+}
+
+.ql-filters label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+
+.ql-filters input {
+  min-width: 0;
+  padding-right: 8px;
+}
+
+.ql-filters svg {
+  pointer-events: none;
+}
+
+.ql-company > div {
+  box-shadow: none;
+  border: 0;
+  background: none;
+  border-radius: 0 !important;
+}
+
+.ql-company > div + div {
+  border-top: 1px solid hsl(var(--border));
+  padding-top: 24px;
+}
+
+.ql-company > div > div {
+  padding: 0;
+}
+
+.ql-company > div > div:first-child {
+  margin-bottom: 20px;
+}
+
+.ql-company > div > div:first-child > div:first-child {
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.ql-company label {
+  font-size: 13px;
+}
+
+.ql-settings > section + section {
+  margin-top: 20px;
+}
+
+.ql-settings > section {
+  box-shadow: none;
+}
+
+.ql-settings section h2 {
+  font-size: 16px;
+}
+
+.ql-settings button[role='combobox'] {
+  width: 152px;
+  height: 36px;
+}
+
+[role='dialog'] {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+button:not(:disabled):active {
+  scale: 0.98;
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@container (max-width:1070px) {
+  .ql-filters label > div {
+    min-width: 0;
+  }
+  .ql-filters input {
+    text-overflow: ellipsis;
+  }
+  .ql-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width:840px) {
+  .ql-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+}
+
+@container (max-width:390px) {
+  .ql-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .ql-page {
+    padding: 24px 14px;
+  }
+
+  .ql-page h1 {
+    font-size: 23px;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: reveal 0.46s ease-in-out;
+}
+
+@keyframes reveal {
+  from {
+    clip-path: circle(0 at var(--reveal));
+  }
+
+  to {
+    clip-path: circle(150vmax at var(--reveal));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.ql-step {
+  animation: enter 0.2s ease-out;
+}
+.ql-step input,
+.ql-step textarea {
+  background: var(--field);
+}
+.ql-step input {
+  height: 42px;
+}
+.ql-setup :is([role='tablist'], aside, input, .v6-story-editor) {
+  background: #f6f8fc;
+}
+.dark .ql-setup :is([role='tablist'], aside, input, .v6-story-editor) {
+  background: #1b2129;
+}
+.ql-setup :is([aria-pressed='true'], [aria-selected='true']) {
+  color: hsl(var(--primary));
+  box-shadow: inset 0 0 0 1px currentColor;
+  background: hsl(var(--accent));
+}
+.ql-setup [role='tabpanel'] legend {
+  margin-bottom: 6px;
+}
+.ql-setup footer {
+  position: sticky;
+  bottom: -20px;
+  padding-bottom: 12px;
+  background: hsl(var(--background));
+  z-index: 2;
+}
+.ql-setup footer button {
+  min-width: 66px;
+}
+.ql-page .ql-settings section + section {
+  margin-top: 20px;
+}
+.ql-settings .ql-backup > div {
+  padding: 16px 22px;
+}
+.ql-settings .ql-backup > div:first-child p {
+  margin-left: 48px;
+  margin-top: 0;
+}
+.ql-backup h3 {
+  font-size: 16px;
+}
+.ql-backup .ql-export {
+  display: grid;
+  gap: 4px;
+}
+.ql-export h3 {
+  font-size: 14px;
+}
+.ql-export p {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+}
+@container (min-width:715px) {
+  .ql-export {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .ql-export > div {
+    grid-area: 1/2/3/3;
+  }
+  .ql-export p {
+    grid-column: 1;
+  }
+}
+.ql-filters input[type='date'] {
+  font-size: 13px;
+}
+.ql-page .ql-filters input {
+  background: var(--field);
+}
+.ql-page .ql-filters button[role='combobox'] {
+  min-width: 0;
+}
+.ql-page .ql-filters input::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+.ql-page input[type='date']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+.ql-side .ql-switch:focus-visible {
+  outline-offset: -2px;
+}
+[aria-label='Document formatting'] button[role='combobox'] {
+  background: hsl(var(--background));
+}
+.ql-page .ql-company > div:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 520px) {
+  .ql-setup [role='tab'] {
+    white-space: normal;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  .ql-setup footer span {
+    width: 100%;
+  }
+  .ql-setup footer {
+    justify-content: flex-end;
+  }
+}
+
+.ql-setup [role='group'] [role='toolbar'] {
+  align-items: center;
+}
+.ql-setup .v6-story-editor p:only-child:has(> br:only-child)::before {
+  float: left;
+  pointer-events: none;
+  color: hsl(var(--muted-foreground));
+  height: 0;
+  content: 'Add repeating text…';
+}
+@media (max-width: 480px) {
+  .ql-setup {
+    padding-inline: 14px;
+  }
+  .ql-setup [role='group'] button {
+    font-size: 11px;
+  }
+}
+
+/* Keep the same content width when the desktop sidebar toggles. */
+@media (min-width: 1100px) {
+  .ql-page > div {
+    width: min(100%, calc(100vw - 238px - 2 * 49px));
+  }
+}
+.ql-customer {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  border-radius: 16px;
+}
+.ql-customer label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.ql-customer form input,
+.ql-customer form textarea {
+  background: #f6f8fc;
+  min-height: 36px;
+  height: 36px;
+}
+.dark .ql-customer form :is(input, textarea) {
+  background: #23282f;
+}
+.ql-customer form textarea {
+  min-height: 60px;
+}
+.ql-customer form button {
+  height: 36px;
+  font-weight: 600;
+}
+.ql-customer input:focus-visible,
+.ql-customer textarea:focus-visible {
+  outline: 0;
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 1px hsl(var(--primary));
+}
+
+.light .ql-customer {
+  background: #fafbfe;
+}
+.ql-customer form label {
+  display: block;
+}
+.ql-customer form > div:last-child {
+  padding-top: 12px;
+}
+.ql-customer form > div:last-child button {
+  min-width: 82px;
+}
+.ql-customer form > div:last-child button[type='submit'] {
+  min-width: 130px;
+}
+
+.ql-customer form {
+  margin-inline: -4px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ql-customer-fields {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 4px;
+  margin-block: -4px;
+}
+.ql-customer-fields > div:first-child {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+}
+.ql-customer form > div:last-child {
+  padding-inline: 4px;
+  flex-shrink: 0;
+}
+@media (max-height: 650px), (max-width: 640px) {
+  .ql-page {
+    padding-block: 20px;
+  }
+  .ql-page > div > :first-child {
+    margin-bottom: 16px;
+  }
+  .ql-customer {
+    padding: 16px;
+    gap: 12px;
+  }
+  .ql-customer form > div:last-child {
+    padding-top: 0;
+  }
+}

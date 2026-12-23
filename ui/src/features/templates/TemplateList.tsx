@@ -64,7 +64,7 @@ export function TemplateList() {
   const handleCreate = async () => {
     try {
       const res = await CreateTemplate({
-        name: 'New Template',
+        name: 'Untitled template',
         layout: '',
       })
       toast({ title: 'Template created' })
@@ -99,7 +99,7 @@ export function TemplateList() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 py-3 pb-12 sm:space-y-6 sm:py-6">
+    <div className="space-y-7 pb-12">
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-heading font-bold sm:text-3xl">
@@ -128,14 +128,14 @@ export function TemplateList() {
           <Button onClick={handleCreate}>Create Template</Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,310px),1fr))] gap-6">
           {templates.map((t) => (
             <Card
               key={t.id}
-              className="p-5 flex flex-col hover:border-primary/50 transition-colors"
+              className="min-h-[208px] p-5 flex flex-col hover:border-primary/50 transition-colors"
             >
               <div className="flex justify-between items-start mb-2">
-                <h3 className="font-semibold text-lg line-clamp-1">{t.name}</h3>
+                <h3 className="font-semibold text-base line-clamp-1">{t.name}</h3>
                 {t.is_builtin && (
                   <span className="text-[10px] uppercase tracking-wider bg-primary/10 text-primary px-2 py-0.5 rounded-full">
                     Built-in
@@ -153,7 +153,7 @@ export function TemplateList() {
                   Use
                 </Button>
                 {t.is_builtin ? (
-                  <Button variant="ghost" size="sm" onClick={() => handleDuplicate(t.id)}>
+                  <Button variant="outline" size="sm" onClick={() => handleDuplicate(t.id)}>
                     <Copy className="w-4 h-4 mr-2" /> Customize
                   </Button>
                 ) : (

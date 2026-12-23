@@ -1,3 +1,5 @@
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { Check, ArrowRight, ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -68,7 +70,9 @@ export function OnboardingWizard() {
     mode: 'onChange',
   })
 
+  const [error, setError] = useState('')
   const nextStep = async () => {
+    setError('')
     const stepFields = steps[currentStep].fields
     if (stepFields) {
       const isValid = await form.trigger(stepFields as any)
@@ -95,6 +99,7 @@ export function OnboardingWizard() {
       navigate('/')
     } catch (error) {
       console.error(error)
+      setError('Could not save your company. Review your details and try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -103,52 +108,105 @@ export function OnboardingWizard() {
   const CurrentStepComponent = steps[currentStep].component
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-2 sm:p-4">
-      <Card className="max-h-[calc(100vh-1rem)] w-full max-w-2xl overflow-y-auto shadow-lg sm:max-h-[calc(100vh-2rem)]">
-        <CardHeader className="p-4 sm:p-6">
-          <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-sm font-medium text-muted-foreground">
-              Step {currentStep + 1} of {steps.length}
-            </span>
-            <div className="flex min-w-0 gap-1" aria-label="Setup progress">
-              {steps.map((_, i) => (
-                <div
-                  key={i}
-                  className={`h-2 min-w-0 flex-1 rounded-full transition-colors sm:w-8 sm:flex-none ${i <= currentStep ? 'bg-primary' : 'bg-muted'}`}
-                />
-              ))}
+    <main className="h-dvh overflow-auto bg-background">
+      <header className="sticky top-0 z-10 flex h-[70px] items-center justify-between border-b bg-card px-5 sm:px-10">
+        <strong className="text-xl">Quotier Labs</strong>
+        <div className="w-10">
+          <ThemeToggle />
+        </div>
+      </header>
+      <div className="mx-auto grid max-w-[1060px] gap-6 p-4 sm:p-8 lg:grid-cols-[216px_minmax(0,1fr)] lg:py-14">
+        <ol className="hidden lg:block space-y-1" aria-label="Setup progress">
+          {steps.map(({ title, id }, i) => (
+            <li
+              key={id}
+              aria-current={i === currentStep ? 'step' : undefined}
+              className={
+                'flex items-center gap-3 rounded-lg p-3 ' +
+                (i === currentStep ? 'bg-accent font-medium text-primary' : 'text-muted-foreground')
+              }
+            >
+              <span className="grid size-6 shrink-0 place-items-center rounded-full border bg-card text-xs">
+                {i < currentStep ? <Check className="text-primary" size={14} /> : i + 1}
+              </span>
+              {i === 0 ? 'Welcome' : title}
+            </li>
+          ))}
+        </ol>
+        <Card className="min-w-0 rounded-xl shadow-none">
+          <CardHeader className="p-5 sm:p-7">
+            <div className="flex justify-between items-center text-primary mb-3">
+              <span>
+                Step {currentStep + 1} of {steps.length}
+              </span>
+              <div className="flex gap-1">
+                {steps.map((step, i) => (
+                  <span
+                    key={step.id}
+                    className={
+                      'h-1 w-3 sm:w-6 rounded transition-colors ' +
+                      (i <= currentStep ? 'bg-primary' : 'bg-muted')
+                    }
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-          <CardTitle className="text-xl sm:text-2xl">{steps[currentStep].title}</CardTitle>
-          <CardDescription>Set up your workspace to get started</CardDescription>
-        </CardHeader>
+            <CardTitle aria-live="polite" className="text-xl sm:text-2xl">
+              {steps[currentStep].title}
+            </CardTitle>
+            <CardDescription>
+              {
+                [
+                  'Set up your quotation workspace.',
+                  'Enter the business details that appear on your quotations.',
+                  'Choose a logo for your documents.',
+                  'Set your place of supply for tax calculations.',
+                  'Tell customers how to pay you.',
+                  'Add a signature or stamp to your documents.',
+                  'You can start each quotation in two ways.',
+                  'Keep a copy of your work.',
+                ][currentStep]
+              }
+            </CardDescription>
+          </CardHeader>
 
-        <Form {...form}>
-          <form onSubmit={(e) => e.preventDefault()}>
-            <CardContent className="min-h-[260px] p-4 pt-0 sm:min-h-[300px] sm:p-6 sm:pt-0">
-              <CurrentStepComponent form={form} />
-            </CardContent>
+          <Form {...form}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!isSubmitting) void nextStep()
+              }}
+            >
+              <CardContent key={currentStep} className="ql-step min-h-52 px-5 sm:px-7">
+                <p role="alert" className="text-destructive">
+                  {error}
+                </p>
+                <CurrentStepComponent form={form} />
+              </CardContent>
 
-            <CardFooter className="flex flex-wrap justify-between gap-3 border-t p-4 sm:p-6">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={prevStep}
-                disabled={currentStep === 0 || isSubmitting}
-              >
-                Back
-              </Button>
-              <Button type="button" onClick={nextStep} disabled={isSubmitting}>
-                {isSubmitting
-                  ? 'Setting up...'
-                  : currentStep === steps.length - 1
-                    ? 'Complete Setup'
-                    : 'Continue'}
-              </Button>
-            </CardFooter>
-          </form>
-        </Form>
-      </Card>
-    </div>
+              <CardFooter className="flex flex-wrap justify-between gap-3 border-t p-4 sm:p-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={prevStep}
+                  disabled={currentStep === 0 || isSubmitting}
+                >
+                  <ArrowLeft size={16} className="mr-2" />
+                  Back
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting
+                    ? 'Setting up...'
+                    : currentStep === steps.length - 1
+                      ? 'Complete Setup'
+                      : 'Continue'}
+                  <ArrowRight size={16} className="ml-2" />
+                </Button>
+              </CardFooter>
+            </form>
+          </Form>
+        </Card>
+      </div>
+    </main>
   )
 }

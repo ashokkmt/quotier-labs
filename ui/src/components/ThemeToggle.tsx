@@ -1,21 +1,39 @@
 import { Moon, Sun } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { flushSync } from 'react-dom'
 import { useTheme } from '@/hooks/use-theme'
-
-export function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
-
+export function ThemeToggle({ collapsed = true }) {
+  const { setTheme } = useTheme()
   return (
-    <Button
-      className="relative"
-      variant="ghost"
-      size="icon"
-      onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+    <button
+      type="button"
+      className="ql-switch w-full h-10 gap-2"
+      aria-label="Toggle theme"
       title="Toggle theme"
+      onClick={(e) => {
+        const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark'
+        if (
+          !document.startViewTransition ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          setTheme(next)
+          return
+        }
+        const rect = e.currentTarget.getBoundingClientRect()
+        document.documentElement.style.setProperty(
+          '--reveal',
+          rect.left + rect.width / 2 + 'px ' + (rect.top + rect.height / 2) + 'px',
+        )
+        document.startViewTransition(() => flushSync(() => setTheme(next)))
+      }}
     >
-      <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-      <span className="sr-only">Toggle theme</span>
-    </Button>
+      <Sun size={18} className="hidden dark:block" />
+      <Moon size={18} className="dark:hidden" />
+      {!collapsed && (
+        <>
+          <span className="dark:hidden">Switch to dark mode</span>
+          <span className="hidden dark:inline">Switch to light mode</span>
+        </>
+      )}
+    </button>
   )
 }

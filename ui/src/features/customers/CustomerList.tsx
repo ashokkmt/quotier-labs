@@ -18,6 +18,13 @@ import { customer } from '../../../wailsjs/go/models'
 
 export function CustomerList() {
   const [customers, setCustomers] = useState<customer.CustomerDTO[]>([])
+  const [query, setQuery] = useState('')
+  const filtered = customers.filter((c) =>
+    [c.name, c.company_name, c.email, c.phone, c.state]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  )
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<customer.CustomerDTO | null>(null)
@@ -29,7 +36,13 @@ export function CustomerList() {
     setLoading(true)
     try {
       const result = await ListCustomers({ limit: 100, offset: 0 })
-      setCustomers(result.items || [])
+      const items = [...(result.items ?? [])]
+      while (items.length < result.total) {
+        const page = await ListCustomers({ limit: 100, offset: items.length })
+        if (!page.items?.length) break
+        items.push(...page.items)
+      }
+      setCustomers(items)
     } catch (err) {
       console.error(err)
       toast({ title: 'Failed to load customers', variant: 'destructive' })
@@ -59,7 +72,7 @@ export function CustomerList() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-12 sm:space-y-6">
+    <div className="space-y-7 pb-12">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-heading font-bold sm:text-3xl">Customers</h1>
@@ -76,9 +89,20 @@ export function CustomerList() {
         </Button>
       </div>
 
-      <div className="flex max-w-sm items-center gap-2">
-        <Search className="w-4 h-4 text-muted-foreground absolute ml-3" />
-        <Input placeholder="Search customers..." className="pl-9" />
+      <div className="flex flex-wrap justify-between items-center gap-3 bg-card border px-5 py-3.5">
+        <div className="flex items-center w-full max-w-[360px]">
+          <Search className="w-4 h-4 text-muted-foreground absolute ml-3" />
+          <Input
+            aria-label="Search customers"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search customers..."
+            className="pl-9"
+          />
+        </div>
+        <span className="text-muted-foreground text-[13px]">
+          {filtered.length} customer{filtered.length === 1 ? '' : 's'}
+        </span>
       </div>
 
       {loading ? (
@@ -117,7 +141,14 @@ export function CustomerList() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {customers.map((c) => (
+              {!filtered.length && (
+                <tr>
+                  <td colSpan={4} className="text-center text-muted-foreground">
+                    No matching customers
+                  </td>
+                </tr>
+              )}
+              {filtered.map((c) => (
                 <tr key={c.id} className="hover:bg-muted/30 transition-colors">
                   <td className="px-6 py-4">
                     <div className="font-medium text-foreground">{c.name}</div>
@@ -133,7 +164,12 @@ export function CustomerList() {
                   <td className="px-6 py-4 text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Button
+                          aria-label={`Actions for ${c.name}`}
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                        >
                           <MoreVertical className="w-4 h-4" />
                         </Button>
                       </DropdownMenuTrigger>

@@ -25,7 +25,13 @@ export function StatusBadge({ status }: { status: string }) {
   return (
     <Badge
       variant={variant as any}
-      className={status === 'ACCEPTED' ? 'bg-green-500 hover:bg-green-600 text-white' : ''}
+      className={
+        status === 'DRAFT'
+          ? 'rounded-md border-0 bg-background text-muted-foreground text-[11px] tracking-wide py-1'
+          : status === 'ACCEPTED'
+            ? 'bg-green-500 hover:bg-green-600 text-white'
+            : ''
+      }
     >
       {status}
     </Badge>

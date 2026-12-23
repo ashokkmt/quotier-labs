@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input'
 
 export function StepGST({ form }: any) {
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4 md:grid-cols-3">
       <FormField
         control={form.control}
         name="state"

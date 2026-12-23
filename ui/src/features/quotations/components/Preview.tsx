@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import {
   GetQuotationLayoutDiagnostics,
   GetQuotationPreviewPDF,
 } from '../../../../wailsjs/go/wails/DocumentHandler'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 
+const PdfPages = lazy(() => import('./PdfPages').then((m) => ({ default: m.PdfPages })))
 interface PreviewProps {
   companyId: string
   quotationId: string
@@ -13,8 +14,7 @@ interface PreviewProps {
 }
 
 export function Preview({ companyId, quotationId, version }: PreviewProps) {
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
-  const pdfUrlRef = useRef<string | null>(null)
+  const [pdf, setPdf] = useState<Uint8Array>()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [diagnostics, setDiagnostics] = useState<
@@ -34,10 +34,7 @@ export function Preview({ companyId, quotationId, version }: PreviewProps) {
         if (isMounted) {
           const binary = atob(base64Data)
           const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
-          const nextUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-          if (pdfUrlRef.current) URL.revokeObjectURL(pdfUrlRef.current)
-          pdfUrlRef.current = nextUrl
-          setPdfUrl(nextUrl)
+          setPdf(bytes)
           // Wails may deliver a null slice from Go; never trust the transport type.
           setDiagnostics(Array.isArray(resolvedDiagnostics) ? resolvedDiagnostics : [])
         }
@@ -60,13 +57,6 @@ export function Preview({ companyId, quotationId, version }: PreviewProps) {
     }
   }, [companyId, quotationId, version])
 
-  useEffect(
-    () => () => {
-      if (pdfUrlRef.current) URL.revokeObjectURL(pdfUrlRef.current)
-    },
-    [],
-  )
-
   if (error) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-muted/20 p-6">
@@ -79,7 +69,7 @@ export function Preview({ companyId, quotationId, version }: PreviewProps) {
   }
 
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-muted/30">
+    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-workspace">
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm z-10">
           <div className="flex flex-col items-center gap-2">
@@ -102,15 +92,11 @@ export function Preview({ companyId, quotationId, version }: PreviewProps) {
           </div>
         </div>
       )}
-      <div className="min-h-0 flex-1 p-2 sm:p-3">
-        {pdfUrl && (
-          <iframe
-            src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=1&view=Fit`}
-            title="Printable quotation preview"
-            className="h-full min-h-0 w-full border-0 bg-white shadow-sm"
-          />
-        )}
-      </div>
+      {pdf && (
+        <Suspense fallback={<p className="p-5">Loading preview…</p>}>
+          <PdfPages data={pdf} />
+        </Suspense>
+      )}
     </div>
   )
 }

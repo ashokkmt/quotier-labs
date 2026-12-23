@@ -1,13 +1,9 @@
 import { useState, useEffect } from 'react'
 import { BackupSettings } from './BackupSettings'
-import {
-  GetAppInfo,
-  GetPreferences,
-  SetDensity,
-} from '../../../wailsjs/go/wails/AppHandler'
+import { GetAppInfo, GetPreferences, SetDensity } from '../../../wailsjs/go/wails/AppHandler'
 import { Building2, Palette } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ThemeToggle } from '@/components/ThemeToggle'
+import { useTheme } from '@/hooks/use-theme'
 import {
   Select,
   SelectContent,
@@ -22,6 +18,7 @@ import { DiagnosticsSettings } from './DiagnosticsSettings'
 
 export function SettingsPage() {
   const [appInfo, setAppInfo] = useState<wails.AppInfo | null>(null)
+  const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
   const [density, setDensityState] = useState(
     () => localStorage.getItem('quotierlabs-density') || 'default',
@@ -43,7 +40,7 @@ export function SettingsPage() {
   }, [])
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 pb-12">
+    <div className="mx-auto ql-settings max-w-[800px] space-y-6 pb-12">
       <div>
         <h1 className="font-heading text-2xl font-bold sm:text-3xl">Settings</h1>
         <p className="text-muted-foreground mt-2">
@@ -73,7 +70,16 @@ export function SettingsPage() {
                 Light, dark, or follow the operating system.
               </p>
             </div>
-            <ThemeToggle />
+            <Select value={theme} onValueChange={(v) => setTheme(v as typeof theme)}>
+              <SelectTrigger aria-label="Theme">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="light">Light</SelectItem>
+                <SelectItem value="dark">Dark</SelectItem>
+                <SelectItem value="system">System</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 py-4">
             <div>
@@ -96,17 +102,21 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl border bg-card p-5 shadow-sm sm:p-6">
+      <section className="grid gap-1 sm:grid-cols-[1fr_auto] items-center rounded-xl border bg-card p-5">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Building2 className="h-5 w-5" />
           </span>
           <h2 className="font-semibold">Company profile</h2>
         </div>
-        <p className="text-sm text-muted-foreground">
+        <p className="sm:col-start-1 sm:ml-12 text-sm text-muted-foreground">
           Update the company details printed on your quotations.
         </p>
-        <Button className="w-full sm:w-auto" variant="outline" onClick={() => navigate('/company')}>
+        <Button
+          className="sm:col-start-2 sm:row-start-1 sm:row-span-2"
+          variant="outline"
+          onClick={() => navigate('/company')}
+        >
           Open company profile
         </Button>
       </section>

@@ -1,3 +1,5 @@
+import { Outlet } from 'react-router-dom'
+import { FilePlus2 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -126,7 +128,7 @@ export function QuotationList() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 pb-20 sm:space-y-6">
+    <div className="space-y-7 pb-12">
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold font-heading tracking-tight sm:text-3xl">Quotations</h1>
@@ -137,105 +139,120 @@ export function QuotationList() {
         </Button>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(16rem,1fr)_12rem_minmax(18rem,auto)]">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search by number or customer..."
-            className="pl-8"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              setPage(1)
-            }}
-          />
-        </div>
-        <Select
-          value={status}
-          onValueChange={(value) => {
-            setStatus(value)
-            setPage(1)
-          }}
-        >
-          <SelectTrigger className="w-full md:w-[180px]">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            <SelectItem value="DRAFT">Draft</SelectItem>
-            <SelectItem value="FINALIZED">Finalized</SelectItem>
-            <SelectItem value="SENT">Sent</SelectItem>
-            <SelectItem value="EXPIRED">Expired</SelectItem>
-          </SelectContent>
-        </Select>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 md:flex">
-          <Input
-            type="date"
-            className="w-full md:w-[140px]"
-            value={startDate}
-            aria-label="Quotation date from"
-            onChange={(e) => {
-              setStartDate(e.target.value)
-              setPage(1)
-            }}
-          />
-          <span className="text-muted-foreground">-</span>
-          <Input
-            type="date"
-            className="w-full md:w-[140px]"
-            value={endDate}
-            aria-label="Quotation date to"
-            onChange={(e) => {
-              setEndDate(e.target.value)
-              setPage(1)
-            }}
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-[auto_1fr_1fr] sm:items-center">
-        <span className="text-sm font-medium">Amount</span>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            ₹
-          </span>
-          <Input
-            aria-label="Minimum quotation amount"
-            inputMode="decimal"
-            placeholder="Minimum"
-            className="pl-7"
-            value={minAmount}
-            onChange={(event) => {
-              setMinAmount(event.target.value.replace(/[^0-9.]/g, ''))
-              setPage(1)
-            }}
-          />
-        </div>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            ₹
-          </span>
-          <Input
-            aria-label="Maximum quotation amount"
-            inputMode="decimal"
-            placeholder="Maximum"
-            className="pl-7"
-            value={maxAmount}
-            onChange={(event) => {
-              setMaxAmount(event.target.value.replace(/[^0-9.]/g, ''))
-              setPage(1)
-            }}
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-4">
+      <section className="ql-filters border bg-card">
+        <h2 className="col-span-full text-base font-semibold mb-1">Filters</h2>
+        <label>
+          Search
+          <div className="relative">
+            <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by number or customer..."
+              className="pl-8"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+        </label>
+        <label>
+          Status
+          <div className="relative">
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                setStatus(value)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Statuses</SelectItem>
+                <SelectItem value="DRAFT">Draft</SelectItem>
+                <SelectItem value="FINALIZED">Finalized</SelectItem>
+                <SelectItem value="SENT">Sent</SelectItem>
+                <SelectItem value="EXPIRED">Expired</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </label>
+        <label>
+          Start date
+          <div className="relative">
+            <Input
+              type="date"
+              className="w-full"
+              value={startDate}
+              aria-label="Quotation date from"
+              onChange={(e) => {
+                setStartDate(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+        </label>
+        <label>
+          End date
+          <div className="relative">
+            <Input
+              type="date"
+              className="w-full"
+              value={endDate}
+              aria-label="Quotation date to"
+              onChange={(e) => {
+                setEndDate(e.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+        </label>
+        <label>
+          Min. amount
+          <div className="relative">
+            <span className="absolute top-2.5 left-3 text-muted-foreground">&#8377;</span>
+            <Input
+              aria-label="Minimum quotation amount"
+              inputMode="decimal"
+              placeholder="Minimum"
+              className="pl-7"
+              value={minAmount}
+              onChange={(event) => {
+                setMinAmount(event.target.value.replace(/[^0-9.]/g, ''))
+                setPage(1)
+              }}
+            />
+          </div>
+        </label>
+        <label>
+          Max. amount
+          <div className="relative">
+            <span className="absolute top-2.5 left-3 text-muted-foreground">&#8377;</span>
+            <Input
+              aria-label="Maximum quotation amount"
+              inputMode="decimal"
+              placeholder="Maximum"
+              className="pl-7"
+              value={maxAmount}
+              onChange={(event) => {
+                setMaxAmount(event.target.value.replace(/[^0-9.]/g, ''))
+                setPage(1)
+              }}
+            />
+          </div>
+        </label>
+      </section>
+      <Outlet />
+      <div className="min-w-0 grid grid-cols-1 gap-4">
         {loading && quotations.length === 0 ? (
           <div className="flex justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
         ) : quotations.length === 0 ? (
-          <div className="rounded-lg border-2 border-dashed p-6 text-center sm:p-12">
+          <div className="rounded-xl border bg-card p-10 text-center">
+            <FilePlus2 className="mx-auto size-14 p-3.5 rounded-xl bg-background border text-primary mb-5" />
             <h3 className="text-lg font-semibold mb-2">No quotations found</h3>
             <p className="text-muted-foreground mb-4">
               {search || status !== 'ALL' || startDate || endDate || minAmount || maxAmount
@@ -243,112 +260,122 @@ export function QuotationList() {
                 : 'Create your first quotation from scratch or a template.'}
             </p>
             {!(search || status !== 'ALL' || startDate || endDate || minAmount || maxAmount) && (
-              <Button onClick={() => navigate('/quotations/new')}>New Quotation</Button>
+              <Button
+                variant="outline"
+                className="text-primary border-primary"
+                onClick={() => navigate('/quotations/new')}
+              >
+                <Plus size={16} className="mr-2" />
+                New Quotation
+              </Button>
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-md border bg-background">
-            <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="bg-muted/50 border-b">
-                <tr>
-                  <th
-                    className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                    onClick={() => handleSort('number')}
-                  >
-                    <div className="flex items-center">
-                      Number <ArrowUpDown className="ml-1 w-3 h-3" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                    onClick={() => handleSort('customer')}
-                  >
-                    <div className="flex items-center">
-                      Customer <ArrowUpDown className="ml-1 w-3 h-3" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                    onClick={() => handleSort('date')}
-                  >
-                    <div className="flex items-center">
-                      Date <ArrowUpDown className="ml-1 w-3 h-3" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                    onClick={() => handleSort('status')}
-                  >
-                    <div className="flex items-center">
-                      Status <ArrowUpDown className="ml-1 w-3 h-3" />
-                    </div>
-                  </th>
-                  <th
-                    className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                    onClick={() => handleSort('amount')}
-                  >
-                    <div className="flex items-center">
-                      Amount <ArrowUpDown className="ml-1 w-3 h-3" />
-                    </div>
-                  </th>
-                  <th className="px-4 py-3 font-medium text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {quotations.map((q) => (
-                  <tr key={q.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-medium">{q.number || 'Draft'}</td>
-                    <td className="px-4 py-3">{q.customer_name}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {new Date(q.created_at).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={q.status} />
-                    </td>
-                    <td className="px-4 py-3 font-medium">
-                      {((q.expected_total ?? q.grand_total) / 100).toLocaleString('en-IN', {
-                        style: 'currency',
-                        currency: 'INR',
-                      })}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => navigate(`/quotations/${q.id}/edit`)}
-                        >
-                          {q.status === 'DRAFT' ? (
-                            <Edit className="w-4 h-4 mr-1" />
-                          ) : (
-                            <Eye className="w-4 h-4 mr-1" />
-                          )}
-                          {q.status === 'DRAFT' ? 'Edit' : 'View'}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDuplicate(q.id)}
-                          title="Duplicate"
-                        >
-                          <Copy className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteId(q.id)}
-                          title={q.status === 'DRAFT' ? 'Delete' : 'Only drafts can be deleted'}
-                          disabled={q.status !== 'DRAFT'}
-                          className="text-destructive"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+          <div className="min-w-0 rounded-xl border bg-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left text-sm">
+                <thead className="bg-muted/50 border-b">
+                  <tr>
+                    <th
+                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
+                      onClick={() => handleSort('number')}
+                    >
+                      <div className="flex items-center">
+                        Number <ArrowUpDown className="ml-1 w-3 h-3" />
                       </div>
-                    </td>
+                    </th>
+                    <th
+                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
+                      onClick={() => handleSort('customer')}
+                    >
+                      <div className="flex items-center">
+                        Customer <ArrowUpDown className="ml-1 w-3 h-3" />
+                      </div>
+                    </th>
+                    <th
+                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
+                      onClick={() => handleSort('date')}
+                    >
+                      <div className="flex items-center">
+                        Date <ArrowUpDown className="ml-1 w-3 h-3" />
+                      </div>
+                    </th>
+                    <th
+                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
+                      onClick={() => handleSort('status')}
+                    >
+                      <div className="flex items-center">
+                        Status <ArrowUpDown className="ml-1 w-3 h-3" />
+                      </div>
+                    </th>
+                    <th
+                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
+                      onClick={() => handleSort('amount')}
+                    >
+                      <div className="flex items-center justify-end">
+                        Amount <ArrowUpDown className="ml-1 w-3 h-3" />
+                      </div>
+                    </th>
+                    <th className="px-4 py-3 font-medium text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y">
+                  {quotations.map((q) => (
+                    <tr key={q.id} className="hover:bg-muted/30">
+                      <td className="px-4 py-3 font-medium">{q.number || 'Draft'}</td>
+                      <td className="px-4 py-3">{q.customer_name}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {new Date(q.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={q.status} />
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                        {((q.expected_total ?? q.grand_total) / 100).toLocaleString('en-IN', {
+                          style: 'currency',
+                          currency: 'INR',
+                        })}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-primary"
+                            onClick={() => navigate(`/quotations/${q.id}/edit`)}
+                          >
+                            {q.status === 'DRAFT' ? (
+                              <Edit className="w-4 h-4 mr-1" />
+                            ) : (
+                              <Eye className="w-4 h-4 mr-1" />
+                            )}
+                            {q.status === 'DRAFT' ? 'Edit' : 'View'}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDuplicate(q.id)}
+                            title="Duplicate"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeleteId(q.id)}
+                            title={q.status === 'DRAFT' ? 'Delete' : 'Only drafts can be deleted'}
+                            disabled={q.status !== 'DRAFT'}
+                            className="text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             {total > limit && (
               <div className="flex flex-col gap-3 border-t bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">

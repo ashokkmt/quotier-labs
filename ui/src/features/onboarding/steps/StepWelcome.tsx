@@ -1,18 +1,15 @@
+import { Building2 } from 'lucide-react'
 export function StepWelcome() {
   return (
-    <div className="space-y-4">
-      <p className="text-lg">
-        Welcome to Quotier Labs! We're excited to help you create professional quotations in
-        minutes.
-      </p>
-      <p className="text-muted-foreground">
-        Let's take a few minutes to set up your company profile. This information will be used to
-        generate your quotation documents, calculate taxes, and present your brand.
-      </p>
-      <div className="bg-primary/5 p-4 rounded-md border text-sm mt-6">
-        <strong>Note:</strong> You only need to provide your Company Name and State right now. You
-        can skip the rest and fill it out later from the Company settings.
+    <section className="flex gap-4 items-start rounded-xl border bg-background p-5">
+      <Building2 className="size-11 shrink-0 rounded-lg bg-accent p-2.5 text-primary" />
+      <div>
+        <h3 className="mb-2 text-base font-semibold">Start with your company</h3>
+        <p className="text-muted-foreground leading-relaxed">
+          You only need your company name and state to create your first quotation. You can add your
+          logo, tax details and payment instructions as you go.
+        </p>
       </div>
-    </div>
+    </section>
   )
 }

@@ -1,3 +1,4 @@
+import { Baseline, Highlighter } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
 import {
@@ -93,7 +94,7 @@ export function ColorFormattingPopover({
   const textStyle = editor.getAttributes('textStyle')
   return (
     <div className="flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground">
-      <span>Text</span>
+      <Baseline size={16} />
       <ControlledColorPicker
         compact
         label="Text color"
@@ -102,7 +103,7 @@ export function ColorFormattingPopover({
         allowTransparent={false}
         onChange={(value) => setTextStyleAttribute(editor, 'color', colorValueToCSS(value))}
       />
-      <span>Highlight</span>
+      <Highlighter size={16} />
       <ControlledColorPicker
         compact
         label="Text highlight"
@@ -408,7 +409,12 @@ export function InsertMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" size="sm" variant="ghost" className="h-8 shrink-0 gap-1 px-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 shrink-0 gap-1 px-3 text-primary bg-accent"
+        >
           <Plus className="h-4 w-4" /> Insert
         </Button>
       </DropdownMenuTrigger>
@@ -797,7 +803,7 @@ export function CompactFormattingMenu({ editor }: { editor: Editor }) {
           type="button"
           size="icon"
           variant="ghost"
-          className="h-8 w-8 shrink-0 lg:hidden"
+          className="h-8 w-8 shrink-0 xl:hidden"
           aria-label="More formatting"
         >
           <SlidersHorizontal className="h-4 w-4" />

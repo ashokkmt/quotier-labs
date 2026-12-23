@@ -48,13 +48,15 @@ export function CustomerCreateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto">
+      <DialogContent className="ql-customer sm:rounded-2xl max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{customer ? 'Edit Customer' : 'Add New Customer'}</DialogTitle>
+          <DialogTitle className="text-xl font-bold">
+            {customer ? 'Edit Customer' : 'Add Customer'}
+          </DialogTitle>
           <DialogDescription>
             {customer
               ? 'Update the customer details used for future quotations and billing.'
-              : 'Enter customer details. This information will be used for billing and quotation generation.'}
+              : 'Add a customer for future quotations and billing.'}
           </DialogDescription>
         </DialogHeader>
 
