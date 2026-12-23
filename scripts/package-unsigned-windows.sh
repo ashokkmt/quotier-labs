@@ -7,7 +7,7 @@ unset QUOTIER_UPDATE_PUBLIC_KEY
 source "$(cd "$(dirname "$0")" && pwd)/lib/build-info.sh"
 
 WAILS_BIN="${WAILS_BIN:-$(command -v wails 2>/dev/null || true)}"
-[[ -n "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0" >&2; exit 1; }
+[[ -n "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4" >&2; exit 1; }
 command -v makensis >/dev/null || { echo "NSIS is required and makensis must be on PATH." >&2; exit 1; }
 
 echo "Testing tagged source for $QL_VERSION..."

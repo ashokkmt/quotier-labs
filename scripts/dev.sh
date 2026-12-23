@@ -9,7 +9,7 @@ if [[ -z "$WAILS_BIN" ]]; then
   bin="$(go env GOBIN)"
   WAILS_BIN="${bin:-$(go env GOPATH)/bin}/wails"
 fi
-[[ -x "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0" >&2; exit 1; }
+[[ -x "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4" >&2; exit 1; }
 [[ "$(go env CGO_ENABLED)" == 1 ]] || { echo "SQLite requires CGO. Install a C compiler and enable CGO_ENABLED=1." >&2; exit 1; }
 case "${1:-dev}" in
   dev) set -- dev ;;

@@ -8,7 +8,7 @@ source "$(cd "$(dirname "$0")" && pwd)/lib/build-info.sh"
 
 WAILS_BIN="${WAILS_BIN:-$(command -v wails 2>/dev/null || true)}"
 WAILS_BIN="${WAILS_BIN:-$(go env GOPATH)/bin/wails}"
-[[ -x "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0" >&2; exit 1; }
+[[ -x "$WAILS_BIN" ]] || { echo "Wails CLI is not installed. Run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4" >&2; exit 1; }
 command -v hdiutil >/dev/null || { echo "hdiutil is required." >&2; exit 1; }
 
 echo "Testing tagged source for $QL_VERSION..."

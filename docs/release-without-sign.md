@@ -28,10 +28,10 @@ the other mode's artifacts.
 ### macOS build machine
 
 Install the project toolchain used by the repository: Go, Node/npm, Xcode Command Line Tools, and
-Wails CLI v2.15.0. The script installs UI dependencies with `npm ci`.
+Wails CLI v2.17.4. The script installs UI dependencies with `npm ci`.
 
 ```bash
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4
 ```
 
 The script uses Apple's built-in `hdiutil`; it does not require an Apple Developer account or
@@ -40,11 +40,11 @@ certificate. A macOS build must be made on macOS.
 ### Windows build machine
 
 Install Go, Node/npm, Git for Windows (including Git Bash), WebView2 runtime/development
-prerequisites required by Wails, Wails CLI v2.15.0, and NSIS with `makensis` on `PATH`. Install
+prerequisites required by Wails, Wails CLI v2.17.4, and NSIS with `makensis` on `PATH`. Install
 MinGW-w64 GCC for SQLite. The script runs `npm ci` in `ui/`.
 
 ```bash
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4
 ```
 
 Run the script from Git Bash. A Windows installer must be produced on Windows; the macOS script

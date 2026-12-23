@@ -45,7 +45,7 @@ Quotier Labs relies on **Wails** to act as a bridge between a fast, modern React
 ### First run on Windows, macOS or Linux
 
 Use a Git checkout and run commands from the repository root. Install **Git**, **GNU Make**,
-**Go 1.25.7 or newer**, **Node.js 22.13+ or 24 LTS** with npm, and a native C compiler.
+**Go 1.26.0 or newer**, **Node.js 22.13+ or 24 LTS** with npm, and a native C compiler.
 SQLite uses CGO. Check that `go env CGO_ENABLED` prints `1`.
 
 | Host | Native requirements |
@@ -58,7 +58,7 @@ Install the pinned Wails CLI and add the Go binary directory (`go env GOBIN`, or
 directory under `go env GOPATH` when empty) to PATH. Reopen the terminal after changing PATH.
 
 ```sh
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4
 wails doctor
 make setup
 make dev
