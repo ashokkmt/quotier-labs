@@ -28,8 +28,9 @@ const rupees = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
   minimumFractionDigits: 0,
 })
-export function money(amount: number) {
-  return rupees.format(Math.trunc(amount / 100)) + '.' + String(amount % 100).padStart(2, '0')
+export function money(amount: number | bigint) {
+  const paise = BigInt(amount)
+  return rupees.format(paise / 100n) + '.' + String(paise % 100n).padStart(2, '0')
 }
 export function calendarDate(date: string) {
   return new Date(date + 'T00:00:00').toLocaleDateString('en-IN', {

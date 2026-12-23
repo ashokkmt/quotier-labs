@@ -6,5 +6,6 @@ export {
 } from "./models.js";
 
 export type {
-    Record
+    Record,
+    ReportRow
 } from "./models.js";

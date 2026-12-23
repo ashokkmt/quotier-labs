@@ -92,3 +92,11 @@ func (q *Record) Validate() error {
 	}
 	return q.CalculatePrice()
 }
+
+// ReportRow leaves PDF references, private notes and audit fields out of the reporting bridge.
+type ReportRow struct {
+	ID, Number, CustomerID, CustomerName, Subject, IssueDate string
+	Status                                                   Status
+	GrandTotal                                               int64
+	Category, FollowUpDate                                   *string
+}

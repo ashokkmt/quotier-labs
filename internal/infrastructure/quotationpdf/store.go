@@ -385,3 +385,7 @@ func (s *Store) Delete(ctx context.Context, company, quote string, version int) 
 	}
 	return nil
 }
+
+func (s *Store) Report(ctx context.Context, company string) ([]quotation.ReportRow, error) {
+	return s.repo.Report(ctx, company)
+}

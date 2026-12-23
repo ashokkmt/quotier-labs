@@ -39,6 +39,10 @@ export function PrintQuotationPDF(quotationID: string): $CancellablePromise<void
     return $Call.ByID(479263336, quotationID);
 }
 
+export function QuotationReport(): $CancellablePromise<quotation$0.ReportRow[] | null> {
+    return $Call.ByID(1208478731);
+}
+
 export function ReadQuotationPDF(quotationID: string): $CancellablePromise<quotationpdf$0.Attachment | null> {
     return $Call.ByID(2061033333, quotationID);
 }

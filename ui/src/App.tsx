@@ -1,6 +1,7 @@
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { ThemeProvider } from './hooks/use-theme'
 import { AppLayout } from './layouts/AppLayout'
+import { Analytics } from './features/analytics/Analytics'
 import { Dashboard } from './features/dashboard/Dashboard'
 import { OnboardingWizard } from './features/onboarding/components/OnboardingWizard'
 import { CustomerList } from './features/customers/CustomerList'
@@ -33,9 +34,10 @@ const router = createBrowserRouter([
         element: <Dashboard />,
       },
       {
-        path: 'quotations',
-        element: <QuotationList />,
+        path: 'analytics',
+        element: <Analytics />,
       },
+      { path: 'quotations', element: <QuotationList /> },
       { path: 'quotations/new', element: <QuotationPage /> },
       { path: 'quotations/:id', element: <QuotationPage /> },
       { path: 'quotations/:id/edit', element: <Navigate to=".." relative="path" replace /> },

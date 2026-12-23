@@ -136,7 +136,8 @@ func (r *PDFQuotationRepository) Update(ctx context.Context, q *quotation.Record
 	return nil
 }
 
-const withCustomer = "quotations.*, (SELECT name FROM customers WHERE id=quotations.customer_id AND company_id=quotations.company_id) AS customer_name"
+const withCustomer = "quotations.*, " + customerName
+const customerName = "(SELECT name FROM customers WHERE id=quotations.customer_id AND company_id=quotations.company_id) AS customer_name"
 
 func (r *PDFQuotationRepository) GetByID(ctx context.Context, id, companyID string) (*quotation.Record, error) {
 	var row quotation.Record
@@ -233,4 +234,10 @@ func pageQuotations(query *gorm.DB, filter domain.QuotationListFilter) *gorm.DB 
 	}
 
 	return query.Order(order).Order("id DESC")
+}
+
+func (r *PDFQuotationRepository) Report(ctx context.Context, companyID string) ([]quotation.ReportRow, error) {
+	var rows []quotation.ReportRow
+	err := r.active(ctx, companyID).Select("id, number, customer_id, subject, issue_date, status, grand_total, category, follow_up_date, " + customerName).Order("issue_date DESC, id DESC").Find(&rows).Error
+	return rows, err
 }

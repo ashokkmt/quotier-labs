@@ -99,6 +99,10 @@ func TestPDFQuotationRepository(t *testing.T) {
 	if err != nil || s.Version != 3 || s.Status != quotation.StatusSent || s.GSTAmount != nil || s.NetAmount != nil || s.GSTRateBps != nil || s.GrandTotal != 15000 || s.PDFKey != "replacement" || s.Category != nil || s.ValidUntil != nil || s.Number != "CUSTOM-1" {
 		t.Fatal(s, err)
 	}
+	report, err := repo.Report(ctx, "a")
+	if err != nil || len(report) != 2 || report[0].ID != q.ID || report[0].GrandTotal != 15000 || report[0].Status != quotation.StatusSent || report[0].CustomerName != "Customer a" || report[0].FollowUpDate == nil || *report[0].FollowUpDate != "2026-07-01" {
+		t.Fatalf("report after replacement: %+v %v", report, err)
+	}
 	for _, status := range []quotation.Status{quotation.StatusAccepted, quotation.StatusRejected, quotation.StatusCancelled, quotation.StatusDraft} {
 		q.Status = status
 		if err := repo.Update(ctx, &q); err != nil {
@@ -117,6 +121,10 @@ func TestPDFQuotationRepository(t *testing.T) {
 	}
 	if n, err := repo.Count(ctx, "a", domain.QuotationListFilter{}); err != nil || n != 1 {
 		t.Fatal(n, err)
+	}
+	report, err = repo.Report(ctx, "a")
+	if err != nil || len(report) != 1 || report[0].ID != second.ID {
+		t.Fatalf("report after deletion: %+v %v", report, err)
 	}
 	if _, err := repo.GetByID(ctx, q.ID, "a"); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatal(err)

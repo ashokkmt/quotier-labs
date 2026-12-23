@@ -142,3 +142,11 @@ func (h *QuotationHandler) ListPDFQuotations(input quotation.QuotationListFilter
 	}
 	return h.pdfs.List(h.ctx, co, f)
 }
+
+func (h *QuotationHandler) QuotationReport() ([]domainquote.ReportRow, error) {
+	co, err := h.getCompanyID()
+	if err != nil {
+		return nil, err
+	}
+	return h.pdfs.Report(h.ctx, co)
+}

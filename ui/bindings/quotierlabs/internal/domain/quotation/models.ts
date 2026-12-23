@@ -31,6 +31,22 @@ export interface Record {
     "DeletedAt": string | null;
 }
 
+/**
+ * ReportRow leaves PDF references, private notes and audit fields out of the reporting bridge.
+ */
+export interface ReportRow {
+    "ID": string;
+    "Number": string;
+    "CustomerID": string;
+    "CustomerName": string;
+    "Subject": string;
+    "IssueDate": string;
+    "Status": Status;
+    "GrandTotal": number;
+    "Category": string | null;
+    "FollowUpDate": string | null;
+}
+
 export enum Status {
     /**
      * The Go zero value for the underlying type of the enum.

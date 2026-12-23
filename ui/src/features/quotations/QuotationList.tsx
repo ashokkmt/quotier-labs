@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   FilePlus2,
   Search,
@@ -38,7 +38,9 @@ export function QuotationList() {
   const [page, setPage] = useState(1)
 
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState(Status.$zero)
+  const [params, setParams] = useSearchParams()
+  const status =
+    Object.values(Status).find((value) => value === params.get('status')) ?? Status.$zero
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [minAmount, setMinAmount] = useState('')
@@ -133,7 +135,7 @@ export function QuotationList() {
               value={status}
               all
               onChange={(value) => {
-                setStatus(value)
+                setParams(value ? { status: value } : {}, { replace: true })
                 setPage(1)
               }}
             />

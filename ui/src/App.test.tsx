@@ -15,6 +15,7 @@ it('keeps the business screens accessible in both sidebar sizes', () => {
     expect(Array.from(html.matchAll(/href="([^"]+)"/g), (m) => m[1])).toEqual([
       '/',
       '/quotations',
+      '/analytics',
       '/customers',
       '/products',
       '/company',

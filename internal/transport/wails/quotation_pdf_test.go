@@ -2,6 +2,7 @@ package wails
 
 import (
 	"bytes"
+	"encoding/csv"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	appquote "quotierlabs/internal/application/quotation"
 	"quotierlabs/internal/domain/quotation"
 	"quotierlabs/internal/infrastructure/apppaths"
+	"quotierlabs/internal/infrastructure/export"
 	"quotierlabs/internal/infrastructure/id"
 	"quotierlabs/internal/infrastructure/quotationpdf"
 	"quotierlabs/internal/infrastructure/sqlite"
@@ -71,7 +73,7 @@ func TestManagedQuotationLifecycle(t *testing.T) {
 	if err := pdf.Output(&raw); err != nil {
 		t.Fatal(err)
 	}
-	saved, err := handler.SavePDFQuotation(quotation.Record{CompanyID: "ignored", CustomerID: client.ID, Subject: "Crane", GrandTotal: 100}, &quotationpdf.Attachment{Name: "quote.pdf", Data: raw.Bytes()})
+	saved, err := handler.SavePDFQuotation(quotation.Record{CompanyID: "ignored", CustomerID: client.ID, Subject: "Crane", IssueDate: "2024-02-29", GrandTotal: 10001}, &quotationpdf.Attachment{Name: "quote.pdf", Data: raw.Bytes()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,6 +102,23 @@ func TestManagedQuotationLifecycle(t *testing.T) {
 	page, err := handler.ListPDFQuotations(appquote.QuotationListFilterDTO{Limit: 10, Search: &search, SortBy: &sort, StartDate: &q.IssueDate, EndDate: &q.IssueDate})
 	if err != nil || page.Total != 1 || len(page.Items) != 1 || page.Items[0].CustomerName != "Customer" {
 		t.Fatalf("list: %+v %v", page, err)
+	}
+	report, err := handler.QuotationReport()
+	if err != nil || len(report) != 1 || report[0].GrandTotal != q.GrandTotal || report[0].IssueDate != q.IssueDate || report[0].Number != page.Items[0].Number || report[0].Status != q.Status {
+		t.Fatalf("report: %+v %v", report, err)
+	}
+	path := filepath.Join(t.TempDir(), "quotes.csv")
+	if _, err := export.NewCSVExportService(sqlite.NewPDFQuotationRepository(db), nil).ExportQuotations(t.Context(), active.ID, path); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	records, err := csv.NewReader(file).ReadAll()
+	if err != nil || len(records) != 2 || records[1][0] != report[0].Number || records[1][3] != "100.01" || records[1][4] != report[0].IssueDate {
+		t.Fatalf("CSV: %v %v", records, err)
 	}
 	q.Status = "SENT"
 	q.PDFKey = "forged"
