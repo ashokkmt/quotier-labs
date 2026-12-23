@@ -3,15 +3,13 @@ import { Check, ChevronsUpDown, Plus, Search } from 'lucide-react'
 import { Command as CommandPrimitive } from 'cmdk'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import {
-  Command,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command'
+import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { CustomerCreateDialog } from './CustomerCreateDialog'
-import { SearchCustomers } from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
+import {
+  GetCustomer,
+  SearchCustomers,
+} from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
 
 export function CustomerCombobox({
   value,
@@ -22,20 +20,47 @@ export function CustomerCombobox({
 }) {
   const [open, setOpen] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [customers, setCustomers] = useState<any[]>([])
+  const [customers, setCustomers] = useState<{ id: string; name: string }[]>([])
+  const [selected, setSelected] = useState<{ id: string; name: string } | null>(null)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    if (!value || selected?.id === value) return
+    let active = true
+    GetCustomer(value)
+      .then((c) => {
+        if (active) setSelected(c)
+      })
+      .catch(() => {
+        if (active) setError(true)
+      })
+    return () => {
+      active = false
+    }
+  }, [value, selected?.id])
   const [search, setSearch] = useState('')
 
   useEffect(() => {
-    // Basic debounce for search
+    if (!open) return
+    let active = true
     const timer = setTimeout(() => {
       SearchCustomers(search)
-        .then((res) => setCustomers(res || []))
-        .catch(console.error)
+        .then((res) => {
+          if (active) {
+            setCustomers(res || [])
+            setError(false)
+          }
+        })
+        .catch(() => {
+          if (active) setError(true)
+        })
     }, 300)
-    return () => clearTimeout(timer)
-  }, [search])
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [search, open])
 
-  const selectedCustomer = customers.find((c) => c.id === value)
+  const selectedCustomer = selected?.id === value ? selected : customers.find((c) => c.id === value)
 
   return (
     <>
@@ -43,15 +68,23 @@ export function CustomerCombobox({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
+            type="button"
             role="combobox"
+            aria-label="Customer"
             aria-expanded={open}
             className="w-full justify-between"
           >
-            {selectedCustomer ? selectedCustomer.name : 'Select customer...'}
+            <span className="truncate">
+              {selectedCustomer?.name || (value ? 'Customer unavailable' : 'Select customer...')}
+            </span>
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" sideOffset={6} className="w-[var(--radix-popover-trigger-width)] min-w-[260px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-border/80 bg-popover p-0 shadow-lg">
+        <PopoverContent
+          align="start"
+          sideOffset={6}
+          className="w-[var(--radix-popover-trigger-width)] min-w-[260px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-border/80 bg-popover p-0 shadow-lg"
+        >
           <Command label="Search customers" shouldFilter={false} className="rounded-xl">
             <div className="relative flex items-center p-2.5">
               <Search className="pointer-events-none absolute ml-3 size-4 text-muted-foreground" />
@@ -60,8 +93,15 @@ export function CustomerCombobox({
               </CommandPrimitive.Input>
             </div>
             <CommandList className="max-h-64 overscroll-contain px-1.5 pb-1.5">
-              {customers.length === 0 && (
-                <p className="py-3 text-center text-sm text-muted-foreground">No customers found.</p>
+              {error && (
+                <p role="alert" className="p-3 text-destructive">
+                  Could not load customers.
+                </p>
+              )}
+              {!error && customers.length === 0 && (
+                <p className="py-3 text-center text-sm text-muted-foreground">
+                  No customers found.
+                </p>
               )}
               <CommandGroup className="p-0">
                 {customers.map((customer) => (
@@ -71,6 +111,7 @@ export function CustomerCombobox({
                     key={customer.id}
                     value={customer.id}
                     onSelect={(currentValue: string) => {
+                      setSelected(customer)
                       onChange(currentValue === value ? '' : currentValue)
                       setOpen(false)
                     }}
@@ -104,6 +145,8 @@ export function CustomerCombobox({
           onSuccess={(c) => {
             setDialogOpen(false)
             // Add to list and select it
+            setSelected(c)
+            setSearch('')
             setCustomers((prev) => [c, ...prev])
             onChange(c.id)
           }}

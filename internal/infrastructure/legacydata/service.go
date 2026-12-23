@@ -92,6 +92,13 @@ func inspect(path string) (Candidate, error) {
 		return Candidate{}, errors.New("legacy database has no company data")
 	}
 	_ = db.QueryRow(`SELECT COUNT(*) FROM quotations`).Scan(&quotations)
+	if columnExists(db, "editor_quotations", "document") {
+		var editorCount int
+		if err := db.QueryRow("SELECT COUNT(*) FROM editor_quotations").Scan(&editorCount); err != nil {
+			return Candidate{}, err
+		}
+		quotations += editorCount
+	}
 	home, _ := os.UserHomeDir()
 	display := path
 	if home != "" && strings.HasPrefix(path, home+string(filepath.Separator)) {
@@ -209,7 +216,7 @@ func migrateManagedAssets(db *sql.DB, assetsRoot string) error {
 			}
 		}
 	}
-	for _, target := range []struct{ table, column string }{{"templates", "layout"}, {"template_versions", "layout"}, {"quotations", "document"}} {
+	for _, target := range []struct{ table, column string }{{"templates", "layout"}, {"template_versions", "layout"}, {"quotations", "document"}, {"editor_quotations", "document"}} {
 		if err := migrateJSONColumn(db, target.table, target.column, legacyRoot, assetsRoot); err != nil {
 			return err
 		}

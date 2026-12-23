@@ -5,17 +5,23 @@ import (
 	"encoding/csv"
 	"fmt"
 	"os"
+	"strings"
 
 	"quotierlabs/internal/domain"
 	backup_domain "quotierlabs/internal/domain/backup"
+	"quotierlabs/internal/domain/quotation"
 )
 
+type QuotationLister interface {
+	List(context.Context, string, domain.QuotationListFilter) ([]quotation.Record, error)
+}
+
 type CSVExportService struct {
-	quotationRepo domain.QuotationRepository
+	quotationRepo QuotationLister
 	customerRepo  domain.CustomerRepository
 }
 
-func NewCSVExportService(qRepo domain.QuotationRepository, cRepo domain.CustomerRepository) *CSVExportService {
+func NewCSVExportService(qRepo QuotationLister, cRepo domain.CustomerRepository) *CSVExportService {
 	return &CSVExportService{
 		quotationRepo: qRepo,
 		customerRepo:  cRepo,
@@ -35,20 +41,27 @@ func (s *CSVExportService) ExportQuotations(ctx context.Context, companyID strin
 	defer f.Close()
 
 	w := csv.NewWriter(f)
-	defer w.Flush()
 
 	// Write header
 	_ = w.Write([]string{"Number", "CustomerID", "Status", "GrandTotal", "Date"})
 	for _, q := range quotes {
+		number := q.Number
+		if len(number) > 0 && strings.ContainsAny(number[:1], "=+-@\t\r\n") {
+			number = "'" + number
+		}
 		_ = w.Write([]string{
-			q.Number,
+			number,
 			q.CustomerID,
-			q.Status,
-			fmt.Sprintf("%.2f", float64(q.GrandTotal)/100.0),
-			q.CreatedAt.Format("2006-01-02"),
+			string(q.Status),
+			fmt.Sprintf("%d.%02d", q.GrandTotal/100, q.GrandTotal%100),
+			q.IssueDate,
 		})
 	}
 
+	w.Flush()
+	if err := w.Error(); err != nil {
+		return nil, err
+	}
 	return &backup_domain.ExportResult{Path: destPath, Success: true}, nil
 }
 

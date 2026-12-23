@@ -30,6 +30,7 @@ import (
 	"quotierlabs/internal/infrastructure/logging"
 	os_infra "quotierlabs/internal/infrastructure/os"
 	"quotierlabs/internal/infrastructure/pdf"
+	"quotierlabs/internal/infrastructure/quotationpdf"
 	"quotierlabs/internal/infrastructure/recovery"
 	"quotierlabs/internal/infrastructure/sqlite"
 	"quotierlabs/internal/transport/wails"
@@ -79,6 +80,7 @@ var InfrastructureSet = wire.NewSet(
 	sqlite.NewCustomerRepository,
 	sqlite.NewTemplateRepository,
 	sqlite.NewQuotationRepository,
+	quotationpdf.NewStore,
 	sqlite.NewNumberSequenceRepository,
 	sqlite.NewSettingsRepository,
 	ProvidePDFGenerator,
@@ -88,6 +90,8 @@ var InfrastructureSet = wire.NewSet(
 	backup_infra.NewSQLiteBackupService,
 	wire.Bind(new(backup_app.BackupRepo), new(*backup_infra.SQLiteBackupService)),
 	ProvideRecorder,
+	sqlite.NewPDFQuotationRepository,
+	wire.Bind(new(export.QuotationLister), new(*sqlite.PDFQuotationRepository)),
 	export.NewCSVExportService,
 	csvimport.NewCSVImportService,
 	wire.Bind(new(document.PrintService), new(*os_infra.PrintService)),

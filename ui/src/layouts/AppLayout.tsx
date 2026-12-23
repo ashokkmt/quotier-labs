@@ -40,9 +40,7 @@ export function AppLayout() {
   const [legacyError, setLegacyError] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
-  const focused =
-    (location.pathname.includes('/quotations/') && location.pathname.endsWith('/edit')) ||
-    (location.pathname.includes('/templates/') && location.pathname.endsWith('/edit'))
+  const focused = location.pathname.includes('/templates/') && location.pathname.endsWith('/edit')
 
   useEffect(() => {
     const handleResize = () => {
@@ -255,7 +253,7 @@ export function AppLayout() {
       <Sidebar collapsed={isNarrow} />
 
       <main className="flex min-w-0 flex-1 flex-col h-full overflow-hidden">
-        <div className="ql-page flex-1 overflow-auto" key={location.pathname.split('/')[1]}>
+        <div className="ql-page flex-1 overflow-auto" key={location.pathname}>
           <Outlet />
         </div>
       </main>

@@ -5,8 +5,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useToast } from '@/hooks/use-toast'
 import { DeleteConfirmDialog } from '@/shared/components/DeleteConfirmDialog'
-import { CreateQuotationDraft } from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
-import { ListCustomers } from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
 import {
   ListTemplates,
   CreateTemplate,
@@ -22,28 +20,6 @@ export function TemplateList() {
   const { toast } = useToast()
 
   const navigate = useNavigate()
-  const handleCreateQuotation = async (templateId: string) => {
-    try {
-      const customers = await ListCustomers({ limit: 1, offset: 0 })
-      if (!customers || !customers.items || customers.items.length === 0) {
-        toast({
-          title: 'No Customers',
-          description: 'Please create a customer first.',
-          variant: 'destructive',
-        })
-        return
-      }
-      const res = await CreateQuotationDraft({
-        template_id: templateId,
-        customer_id: customers.items[0].id,
-      })
-      if (!res) throw new Error('Creation returned no record')
-      navigate(`/quotations/${res.id}/edit`)
-    } catch (err: any) {
-      toast({ title: 'Failed', description: err.toString(), variant: 'destructive' })
-    }
-  }
-
   const loadTemplates = async () => {
     setLoading(true)
     try {
@@ -151,9 +127,6 @@ export function TemplateList() {
                 Version: {t.current_version || 1}
               </div>
               <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-                <Button size="sm" onClick={() => handleCreateQuotation(t.id)}>
-                  Use
-                </Button>
                 {t.is_builtin ? (
                   <Button variant="outline" size="sm" onClick={() => handleDuplicate(t.id)}>
                     <Copy className="w-4 h-4 mr-2" /> Customize

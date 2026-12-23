@@ -18,3 +18,11 @@ func TestDarwinPrintCommandUsesDialogAndPassesPathAsArgument(t *testing.T) {
 		t.Fatalf("unsafe or non-dialog AppleScript: %q", cmd.Args[2])
 	}
 }
+
+func TestWindowsPrintPathIsData(t *testing.T) {
+	path := "a & b's quote.pdf"
+	cmd, err := printCommand("windows", path)
+	if err != nil || strings.Contains(strings.Join(cmd.Args, " "), path) || cmd.Env[len(cmd.Env)-1] != "QUOTIER_PDF_PATH="+path {
+		t.Fatal("unsafe print command", err)
+	}
+}

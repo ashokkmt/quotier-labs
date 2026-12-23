@@ -1,39 +1,72 @@
 import { Badge } from '@/components/ui/badge'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Status } from '../../../../bindings/quotierlabs/internal/domain/quotation/models'
 
-export function StatusBadge({ status }: { status: string }) {
-  let variant: 'default' | 'secondary' | 'destructive' | 'outline' | 'success' = 'default'
-
-  switch (status) {
-    case 'DRAFT':
-      variant = 'secondary'
-      break
-    case 'FINALIZED':
-      variant = 'default'
-      break
-    case 'SENT':
-      variant = 'outline'
-      break
-    case 'ACCEPTED':
-      variant = 'success' // We'll add this to badge variants if needed, or use style
-      break
-    case 'REJECTED':
-    case 'EXPIRED':
-      variant = 'destructive'
-      break
-  }
-
+const statuses = [
+  Status.StatusDraft,
+  Status.StatusSent,
+  Status.StatusAccepted,
+  Status.StatusRejected,
+  Status.StatusCancelled,
+]
+function label(value: string) {
+  return value[0] + value.slice(1).toLowerCase()
+}
+export function StatusBadge({ status }: { status: Status }) {
   return (
     <Badge
-      variant={variant as any}
+      variant={
+        status === Status.StatusRejected
+          ? 'destructive'
+          : status === Status.StatusSent
+            ? 'default'
+            : 'secondary'
+      }
       className={
-        status === 'DRAFT'
-          ? 'rounded-md border-0 bg-background text-muted-foreground text-[11px] tracking-wide py-1'
-          : status === 'ACCEPTED'
-            ? 'bg-green-500 hover:bg-green-600 text-white'
-            : ''
+        status === Status.StatusAccepted
+          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+          : ''
       }
     >
-      {status}
+      {label(status)}
     </Badge>
+  )
+}
+
+export function StatusSelect({
+  value,
+  onChange,
+  all,
+  disabled,
+}: {
+  value: Status
+  onChange: (value: Status) => void
+  all?: boolean
+  disabled?: boolean
+}) {
+  return (
+    <Select
+      value={value || 'ALL'}
+      disabled={disabled}
+      onValueChange={(value) => onChange(statuses.find((s) => s === value) ?? Status.$zero)}
+    >
+      <SelectTrigger className="min-w-32" aria-label="Status">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {all && <SelectItem value="ALL">All statuses</SelectItem>}
+        {statuses.map((s) => (
+          <SelectItem key={s} value={s}>
+            {label(s)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }

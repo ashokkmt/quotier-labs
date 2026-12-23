@@ -6,25 +6,23 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"quotierlabs/internal/domain"
+	"quotierlabs/internal/domain/quotation"
 	"quotierlabs/internal/infrastructure/export"
 )
 
-type MockQuotationRepo struct {
-	domain.QuotationRepository
-}
+type MockQuotationRepo struct{}
 
-func (m *MockQuotationRepo) List(ctx context.Context, companyID string, filter domain.QuotationListFilter) ([]domain.Quotation, error) {
-	return []domain.Quotation{
-		{Number: "QT-1", CustomerID: "cust-1", Status: "FINALIZED", GrandTotal: 10000, AuditMetadata: domain.AuditMetadata{CreatedAt: time.Now()}},
+func (m *MockQuotationRepo) List(ctx context.Context, companyID string, filter domain.QuotationListFilter) ([]quotation.Record, error) {
+	return []quotation.Record{
+		{Number: "QT-1", CustomerID: "cust-1", Status: "SENT", GrandTotal: 10001, IssueDate: "2026-06-29"},
+		{Number: "=1+1"},
 	}, nil
 }
 
 func TestExportQuotations(t *testing.T) {
-	tempDir, _ := os.MkdirTemp("", "export_test_*")
-	defer os.RemoveAll(tempDir)
+	tempDir := t.TempDir()
 
 	svc := export.NewCSVExportService(&MockQuotationRepo{}, nil)
 	path := filepath.Join(tempDir, "quotes.csv")
@@ -42,8 +40,11 @@ func TestExportQuotations(t *testing.T) {
 	r := csv.NewReader(f)
 	records, _ := r.ReadAll()
 
-	if len(records) != 2 {
-		t.Fatalf("expected 2 rows, got %v", len(records))
+	if len(records) != 3 {
+		t.Fatalf("expected 3 rows, got %v", len(records))
+	}
+	if records[1][2] != "SENT" || records[1][3] != "100.01" || records[1][4] != "2026-06-29" || records[2][0] != "'=1+1" {
+		t.Fatal(records)
 	}
 	if records[1][0] != "QT-1" {
 		t.Errorf("expected QT-1, got %v", records[1][0])

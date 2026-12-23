@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"quotierlabs/internal/domain/documentformat"
 	"quotierlabs/internal/infrastructure/apppaths"
 	"quotierlabs/internal/infrastructure/fileutil"
+	"quotierlabs/internal/infrastructure/quotationpdf"
 )
 
 const (
@@ -43,6 +45,11 @@ func NewSQLiteBackupService(db *gorm.DB, paths apppaths.Paths) *SQLiteBackupServ
 }
 
 func (s *SQLiteBackupService) CreateBackup(ctx context.Context, destPath string, metadata backupdomain.BackupMetadata, assetsRoot string) (*backupdomain.BackupInfo, error) {
+	quotationpdf.Files.RLock()
+	defer quotationpdf.Files.RUnlock()
+	if rel, err := filepath.Rel(assetsRoot, destPath); err == nil && filepath.IsLocal(rel) {
+		return nil, errors.New("choose a backup location outside managed assets")
+	}
 	work, err := os.MkdirTemp(s.tempRoot, "backup-work-*")
 	if err != nil {
 		return nil, fmt.Errorf("create backup workspace: %w", err)
@@ -53,15 +60,28 @@ func (s *SQLiteBackupService) CreateBackup(ctx context.Context, destPath string,
 	if err := s.db.WithContext(ctx).Exec("VACUUM INTO '" + escaped + "'").Error; err != nil {
 		return nil, fmt.Errorf("snapshot database: %w", err)
 	}
+	pdfs, count, err := snapshotPDFs(ctx, dbSnapshot, metadata.CompanyID)
+	if err != nil {
+		return nil, err
+	}
+	metadata.QuotationCount += count
 	metaRaw, err := json.MarshalIndent(metadata, "", "  ")
 	if err != nil {
 		return nil, err
 	}
 	entries := map[string]string{"database/quotierlabs.sqlite3": dbSnapshot}
-	if info, err := os.Stat(assetsRoot); err == nil && info.IsDir() {
+	if info, err := os.Lstat(assetsRoot); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	} else if err == nil {
+		if !info.IsDir() {
+			return nil, errors.New("invalid assets directory")
+		}
 		err = filepath.WalkDir(assetsRoot, func(path string, entry os.DirEntry, walkErr error) error {
 			if walkErr != nil {
 				return walkErr
+			}
+			if entry.Type()&os.ModeSymlink != 0 {
+				return errors.New("linked assets cannot be archived")
 			}
 			if entry.IsDir() {
 				return nil
@@ -70,9 +90,16 @@ func (s *SQLiteBackupService) CreateBackup(ctx context.Context, destPath string,
 			if err != nil || strings.HasPrefix(rel, "..") {
 				return errors.New("asset escaped managed root")
 			}
-			entries[filepath.ToSlash(filepath.Join("assets", rel))] = path
-			if len(entries) > maxBackupMembers {
-				return errors.New("too many managed assets")
+			rel = filepath.ToSlash(rel)
+			if strings.HasPrefix(rel, quotationpdf.Directory+"/") && pdfs[rel] == "" {
+				return nil
+			}
+			if !entry.Type().IsRegular() {
+				return errors.New("invalid managed asset")
+			}
+			entries["assets/"+rel] = path
+			if err := checkLimits(len(entries)+2, 0); err != nil {
+				return err
 			}
 			return nil
 		})
@@ -80,16 +107,41 @@ func (s *SQLiteBackupService) CreateBackup(ctx context.Context, destPath string,
 			return nil, fmt.Errorf("enumerate assets: %w", err)
 		}
 	}
+	for rel := range pdfs {
+		if entries["assets/"+rel] == "" {
+			return nil, backupdomain.ErrDamagedPDF
+		}
+	}
+	total := int64(len(metaRaw))
+	for _, path := range entries {
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, err
+		}
+		if info.Size() > maxBackupBytes-total {
+			return nil, errors.New("backup exceeds the 2 GiB limit")
+		}
+		total += info.Size()
+	}
 	hashes := make(map[string]string, len(entries)+1)
 	for name, path := range entries {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		digest, err := fileHash(path)
 		if err != nil {
 			return nil, err
+		}
+		if want := pdfs[strings.TrimPrefix(name, "assets/")]; want != "" && want != digest {
+			return nil, backupdomain.ErrDamagedPDF
 		}
 		hashes[name] = digest
 	}
 	hashes["metadata.json"] = hashBytes(metaRaw)
 	manifestRaw, _ := json.MarshalIndent(archiveManifest{FormatVersion: 1, Files: hashes}, "", "  ")
+	if err := checkLimits(len(entries)+2, total+int64(len(manifestRaw))); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(filepath.Dir(destPath), 0700); err != nil {
 		return nil, err
 	}
@@ -133,6 +185,9 @@ func (s *SQLiteBackupService) CreateBackup(ctx context.Context, destPath string,
 		}
 		return nil, fmt.Errorf("verify created backup: %w", err)
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err := fileutil.Replace(partialPath, destPath); err != nil {
 		return nil, fmt.Errorf("publish backup: %w", err)
 	}
@@ -153,6 +208,10 @@ func validateArchive(path string) (*backupdomain.ValidationResult, error) {
 		return &backupdomain.ValidationResult{IsValid: false, Error: "invalid backup archive"}, nil
 	}
 	defer reader.Close()
+	return validateReader(reader, path)
+}
+
+func validateReader(reader *zip.ReadCloser, path string) (*backupdomain.ValidationResult, error) {
 	if len(reader.File) < 3 || len(reader.File) > maxBackupMembers {
 		return &backupdomain.ValidationResult{IsValid: false, Error: "backup member count is invalid"}, nil
 	}
@@ -200,23 +259,38 @@ func validateArchive(path string) (*backupdomain.ValidationResult, error) {
 			}
 		}
 	}
+	verifiedPDFs := map[string]string{}
 	for name, want := range manifest.Files {
 		file := files[name]
 		if file == nil {
 			return &backupdomain.ValidationResult{IsValid: false, Error: "backup manifest references a missing file"}, nil
 		}
-		raw, err := readZip(file, maxBackupBytes)
-		if err != nil || hashBytes(raw) != want {
+		if strings.HasPrefix(name, "assets/"+quotationpdf.Directory+"/") {
+			raw, err := readZip(file, quotationpdf.MaxBytes)
+			if err != nil || quotationpdf.Validate(raw) != nil || hashBytes(raw) != want {
+				return &backupdomain.ValidationResult{Error: "invalid quotation PDF in backup"}, nil
+			}
+			verifiedPDFs[strings.TrimPrefix(name, "assets/")] = want
+			continue
+		}
+		r, err := file.Open()
+		if err != nil {
+			return &backupdomain.ValidationResult{Error: "unreadable archive member"}, nil
+		}
+		h := sha256.New()
+		_, err = io.Copy(h, r)
+		_ = r.Close()
+		if err != nil || hex.EncodeToString(h.Sum(nil)) != want {
 			return &backupdomain.ValidationResult{IsValid: false, Error: "backup integrity check failed"}, nil
 		}
 	}
-	if err := validateArchivedDocuments(dbFile); err != nil {
-		return &backupdomain.ValidationResult{IsValid: false, Error: "backup contains unsupported document data"}, nil
+	if err := validateArchivedDocuments(dbFile, verifiedPDFs); err != nil {
+		return &backupdomain.ValidationResult{IsValid: false, Error: "backup contains invalid documents or missing quotation PDFs"}, nil
 	}
 	return &backupdomain.ValidationResult{IsValid: true, Info: &backupdomain.BackupInfo{Path: path, Size: int64(dbFile.UncompressedSize64), Metadata: metadata}}, nil
 }
 
-func validateArchivedDocuments(file *zip.File) error {
+func validateArchivedDocuments(file *zip.File, verified map[string]string) error {
 	tmp, err := os.CreateTemp("", "quotier-backup-validate-*.sqlite3")
 	if err != nil {
 		return err
@@ -237,7 +311,35 @@ func validateArchivedDocuments(file *zip.File) error {
 	if closeErr != nil {
 		return closeErr
 	}
+	refs, _, err := snapshotPDFs(context.Background(), path, "")
+	if err != nil {
+		return err
+	}
+	if len(refs) != len(verified) {
+		return backupdomain.ErrDamagedPDF
+	}
+	for rel, hash := range refs {
+		if verified[rel] != hash {
+			return backupdomain.ErrDamagedPDF
+		}
+	}
 	return validateStoredDocuments(path)
+}
+
+func snapshotPDFs(ctx context.Context, path, company string) (map[string]string, int, error) {
+	db, err := sql.Open("sqlite3", "file:"+filepath.ToSlash(path)+"?mode=ro")
+	if err != nil {
+		return nil, 0, err
+	}
+	defer db.Close()
+	var hasPDFs bool
+	if err := db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM pragma_table_info('quotations') WHERE name='pdf_key')").Scan(&hasPDFs); err != nil {
+		return nil, 0, err
+	}
+	if !hasPDFs {
+		return nil, 0, nil
+	}
+	return quotationpdf.References(ctx, db, company)
 }
 
 func validateStoredDocuments(path string) error {
@@ -246,7 +348,16 @@ func validateStoredDocuments(path string) error {
 		return err
 	}
 	defer db.Close()
-	for _, source := range []struct{ table, column string }{{"templates", "layout"}, {"quotations", "document"}} {
+	// Before migration 013, editor documents lived in quotations.
+	editorTable := "quotations"
+	var hasEditor bool
+	if err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='editor_quotations')").Scan(&hasEditor); err != nil {
+		return err
+	}
+	if hasEditor {
+		editorTable = "editor_quotations"
+	}
+	for _, source := range []struct{ table, column string }{{"templates", "layout"}, {editorTable, "document"}} {
 		var exists int
 		if err := db.QueryRow("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?", source.table).Scan(&exists); err != nil {
 			return err
@@ -277,18 +388,20 @@ func validateStoredDocuments(path string) error {
 }
 
 func (s *SQLiteBackupService) RestoreBackup(ctx context.Context, path, currentDBPath, assetsRoot string) error {
-	result, err := validateArchive(path)
+	quotationpdf.Files.Lock()
+	defer quotationpdf.Files.Unlock()
+	reader, err := zip.OpenReader(path)
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	result, err := validateReader(reader, path)
 	if err != nil {
 		return err
 	}
 	if !result.IsValid {
 		return errors.New(result.Error)
 	}
-	reader, err := zip.OpenReader(path)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
 	stage, err := os.MkdirTemp(filepath.Dir(currentDBPath), ".restore-*")
 	if err != nil {
 		return err
@@ -319,6 +432,9 @@ func (s *SQLiteBackupService) RestoreBackup(ctx context.Context, path, currentDB
 	if err := validateStoredDocuments(stageDB); err != nil {
 		return errors.New("backup contains unsupported document data")
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	sqlDB, err := s.db.DB()
 	if err != nil {
 		return err
@@ -326,7 +442,7 @@ func (s *SQLiteBackupService) RestoreBackup(ctx context.Context, path, currentDB
 	if err := sqlDB.Close(); err != nil {
 		return err
 	}
-	stamp := time.Now().UTC().Format("20060102T150405Z")
+	stamp := time.Now().UTC().Format("20060102T150405.000000000Z")
 	rollbackDB := currentDBPath + ".before-restore-" + stamp
 	_ = os.Remove(currentDBPath + "-wal")
 	_ = os.Remove(currentDBPath + "-shm")
@@ -354,7 +470,6 @@ func (s *SQLiteBackupService) RestoreBackup(ctx context.Context, path, currentDB
 		return err
 	}
 	_ = os.Chmod(currentDBPath, 0600)
-	_ = ctx
 	return nil
 }
 
@@ -366,9 +481,18 @@ func rollbackPromotedDB(current, rollback string) {
 	_ = os.Rename(rollback, current)
 }
 
+func checkLimits(members int, total int64) error {
+	if members > maxBackupMembers {
+		return errors.New("backup exceeds the 4,096 file limit")
+	}
+	if total > maxBackupBytes {
+		return errors.New("backup exceeds the 2 GiB limit")
+	}
+	return nil
+}
+
 func safeMember(name string) bool {
-	clean := filepath.Clean(filepath.FromSlash(name))
-	return name != "" && !filepath.IsAbs(clean) && clean != "." && clean != ".." && !strings.HasPrefix(clean, ".."+string(os.PathSeparator))
+	return fs.ValidPath(name) && name != "." && !strings.ContainsAny(name, "\\:") && filepath.IsLocal(filepath.FromSlash(name))
 }
 func readZip(file *zip.File, limit int64) ([]byte, error) {
 	r, err := file.Open()
@@ -431,9 +555,11 @@ func extractFile(file *zip.File, target string) error {
 	if err != nil {
 		return err
 	}
-	defer dst.Close()
 	_, err = io.Copy(dst, io.LimitReader(src, maxBackupBytes+1))
-	return err
+	if err == nil {
+		err = dst.Sync()
+	}
+	return errors.Join(err, dst.Close())
 }
 func sqliteIntegrity(path string) error {
 	db, err := sql.Open("sqlite3", "file:"+path+"?mode=ro")

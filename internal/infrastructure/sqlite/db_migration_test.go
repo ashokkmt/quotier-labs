@@ -30,6 +30,9 @@ func TestNewDBMigratesThroughStagedGeneration(t *testing.T) {
 	if _, err := sqlDB.Exec(`INSERT INTO section_definitions (id, name, schema, schema_version, is_builtin, created_at, updated_at, version) VALUES ('legacy-section', 'Legacy', '{}', 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)`); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := sqlDB.Exec("INSERT INTO quotations(id,company_id,number,status,document,schema_version,created_at,updated_at) VALUES ('editor-1','company-test','QT-1','DRAFT','{}',6,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"); err != nil {
+		t.Fatal(err)
+	}
 	_ = sqlDB.Close()
 
 	migrated, err := NewDB(path)
@@ -40,6 +43,10 @@ func TestNewDBMigratesThroughStagedGeneration(t *testing.T) {
 	var name string
 	if err := migrated.Raw(`SELECT name FROM companies WHERE id = 'company-test'`).Scan(&name).Error; err != nil || name != "Migration Fixture" {
 		t.Fatalf("staged migration lost existing data: name=%q err=%v", name, err)
+	}
+	var editorRows, pdfRows int
+	if err := migrated.Raw("SELECT (SELECT count(*) FROM editor_quotations WHERE id='editor-1'), (SELECT count(*) FROM quotations)").Row().Scan(&editorRows, &pdfRows); err != nil || editorRows != 1 || pdfRows != 0 {
+		t.Fatalf("expected isolated editor data and empty PDF table, got %d and %d: %v", editorRows, pdfRows, err)
 	}
 	var sectionTableCount int64
 	if err := migrated.Raw(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'section_definitions'`).Scan(&sectionTableCount).Error; err != nil {

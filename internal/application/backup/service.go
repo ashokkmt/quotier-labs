@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -141,7 +142,10 @@ func (s *Service) CreateBackup(ctx context.Context, destDir string) (info *backu
 		return nil, fmt.Errorf("could not get active company: %w", err)
 	}
 
-	qCount, _ := s.quotationRepo.Count(ctx, comp.ID, domain.QuotationListFilter{})
+	qCount, err := s.quotationRepo.Count(ctx, comp.ID, domain.QuotationListFilter{})
+	if err != nil {
+		return nil, err
+	}
 	customers, _ := s.customerRepo.List(ctx, comp.ID, domain.CustomerListFilter{})
 	cCount := len(customers)
 
@@ -165,7 +169,14 @@ func (s *Service) CreateBackup(ctx context.Context, destDir string) (info *backu
 
 func (s *Service) ValidateBackup(ctx context.Context, path string) (*backup_domain.ValidationResult, error) {
 	result, err := s.backupRepo.ValidateBackup(ctx, path)
-	if err == nil && result != nil && result.IsValid && result.Info != nil && int64(result.Info.Metadata.SchemaVersion) > s.schemaVersion {
+	if err != nil || result == nil || !result.IsValid || result.Info == nil {
+		return result, err
+	}
+	version := int64(result.Info.Metadata.SchemaVersion)
+	if s.schemaVersion >= 13 && version < 13 {
+		result.IsValid = false
+		result.Error = "This backup predates PDF quotations. Open it in the original version of Quotier Labs."
+	} else if version > s.schemaVersion {
 		result.IsValid = false
 		result.Error = "This backup was created by a newer Quotier Labs database version. Install that version before restoring it."
 	}
@@ -191,9 +202,8 @@ func (s *Service) RestoreBackup(ctx context.Context, path string) (err error) {
 		}
 		return fmt.Errorf("backup is not restorable")
 	}
-	// A verified application-owned rollback archive is created before the
-	// infrastructure layer closes and swaps the live database generation.
-	if _, err := s.CreateBackup(ctx, filepath.Join(s.stateRoot, "restore-backups")); err != nil {
+	// Missing live PDFs prevent a complete rollback ZIP. Restore still retains the original database and asset directory.
+	if _, err := s.CreateBackup(ctx, filepath.Join(s.stateRoot, "restore-backups")); err != nil && !errors.Is(err, backup_domain.ErrDamagedPDF) {
 		return fmt.Errorf("create pre-restore rollback backup: %w", err)
 	}
 	return s.backupRepo.RestoreBackup(ctx, path, s.currentDBPath, s.assetsRoot)
@@ -233,7 +243,7 @@ func (s *Service) PruneAutomaticBackups(ctx context.Context, directory string) {
 			continue
 		}
 		path := filepath.Join(directory, entry.Name())
-		result, validateErr := s.backupRepo.ValidateBackup(ctx, path)
+		result, validateErr := s.ValidateBackup(ctx, path)
 		info, statErr := entry.Info()
 		if validateErr == nil && result != nil && result.IsValid && statErr == nil {
 			verified = append(verified, retained{path: path, info: info})

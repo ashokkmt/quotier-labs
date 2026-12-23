@@ -81,6 +81,10 @@ func (h *ExportHandler) SavePDF(companyID, quotationID string) (string, error) {
 		return "", err
 	}
 
+	return savePDFCopy(defaultFilename, bytes)
+}
+
+func savePDFCopy(defaultFilename string, bytes []byte) (string, error) {
 	savePath, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
 		Title: "Save Quotation PDF", Filename: defaultFilename,
 		Filters: []application.FileFilter{{DisplayName: "PDF Files (*.pdf)", Pattern: "*.pdf"}},
@@ -93,7 +97,10 @@ func (h *ExportHandler) SavePDF(companyID, quotationID string) (string, error) {
 		return "", nil // user cancelled
 	}
 
-	if err := os.WriteFile(savePath, bytes, 0644); err != nil {
+	if !strings.EqualFold(filepath.Ext(savePath), ".pdf") {
+		savePath += ".pdf"
+	}
+	if err := fileutil.AtomicWrite(savePath, bytes, 0600); err != nil {
 		return "", fmt.Errorf("write error: %w", err)
 	}
 
@@ -131,7 +138,11 @@ func (h *ExportHandler) GenerateTempPDF(companyID, quotationID string) (string, 
 		return "", err
 	}
 
-	sessionDir, err := os.MkdirTemp(h.paths.TempRoot, "pdf-*")
+	return writeTempPDF(h.paths.TempRoot, defaultFilename, bytes)
+}
+
+func writeTempPDF(root, defaultFilename string, bytes []byte) (string, error) {
+	sessionDir, err := os.MkdirTemp(root, "pdf-*")
 	if err != nil {
 		return "", err
 	}

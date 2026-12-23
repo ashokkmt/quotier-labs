@@ -40,6 +40,13 @@ func TestBackupAndRestore(t *testing.T) {
 	}
 	db.Exec("INSERT INTO templates (id, layout) VALUES ('template', ?)", string(document))
 
+	// Migration 013 separates PDF metadata from the editor JSON.
+	if err := db.Exec("CREATE TABLE quotations (id TEXT PRIMARY KEY, company_id TEXT, pdf_key TEXT NOT NULL, deleted_at DATETIME); CREATE TABLE editor_quotations(id TEXT PRIMARY KEY, document TEXT NOT NULL)").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("INSERT INTO editor_quotations VALUES ('draft',?)", string(document)).Error; err != nil {
+		t.Fatal(err)
+	}
 	svc := backup.NewSQLiteBackupService(db, apppaths.Paths{TempRoot: tempDir})
 
 	backupPath := filepath.Join(tempDir, "backup.zip")

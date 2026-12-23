@@ -1,38 +1,44 @@
-import { Outlet } from 'react-router-dom'
-import { FilePlus2 } from 'lucide-react'
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
-  ListQuotations,
-  DuplicateQuotation,
-  DeleteQuotation,
-} from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
+  FilePlus2,
+  Search,
+  Plus,
+  ArrowUpDown,
+  ArrowDown,
+  ArrowUp,
+  ChevronRight,
+  Loader2,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { StatusBadge } from './components/StatusBadge'
-import { useToast } from '@/hooks/use-toast'
-import { Loader2, Plus, Copy, Eye, Edit, Trash2, Search, ArrowUpDown } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { ListPDFQuotations } from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { DeleteConfirmDialog } from '@/shared/components/DeleteConfirmDialog'
+  Status,
+  type Record as Quote,
+} from '../../../bindings/quotierlabs/internal/domain/quotation/models'
+import { StatusBadge, StatusSelect } from './components/StatusBadge'
+import { calendarDate, minorUnits, money } from './pricing'
 
+const columns = [
+  ['number', 'Quotation'],
+  ['customer', 'Customer'],
+  ['date', 'Issue date'],
+  ['status', 'Status'],
+  ['amount', 'Amount'],
+]
+const limit = 10
 export function QuotationList() {
-  const [quotations, setQuotations] = useState<any[]>([])
+  const navigate = useNavigate()
+  const [quotations, setQuotations] = useState<Quote[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [deleteId, setDeleteId] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState(false)
-
-  // Filters and Pagination
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
   const [page, setPage] = useState(1)
-  const [limit] = useState(10)
+
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('ALL')
+  const [status, setStatus] = useState(Status.$zero)
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [minAmount, setMinAmount] = useState('')
@@ -40,87 +46,48 @@ export function QuotationList() {
   const [sortBy, setSortBy] = useState('date')
   const [sortDesc, setSortDesc] = useState(true)
 
-  const navigate = useNavigate()
-  const { toast } = useToast()
-
-  const loadQuotations = async () => {
-    setLoading(true)
-    try {
-      const offset = (page - 1) * limit
-      const endOfSelectedDate = endDate ? new Date(endDate) : null
-      endOfSelectedDate?.setHours(23, 59, 59, 999)
-      const data = await ListQuotations({
-        limit,
-        offset,
-        status: status === 'ALL' ? null : status,
-        search: search || null,
-        sort_by: sortBy || null,
-        sort_desc: sortDesc,
-        customer_id: null,
-        template_id: null,
-        start_date: startDate ? new Date(startDate).toISOString() : null,
-        end_date: endOfSelectedDate?.toISOString() ?? null,
-        min_amount: minAmount ? Math.round(Number(minAmount) * 100) : null,
-        max_amount: maxAmount ? Math.round(Number(maxAmount) * 100) : null,
-      })
-      if (!data) throw new Error('Quotation list unavailable')
-      setQuotations(data.items || [])
-      setTotal(data.total || 0)
-    } catch (err: any) {
-      toast({
-        title: 'Failed to load quotations',
-        description: err.toString(),
-        variant: 'destructive',
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Debounced search
   useEffect(() => {
-    const timer = setTimeout(() => {
-      loadQuotations()
-    }, 300)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, limit, search, status, sortBy, sortDesc, startDate, endDate, minAmount, maxAmount])
-
-  const handleDuplicate = async (id: string) => {
-    try {
-      const res = await DuplicateQuotation(id)
-      if (!res) throw new Error('Quotation duplication failed')
-      toast({ title: 'Quotation duplicated successfully' })
-      navigate(`/quotations/${res.id}/edit`)
-    } catch (err: any) {
-      toast({
-        title: 'Failed to duplicate quotation',
-        description: err.toString(),
-        variant: 'destructive',
-      })
+    let active = true
+    const timer = setTimeout(async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const min = minorUnits(minAmount),
+          max = minorUnits(maxAmount)
+        if ((minAmount && min === null) || (maxAmount && max === null))
+          throw new Error('Enter a valid amount with up to two decimal places.')
+        const data = await ListPDFQuotations({
+          limit,
+          offset: (page - 1) * limit,
+          search: search.trim() || null,
+          status: status || null,
+          start_date: startDate || null,
+          end_date: endDate || null,
+          min_amount: min,
+          max_amount: max,
+          sort_by: sortBy,
+          sort_desc: sortDesc,
+          customer_id: null,
+          template_id: null,
+        })
+        if (!data) throw new Error('Quotation list unavailable')
+        if (active) {
+          setQuotations(data.Items ?? [])
+          setTotal(data.Total)
+        }
+      } catch (e) {
+        if (active) setError(String(e))
+      } finally {
+        if (active) setLoading(false)
+      }
+    }, 180)
+    return () => {
+      active = false
+      clearTimeout(timer)
     }
-  }
-
-  const handleDelete = async (id: string) => {
-    setDeleting(true)
-    try {
-      await DeleteQuotation(id)
-      setQuotations((current) => current.filter((quotation) => quotation.id !== id))
-      setTotal((current) => Math.max(0, current - 1))
-      setDeleteId(null)
-      toast({ title: 'Quotation deleted' })
-    } catch (err: any) {
-      toast({
-        title: 'Failed to delete quotation',
-        description: err.toString(),
-        variant: 'destructive',
-      })
-    } finally {
-      setDeleting(false)
-    }
-  }
-
+  }, [page, search, status, startDate, endDate, minAmount, maxAmount, sortBy, sortDesc, retry])
   const handleSort = (col: string) => {
+    setPage(1)
     if (sortBy === col) {
       setSortDesc(!sortDesc)
     } else {
@@ -134,7 +101,9 @@ export function QuotationList() {
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold font-heading tracking-tight sm:text-3xl">Quotations</h1>
-          <p className="text-muted-foreground">Manage your past and current quotations.</p>
+          <p className="text-muted-foreground">
+            Find a quotation, review its PDF or update its status.
+          </p>
         </div>
         <Button className="w-full sm:w-auto" onClick={() => navigate('/quotations/new')}>
           <Plus className="w-4 h-4 mr-2" /> New Quotation
@@ -148,7 +117,7 @@ export function QuotationList() {
           <div className="relative">
             <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
             <Input
-              placeholder="Search by number or customer..."
+              placeholder="Number, customer, subject or category"
               className="pl-8"
               value={search}
               onChange={(e) => {
@@ -161,24 +130,14 @@ export function QuotationList() {
         <label>
           Status
           <div className="relative">
-            <Select
+            <StatusSelect
               value={status}
-              onValueChange={(value) => {
+              all
+              onChange={(value) => {
                 setStatus(value)
                 setPage(1)
               }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All Statuses</SelectItem>
-                <SelectItem value="DRAFT">Draft</SelectItem>
-                <SelectItem value="FINALIZED">Finalized</SelectItem>
-                <SelectItem value="SENT">Sent</SelectItem>
-                <SelectItem value="EXPIRED">Expired</SelectItem>
-              </SelectContent>
-            </Select>
+            />
           </div>
         </label>
         <label>
@@ -222,7 +181,7 @@ export function QuotationList() {
               className="pl-7"
               value={minAmount}
               onChange={(event) => {
-                setMinAmount(event.target.value.replace(/[^0-9.]/g, ''))
+                setMinAmount(event.target.value)
                 setPage(1)
               }}
             />
@@ -239,29 +198,37 @@ export function QuotationList() {
               className="pl-7"
               value={maxAmount}
               onChange={(event) => {
-                setMaxAmount(event.target.value.replace(/[^0-9.]/g, ''))
+                setMaxAmount(event.target.value)
                 setPage(1)
               }}
             />
           </div>
         </label>
       </section>
-      <Outlet />
-      <div className="min-w-0 grid grid-cols-1 gap-4">
-        {loading && quotations.length === 0 ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+
+      <div className="min-w-0 grid grid-cols-1 gap-4" aria-busy={loading}>
+        {error ? (
+          <div className="p-6 bg-card border" role="alert">
+            {error}
+            <Button className="ml-3" variant="outline" onClick={() => setRetry((n) => n + 1)}>
+              Retry
+            </Button>
           </div>
-        ) : quotations.length === 0 ? (
+        ) : loading && !quotations.length ? (
+          <div className="flex justify-center py-20" role="status">
+            <Loader2 className="animate-spin text-primary" />
+            <span className="sr-only">Loading quotations</span>
+          </div>
+        ) : !quotations.length ? (
           <div className="rounded-xl border bg-card p-10 text-center">
             <FilePlus2 className="mx-auto size-14 p-3.5 rounded-xl bg-background border text-primary mb-5" />
             <h3 className="text-lg font-semibold mb-2">No quotations found</h3>
             <p className="text-muted-foreground mb-4">
-              {search || status !== 'ALL' || startDate || endDate || minAmount || maxAmount
+              {search || status || startDate || endDate || minAmount || maxAmount
                 ? 'Try adjusting your filters.'
-                : 'Create your first quotation from scratch or a template.'}
+                : 'Upload your first quotation PDF to get started.'}
             </p>
-            {!(search || status !== 'ALL' || startDate || endDate || minAmount || maxAmount) && (
+            {!(search || status || startDate || endDate || minAmount || maxAmount) && (
               <Button
                 variant="outline"
                 className="text-primary border-primary"
@@ -273,112 +240,76 @@ export function QuotationList() {
             )}
           </div>
         ) : (
-          <div className="min-w-0 rounded-xl border bg-card overflow-hidden">
+          <div className="min-w-0 border bg-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-sm">
+              <table className="w-full min-w-[680px] text-left text-sm">
                 <thead className="bg-muted/50 border-b">
                   <tr>
-                    <th
-                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                      onClick={() => handleSort('number')}
-                    >
-                      <div className="flex items-center">
-                        Number <ArrowUpDown className="ml-1 w-3 h-3" />
-                      </div>
-                    </th>
-                    <th
-                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                      onClick={() => handleSort('customer')}
-                    >
-                      <div className="flex items-center">
-                        Customer <ArrowUpDown className="ml-1 w-3 h-3" />
-                      </div>
-                    </th>
-                    <th
-                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                      onClick={() => handleSort('date')}
-                    >
-                      <div className="flex items-center">
-                        Date <ArrowUpDown className="ml-1 w-3 h-3" />
-                      </div>
-                    </th>
-                    <th
-                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                      onClick={() => handleSort('status')}
-                    >
-                      <div className="flex items-center">
-                        Status <ArrowUpDown className="ml-1 w-3 h-3" />
-                      </div>
-                    </th>
-                    <th
-                      className="px-4 py-3 font-medium cursor-pointer hover:bg-muted/70"
-                      onClick={() => handleSort('amount')}
-                    >
-                      <div className="flex items-center justify-end">
-                        Amount <ArrowUpDown className="ml-1 w-3 h-3" />
-                      </div>
-                    </th>
-                    <th className="px-4 py-3 font-medium text-right">Actions</th>
+                    {columns.map(([key, label]) => {
+                      const Icon = sortBy === key ? (sortDesc ? ArrowDown : ArrowUp) : ArrowUpDown
+                      return (
+                        <th
+                          key={key}
+                          aria-sort={
+                            sortBy === key ? (sortDesc ? 'descending' : 'ascending') : 'none'
+                          }
+                          className="px-4"
+                        >
+                          <button
+                            className={
+                              'flex w-full items-center gap-1 whitespace-nowrap hover:text-primary ' +
+                              (key === 'amount' ? 'justify-end' : '')
+                            }
+                            onClick={() => handleSort(key)}
+                          >
+                            {label}
+                            <Icon size={13} />
+                          </button>
+                        </th>
+                      )
+                    })}
+                    <th aria-label="View" />
                   </tr>
                 </thead>
                 <tbody className="divide-y">
                   {quotations.map((q) => (
-                    <tr key={q.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 font-medium">{q.number || 'Draft'}</td>
-                      <td className="px-4 py-3">{q.customer_name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {new Date(q.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={q.status} />
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums">
-                        {((q.expected_total ?? q.grand_total) / 100).toLocaleString('en-IN', {
-                          style: 'currency',
-                          currency: 'INR',
-                        })}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-primary"
-                            onClick={() => navigate(`/quotations/${q.id}/edit`)}
-                          >
-                            {q.status === 'DRAFT' ? (
-                              <Edit className="w-4 h-4 mr-1" />
-                            ) : (
-                              <Eye className="w-4 h-4 mr-1" />
-                            )}
-                            {q.status === 'DRAFT' ? 'Edit' : 'View'}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDuplicate(q.id)}
-                            title="Duplicate"
-                          >
-                            <Copy className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setDeleteId(q.id)}
-                            title={q.status === 'DRAFT' ? 'Delete' : 'Only drafts can be deleted'}
-                            disabled={q.status !== 'DRAFT'}
-                            className="text-destructive"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                    <tr
+                      key={q.ID}
+                      className="cursor-pointer"
+                      onClick={() => navigate('/quotations/' + q.ID)}
+                    >
+                      <td className="px-4 py-3 max-w-64">
+                        <Link
+                          className="block truncate font-semibold text-primary hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                          to={'/quotations/' + q.ID}
+                        >
+                          {q.Number}
+                        </Link>
+                        <div className="truncate text-muted-foreground" title={q.Subject}>
+                          {q.Subject}
                         </div>
+                      </td>
+                      <td className="px-4 max-w-48 truncate" title={q.CustomerName}>
+                        {q.CustomerName}
+                      </td>
+                      <td className="px-4 whitespace-nowrap text-muted-foreground">
+                        {calendarDate(q.IssueDate)}
+                      </td>
+                      <td className="px-4">
+                        <StatusBadge status={q.Status} />
+                      </td>
+                      <td className="px-4 text-right font-semibold tabular-nums">
+                        {money(q.GrandTotal)}
+                      </td>
+                      <td className="pr-4 text-muted-foreground">
+                        <ChevronRight size={16} />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-
             {total > limit && (
               <div className="flex flex-col gap-3 border-t bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-sm text-muted-foreground">
@@ -407,14 +338,6 @@ export function QuotationList() {
           </div>
         )}
       </div>
-      <DeleteConfirmDialog
-        open={Boolean(deleteId)}
-        title="Delete quotation?"
-        description="This draft and its saved document will be permanently deleted."
-        deleting={deleting}
-        onOpenChange={(open) => !open && setDeleteId(null)}
-        onConfirm={() => deleteId && handleDelete(deleteId)}
-      />
     </div>
   )
 }

@@ -54,7 +54,7 @@ func stringValue(value *string) string {
 }
 
 func (QuotationModel) TableName() string {
-	return "quotations"
+	return "editor_quotations"
 }
 
 func toDomainQuotation(m *QuotationModel) *domain.Quotation {
@@ -199,35 +199,37 @@ func (r *quotationRepository) GetByID(ctx context.Context, id, companyID string)
 	return toDomainQuotation(&model), nil
 }
 
-func (r *quotationRepository) applyFilter(query *gorm.DB, companyID string, filter domain.QuotationListFilter) *gorm.DB {
+func filterQuotations(query *gorm.DB, companyID string, filter domain.QuotationListFilter, pdf bool) *gorm.DB {
 	if filter.Status != nil && *filter.Status != "" && *filter.Status != "ALL" {
 		query = query.Where("status = ?", *filter.Status)
 	}
 	if filter.CustomerID != nil && *filter.CustomerID != "" {
 		query = query.Where("customer_id = ?", *filter.CustomerID)
 	}
-	if filter.TemplateID != nil && *filter.TemplateID != "" {
+	if !pdf && filter.TemplateID != nil && *filter.TemplateID != "" {
 		query = query.Where("template_id = ?", *filter.TemplateID)
 	}
 	if filter.Search != nil && *filter.Search != "" {
-		// Note: To search by customer name cleanly we might need a join or query customer snapshot.
-		// For MVP: match by number or simple like on CustomerSnapshot or ID if known.
-		// Since we join or want customer name, let's just do an IN query or like on number.
-		// We'll use a subquery for customer name or match number.
-		searchTerm := "%" + *filter.Search + "%"
-		query = query.Where("number LIKE ? OR customer_id IN (SELECT id FROM customers WHERE company_id = ? AND name LIKE ?)", searchTerm, companyID, searchTerm)
+		term := "%" + *filter.Search + "%"
+		match := "number LIKE ? OR customer_id IN (SELECT id FROM customers WHERE company_id = ? AND name LIKE ?)"
+		if pdf {
+			query = query.Where(match+" OR subject LIKE ? OR category LIKE ?", term, companyID, term, term, term)
+		} else {
+			query = query.Where(match, term, companyID, term)
+		}
 	}
+	date, amount := quotationColumns(pdf)
 	if filter.StartDate != nil {
-		query = query.Where("created_at >= ?", *filter.StartDate)
+		query = query.Where(date+" >= ?", quotationDate(*filter.StartDate, pdf))
 	}
 	if filter.EndDate != nil {
-		query = query.Where("created_at <= ?", *filter.EndDate)
+		query = query.Where(date+" <= ?", quotationDate(*filter.EndDate, pdf))
 	}
 	if filter.MinAmount != nil {
-		query = query.Where("COALESCE(expected_total, grand_total) >= ?", *filter.MinAmount)
+		query = query.Where(amount+" >= ?", *filter.MinAmount)
 	}
 	if filter.MaxAmount != nil {
-		query = query.Where("COALESCE(expected_total, grand_total) <= ?", *filter.MaxAmount)
+		query = query.Where(amount+" <= ?", *filter.MaxAmount)
 	}
 	return query
 }
@@ -237,37 +239,11 @@ func (r *quotationRepository) List(ctx context.Context, companyID string, filter
 	var models []QuotationModel
 	query := db.Where("company_id = ?", companyID)
 
-	query = r.applyFilter(query, companyID, filter)
-
-	if filter.Limit > 0 {
-		query = query.Limit(filter.Limit)
-	}
-	if filter.Offset > 0 {
-		query = query.Offset(filter.Offset)
-	}
-
-	order := "created_at DESC"
-	if filter.SortBy != nil {
-		dir := "ASC"
-		if filter.SortDesc {
-			dir = "DESC"
-		}
-		switch *filter.SortBy {
-		case "date":
-			order = "created_at " + dir
-		case "number":
-			order = "number " + dir
-		case "amount":
-			order = "COALESCE(expected_total, grand_total) " + dir
-		case "status":
-			order = "status " + dir
-		}
-	}
-
-	if err := query.Order(order).Find(&models).Error; err != nil {
+	query = filterQuotations(query, companyID, filter, false)
+	query = pageQuotations(query, filter, false)
+	if err := query.Find(&models).Error; err != nil {
 		return nil, err
 	}
-
 	result := make([]domain.Quotation, len(models))
 	for i, m := range models {
 		result[i] = *toDomainQuotation(&m)
@@ -275,10 +251,58 @@ func (r *quotationRepository) List(ctx context.Context, companyID string, filter
 	return result, nil
 }
 
+func quotationColumns(pdf bool) (string, string) {
+	if pdf {
+		return "issue_date", "grand_total"
+	}
+	return "created_at", "COALESCE(expected_total, grand_total)"
+}
+
+func quotationDate(t time.Time, pdf bool) any {
+	if pdf {
+		return t.Format(time.DateOnly)
+	}
+	return t
+}
+
+func pageQuotations(query *gorm.DB, filter domain.QuotationListFilter, pdf bool) *gorm.DB {
+	date, amount := quotationColumns(pdf)
+	if filter.Limit > 0 {
+		query = query.Limit(filter.Limit)
+	}
+	if filter.Offset > 0 {
+		query = query.Offset(filter.Offset)
+	}
+
+	order := date + " DESC"
+	if filter.SortBy != nil {
+		dir := "ASC"
+		if filter.SortDesc {
+			dir = "DESC"
+		}
+		switch *filter.SortBy {
+		case "date":
+			order = date + " " + dir
+		case "customer":
+			if pdf {
+				order = "customer_name COLLATE NOCASE " + dir
+			}
+		case "number":
+			order = "number " + dir
+		case "amount":
+			order = amount + " " + dir
+		case "status":
+			order = "status " + dir
+		}
+	}
+
+	return query.Order(order).Order("id DESC")
+}
+
 func (r *quotationRepository) Count(ctx context.Context, companyID string, filter domain.QuotationListFilter) (int, error) {
 	db := GetDB(ctx, r.db)
 	query := db.Model(&QuotationModel{}).Where("company_id = ?", companyID)
-	query = r.applyFilter(query, companyID, filter)
+	query = filterQuotations(query, companyID, filter, false)
 
 	var count int64
 	if err := query.Count(&count).Error; err != nil {

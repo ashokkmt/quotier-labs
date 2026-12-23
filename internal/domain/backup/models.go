@@ -1,6 +1,11 @@
 package backup
 
-import "time"
+import (
+	"errors"
+	"time"
+)
+
+var ErrDamagedPDF = errors.New("a managed quotation PDF is missing or has changed. Replace the PDF or restore a verified backup")
 
 type BackupMetadata struct {
 	FormatVersion  int       `json:"format_version"`
