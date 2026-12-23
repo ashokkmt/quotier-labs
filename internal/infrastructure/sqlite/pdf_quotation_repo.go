@@ -152,14 +152,14 @@ func (r *PDFQuotationRepository) GetByID(ctx context.Context, id, companyID stri
 
 func (r *PDFQuotationRepository) List(ctx context.Context, companyID string, filter domain.QuotationListFilter) ([]quotation.Record, error) {
 	var rows []quotation.Record
-	query := filterQuotations(r.active(ctx, companyID), companyID, filter, true)
-	err := pageQuotations(query.Select(withCustomer), filter, true).Find(&rows).Error
+	query := filterQuotations(r.active(ctx, companyID), companyID, filter)
+	err := pageQuotations(query.Select(withCustomer), filter).Find(&rows).Error
 	return rows, err
 }
 
 func (r *PDFQuotationRepository) Count(ctx context.Context, companyID string, filter domain.QuotationListFilter) (int, error) {
 	var count int64
-	err := filterQuotations(r.active(ctx, companyID), companyID, filter, true).Count(&count).Error
+	err := filterQuotations(r.active(ctx, companyID), companyID, filter).Count(&count).Error
 	return int(count), err
 }
 
@@ -173,4 +173,64 @@ func (r *PDFQuotationRepository) Delete(ctx context.Context, id, companyID strin
 		return domain.ErrConflict
 	}
 	return nil
+}
+
+func filterQuotations(query *gorm.DB, companyID string, filter domain.QuotationListFilter) *gorm.DB {
+	if filter.Status != nil && *filter.Status != "" && *filter.Status != "ALL" {
+		query = query.Where("status = ?", *filter.Status)
+	}
+	if filter.CustomerID != nil && *filter.CustomerID != "" {
+		query = query.Where("customer_id = ?", *filter.CustomerID)
+	}
+	if filter.Search != nil && *filter.Search != "" {
+		term := "%" + *filter.Search + "%"
+		match := "number LIKE ? OR customer_id IN (SELECT id FROM customers WHERE company_id = ? AND name LIKE ?)"
+		query = query.Where(match+" OR subject LIKE ? OR category LIKE ?", term, companyID, term, term, term)
+	}
+	const date, amount = "issue_date", "grand_total"
+	if filter.StartDate != nil {
+		query = query.Where(date+" >= ?", filter.StartDate.Format(time.DateOnly))
+	}
+	if filter.EndDate != nil {
+		query = query.Where(date+" <= ?", filter.EndDate.Format(time.DateOnly))
+	}
+	if filter.MinAmount != nil {
+		query = query.Where(amount+" >= ?", *filter.MinAmount)
+	}
+	if filter.MaxAmount != nil {
+		query = query.Where(amount+" <= ?", *filter.MaxAmount)
+	}
+	return query
+}
+
+func pageQuotations(query *gorm.DB, filter domain.QuotationListFilter) *gorm.DB {
+	const date, amount = "issue_date", "grand_total"
+	if filter.Limit > 0 {
+		query = query.Limit(filter.Limit)
+	}
+	if filter.Offset > 0 {
+		query = query.Offset(filter.Offset)
+	}
+
+	order := date + " DESC"
+	if filter.SortBy != nil {
+		dir := "ASC"
+		if filter.SortDesc {
+			dir = "DESC"
+		}
+		switch *filter.SortBy {
+		case "date":
+			order = date + " " + dir
+		case "customer":
+			order = "customer_name COLLATE NOCASE " + dir
+		case "number":
+			order = "number " + dir
+		case "amount":
+			order = amount + " " + dir
+		case "status":
+			order = "status " + dir
+		}
+	}
+
+	return query.Order(order).Order("id DESC")
 }

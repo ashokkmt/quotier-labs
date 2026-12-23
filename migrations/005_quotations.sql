@@ -1,8 +1,5 @@
 -- +goose Up
--- The editor still serves its own records until the PDF screens replace it.
-ALTER TABLE quotations RENAME TO editor_quotations;
 
-CREATE UNIQUE INDEX customers_company_customer ON customers(company_id, id);
 CREATE TABLE quotations (
     id TEXT PRIMARY KEY NOT NULL,
     company_id TEXT NOT NULL REFERENCES companies(id),
@@ -44,5 +41,3 @@ CREATE INDEX quotations_follow_up ON quotations(company_id, follow_up_date) WHER
 
 -- +goose Down
 DROP TABLE quotations;
-DROP INDEX customers_company_customer;
-ALTER TABLE editor_quotations RENAME TO quotations;

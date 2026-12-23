@@ -12,6 +12,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { DeleteConfirmDialog } from '@/shared/components/DeleteConfirmDialog'
+import { useFrontendDiagnostics } from '@/shared/diagnostics/useFrontendDiagnostics'
 import { useToast } from '@/hooks/use-toast'
 import {
   GetPDFQuotation,
@@ -28,6 +29,7 @@ import { calendarDate } from './pricing'
 
 export function QuotationPage() {
   const { id } = useParams()
+  useFrontendDiagnostics()
   const [quote, setQuote] = useState<Quote>()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)

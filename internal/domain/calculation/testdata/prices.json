@@ -1,6 +1,0 @@
-[
-  {"quantity":1,"rate":11800,"discount":0,"tax_rate":18,"tax_inclusive":true,"tax":1800,"grand":11800},
-  {"quantity":1.5,"rate":10000,"discount":500,"tax_rate":18,"tax_inclusive":false,"tax":2610,"grand":17100},
-  {"quantity":1,"rate":150,"discount":0,"tax_rate":0,"tax_inclusive":false,"tax":0,"grand":200},
-  {"quantity":1,"rate":100,"discount":200,"tax_rate":5,"tax_inclusive":false,"tax":0,"grand":0}
-]

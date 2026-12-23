@@ -13,7 +13,10 @@ import { useToast } from '@/hooks/use-toast'
 import { CustomerCreateDialog } from '../../shared/components/CustomerCreateDialog'
 import { DeleteConfirmDialog } from '../../shared/components/DeleteConfirmDialog'
 
-import { ListCustomers, DeleteCustomer } from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
+import {
+  ListCustomers,
+  DeleteCustomer,
+} from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
 import type * as customer from '../../../bindings/quotierlabs/internal/application/customer/models'
 
 export function CustomerList() {

@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { Sidebar } from './Sidebar'
-import { ShortcutManager } from '@/components/ShortcutManager'
 import { Toaster } from '@/components/ui/toaster'
 import { IsFirstRun } from '../../bindings/quotierlabs/internal/transport/wails/companyhandler'
 import {
@@ -40,7 +39,6 @@ export function AppLayout() {
   const [legacyError, setLegacyError] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
-  const focused = location.pathname.includes('/templates/') && location.pathname.endsWith('/edit')
 
   useEffect(() => {
     const handleResize = () => {
@@ -235,19 +233,8 @@ export function AppLayout() {
       </div>
     )
 
-  if (focused)
-    return (
-      <div className="h-screen w-full overflow-hidden bg-background text-foreground">
-        <ShortcutManager />
-        <Toaster />
-        <AutomaticUpdateCheck />
-        <Outlet />
-      </div>
-    )
-
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
-      <ShortcutManager />
       <Toaster />
       <AutomaticUpdateCheck />
       <Sidebar collapsed={isNarrow} />

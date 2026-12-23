@@ -145,7 +145,6 @@ BuildTime       = reproducible UTC value supplied by CI
 Channel         = beta
 Dirty           = false for every release
 DBSchemaTarget  = actual highest embedded Goose migration
-DocumentSchema  = actual supported document schema
 ```
 
 Release behavior:
@@ -336,7 +335,7 @@ TempRoot/
 
 ### 5.2 Configuration and preferences
 
-- `settings.json` contains only non-business preferences such as theme, density, locale, diagnostic consent, last non-sensitive directory choice, and backup schedule/location reference. Company, customer, quotation, numbering, tax, and template data remains in SQLite.
+- `settings.json` contains only non-business preferences such as theme, density, locale, diagnostic consent, last non-sensitive directory choice, and backup schedule/location reference. Company, customer, quotation, numbering and tax data remains in SQLite.
 - The file has a schema version, strict parsing, bounded values, and atomic temp-write + flush + rename semantics. A corrupt file is quarantined and defaults are loaded with a visible warning; it is never silently overwritten before preservation.
 - A backup directory is a user grant/choice. Store its canonical reference in local config/state. If it becomes unavailable, show “Backup paused—choose a location”; never fall back to CWD.
 - WebView `localStorage` may cache UI preferences for rendering speed, but it is not authoritative. Recovery checkpoints must move out entirely.
@@ -459,7 +458,6 @@ Minimum manifest fields:
   "minimum_source_version": "1.2.0",
   "db_schema_before_min": 9,
   "db_schema_after": 10,
-  "document_schema_after": 5,
   "critical": false,
   "assets": [
     {
@@ -499,7 +497,7 @@ idle
 
 Download to `CacheRoot/updates/<version>/<random>.partial`, with a size limit and streaming hash. Follow HTTPS redirects only to an explicit GitHub/CDN allowlist, reject scheme downgrade/local addresses, and never use a release-supplied output path. On completion, flush/close, verify manifest signature, exact size/hash, platform package signature/notarization, and only then rename to a ready file. Partial downloads can resume only when server validators and expected hash still match; otherwise discard them. Cache retains at most the current verified candidate and one known-good previous installer, subject to a size cap.
 
-Before install, finish/flush current edits, stop autosave and automatic backup, create and validate a rollback backup, record an update transaction, and close the DB cleanly. If save or backup fails, installation does not begin. The UI must say that the app will restart and must never claim completion before the new version has passed startup/migration health checks.
+Before install, finish/flush current edits, stop automatic backup, create and validate a rollback backup, record an update transaction, and close the DB cleanly. If save or backup fails, installation does not begin. The UI must say that the app will restart and must never claim completion before the new version has passed startup/migration health checks.
 
 #### Platform installation adapters
 
@@ -517,9 +515,9 @@ Application update and data migration are two separate transactions:
 2. The platform adapter replaces only installed application files. `DataRoot`, `ConfigRoot`, and external backups are untouched.
 3. The new app starts in migration mode before normal services/UI. It acquires the single-instance lock, verifies the pending transaction and source DB integrity, checks free space, and creates a staged database generation using SQLite backup/VACUUM—not a raw copy of a live WAL DB.
 4. The new binary runs all embedded Goose migrations from the installed source schema to `db_schema_after` against the staged DB. Migration files are cumulative and never edited or deleted after release. Each migration has upgrade fixtures from every supported starting version.
-5. Versioned JSON/document migrations run according to their own contract. Finalized quotations remain reproducible: prefer compatible readers/adapters or migrate copies without changing immutable semantic snapshots. A database migration number and a document schema number are never treated as the same thing.
+5. Verify that managed quotation PDFs are still readable and match their recorded checksums.
 6. Run `foreign_key_check`, `integrity_check`, domain invariants, asset-reference validation, and a representative render smoke test on staged data. Only a successful stage is atomically promoted; the original generation remains rollback data for the safety window.
-7. Mark the update healthy only after the main window starts, repositories can read, and a health marker is written. Then show “Updated to …” once and re-enable autosave/backups.
+7. Mark the update healthy only after the main window starts, repositories can read, and a health marker is written. Then show “Updated to …” once and re-enable backups.
 8. On migration/health failure, do not continue on partially migrated data. Preserve diagnostics, restore the original data generation, and launch recovery UI. Where the platform adapter retains the old signed installer/app, offer verified application rollback; otherwise instruct reinstall of the previous signed release. An older binary must refuse to open a newer schema.
 
 Example: if `v1.3.0-beta.1` contains migrations through `010` and `v1.3.0-beta.2` introduces `011`, the beta.2 binary embeds `001..011`. On first beta.2 launch Goose sees `010`, applies only `011` to the staged database, validates it, and promotes it. Settings and assets remain in their stable beta data roots. Reinstalling the app does not rerun `011` because Goose records it; restoring a pre-update backup and starting beta.2 applies it again to that restored copy.
@@ -654,7 +652,7 @@ Do not recursively search the user's disk. Scan only documented candidates avail
 4. Acquire locks and create a verified snapshot through SQLite, not a raw live copy. Copy to a staged target generation and migrate schema there.
 5. Import managed assets, hashing/deduplicating them and translating only contained legacy absolute paths to new relative asset IDs. Report missing assets without deleting source data.
 6. Import durable WebView recovery/preferences through a one-time versioned adapter where feasible. Prefer the authoritative DB when a recovery checkpoint is stale; never silently overwrite newer saved content.
-7. Validate target DB, references, representative PDF generation, and counts. Write a migration receipt containing source fingerprint, target identity, time, and outcome—no business content.
+7. Validate target DB, references, representative PDF integrity, and counts. Write a migration receipt containing source fingerprint, target identity, time, and outcome—no business content.
 8. Leave legacy DB/assets untouched and clearly label them as a recoverable old copy. Offer cleanup only after multiple successful starts and a verified user backup; never delete automatically in the migration release.
 9. Legacy logs need not migrate. Legacy `./backups` remain user-owned; detect and inform, but do not move or delete them without approval.
 10. The migration is idempotent. A crash at every step either resumes from a stage marker or discards only the incomplete staged target.

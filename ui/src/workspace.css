@@ -302,10 +302,10 @@ button:not(:disabled):active {
 .ql-step input {
   height: 42px;
 }
-.ql-setup :is([role='tablist'], aside, input, .v6-story-editor) {
+.ql-setup :is([role='tablist'], aside, input) {
   background: #f6f8fc;
 }
-.dark .ql-setup :is([role='tablist'], aside, input, .v6-story-editor) {
+.dark .ql-setup :is([role='tablist'], aside, input) {
   background: #1b2129;
 }
 .ql-setup :is([aria-pressed='true'], [aria-selected='true']) {
@@ -400,16 +400,6 @@ button:not(:disabled):active {
   }
 }
 
-.ql-setup [role='group'] [role='toolbar'] {
-  align-items: center;
-}
-.ql-setup .v6-story-editor p:only-child:has(> br:only-child)::before {
-  float: left;
-  pointer-events: none;
-  color: hsl(var(--muted-foreground));
-  height: 0;
-  content: 'Add repeating text…';
-}
 @media (max-width: 480px) {
   .ql-setup {
     padding-inline: 14px;
@@ -508,20 +498,4 @@ button:not(:disabled):active {
   .ql-customer form > div:last-child {
     padding-top: 0;
   }
-}
-
-/* Only the document canvas uses a caret instead of an outer focus ring. */
-.v6-prosemirror:focus-visible {
-  outline: none;
-}
-.v6-prosemirror table {
-  max-width: 100%;
-  min-width: 0;
-}
-.v6-prosemirror :is(td, th) > p {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-[data-allow-selection] :is(section, div, span, img) {
-  user-select: text;
 }

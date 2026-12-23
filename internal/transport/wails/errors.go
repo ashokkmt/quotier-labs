@@ -41,13 +41,6 @@ func MapError(err error) ErrorDTO {
 		}
 	}
 
-	if errors.Is(err, domain.ErrInvalidTransition) {
-		return ErrorDTO{
-			Code:    "INVALID_TRANSITION",
-			Message: "This action is not allowed in the current state",
-		}
-	}
-
 	if errors.Is(err, domain.ErrUnauthorized) {
 		return ErrorDTO{
 			Code:    "UNAUTHORIZED",

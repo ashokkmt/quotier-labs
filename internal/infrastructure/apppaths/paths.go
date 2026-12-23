@@ -31,7 +31,6 @@ type Paths struct {
 func (p Paths) DBPath() string       { return filepath.Join(p.DataRoot, "db", "quotierlabs.sqlite3") }
 func (p Paths) AssetsRoot() string   { return filepath.Join(p.DataRoot, "assets") }
 func (p Paths) SettingsPath() string { return filepath.Join(p.ConfigRoot, "settings.json") }
-func (p Paths) RecoveryRoot() string { return filepath.Join(p.StateRoot, "recovery") }
 func (p Paths) LogPath() string      { return filepath.Join(p.LogRoot, "quotierlabs.jsonl") }
 
 type Options struct {
@@ -185,7 +184,7 @@ func Resolve(opts Options) (Paths, error) {
 }
 
 func createRoots(p Paths, devBase string) error {
-	dirs := []string{p.DataRoot, filepath.Join(p.DataRoot, "db"), p.AssetsRoot(), p.ConfigRoot, p.StateRoot, p.RecoveryRoot(), p.LogRoot, p.CrashRoot, p.CacheRoot, p.WebViewRoot, p.RuntimeRoot, p.TempRoot}
+	dirs := []string{p.DataRoot, filepath.Join(p.DataRoot, "db"), p.AssetsRoot(), p.ConfigRoot, p.StateRoot, p.LogRoot, p.CrashRoot, p.CacheRoot, p.WebViewRoot, p.RuntimeRoot, p.TempRoot}
 	if p.DiagnosticsRoot != "" {
 		dirs = append(dirs, p.DiagnosticsRoot)
 	}

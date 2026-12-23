@@ -18,6 +18,7 @@ import (
 	"quotierlabs/internal/infrastructure/apppaths"
 	"quotierlabs/internal/infrastructure/assets"
 	"quotierlabs/internal/infrastructure/fileutil"
+	"quotierlabs/internal/infrastructure/sqlite"
 )
 
 type Candidate struct {
@@ -91,13 +92,8 @@ func inspect(path string) (Candidate, error) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM companies`).Scan(&companies); err != nil || companies == 0 {
 		return Candidate{}, errors.New("legacy database has no company data")
 	}
-	_ = db.QueryRow(`SELECT COUNT(*) FROM quotations`).Scan(&quotations)
-	if columnExists(db, "editor_quotations", "document") {
-		var editorCount int
-		if err := db.QueryRow("SELECT COUNT(*) FROM editor_quotations").Scan(&editorCount); err != nil {
-			return Candidate{}, err
-		}
-		quotations += editorCount
+	if err := db.QueryRow("SELECT COUNT(pdf_key) FROM quotations").Scan(&quotations); err != nil {
+		return Candidate{}, errors.New("incompatible quotation database")
 	}
 	home, _ := os.UserHomeDir()
 	display := path
@@ -122,14 +118,12 @@ func (s *Service) Import(ctx context.Context, sourcePath string) error {
 	if !allowed {
 		return errors.New("legacy database is not an approved migration candidate")
 	}
-	stage, err := os.CreateTemp(filepath.Dir(s.paths.DBPath()), ".legacy-import-*.sqlite3")
+	stage, err := os.MkdirTemp(filepath.Dir(s.paths.DBPath()), ".legacy-import-*")
 	if err != nil {
 		return err
 	}
-	stagePath := stage.Name()
-	_ = stage.Close()
-	_ = os.Remove(stagePath)
-	defer os.Remove(stagePath)
+	defer os.RemoveAll(stage)
+	stagePath := filepath.Join(stage, "data.sqlite3")
 	source, err := sql.Open("sqlite3", "file:"+filepath.ToSlash(sourcePath)+"?mode=ro")
 	if err != nil {
 		return err
@@ -140,6 +134,9 @@ func (s *Service) Import(ctx context.Context, sourcePath string) error {
 		return fmt.Errorf("snapshot legacy database: %w", err)
 	}
 	_ = source.Close()
+	if err := sqlite.MigrateStaged(stagePath); err != nil {
+		return err
+	}
 	staged, err := sql.Open("sqlite3", stagePath)
 	if err != nil {
 		return err
@@ -216,86 +213,7 @@ func migrateManagedAssets(db *sql.DB, assetsRoot string) error {
 			}
 		}
 	}
-	for _, target := range []struct{ table, column string }{{"templates", "layout"}, {"template_versions", "layout"}, {"quotations", "document"}, {"editor_quotations", "document"}} {
-		if err := migrateJSONColumn(db, target.table, target.column, legacyRoot, assetsRoot); err != nil {
-			return err
-		}
-	}
 	return nil
-}
-
-func migrateJSONColumn(db *sql.DB, table, column, legacyRoot, assetsRoot string) error {
-	if !columnExists(db, table, column) {
-		return nil
-	}
-	rows, err := db.Query("SELECT id, " + column + " FROM " + table)
-	if err != nil {
-		return err
-	}
-	type update struct{ id, raw string }
-	updates := []update{}
-	for rows.Next() {
-		var id, raw string
-		if rows.Scan(&id, &raw) != nil {
-			continue
-		}
-		var value any
-		if json.Unmarshal([]byte(raw), &value) != nil {
-			continue
-		}
-		changed, err := rewriteAssetStrings(&value, legacyRoot, assetsRoot)
-		if err != nil {
-			rows.Close()
-			return err
-		}
-		if changed {
-			encoded, _ := json.Marshal(value)
-			updates = append(updates, update{id: id, raw: string(encoded)})
-		}
-	}
-	_ = rows.Close()
-	for _, item := range updates {
-		if _, err := db.Exec("UPDATE "+table+" SET "+column+" = ? WHERE id = ?", item.raw, item.id); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func rewriteAssetStrings(value *any, legacyRoot, assetsRoot string) (bool, error) {
-	switch typed := (*value).(type) {
-	case string:
-		assetID, ok, err := importLegacyAsset(typed, legacyRoot, assetsRoot)
-		if ok {
-			*value = assetID
-		}
-		return ok, err
-	case []any:
-		changed := false
-		for i := range typed {
-			itemChanged, err := rewriteAssetStrings(&typed[i], legacyRoot, assetsRoot)
-			if err != nil {
-				return false, err
-			}
-			changed = changed || itemChanged
-		}
-		return changed, nil
-	case map[string]any:
-		changed := false
-		for key, item := range typed {
-			itemChanged, err := rewriteAssetStrings(&item, legacyRoot, assetsRoot)
-			if err != nil {
-				return false, err
-			}
-			if itemChanged {
-				typed[key] = item
-				changed = true
-			}
-		}
-		return changed, nil
-	default:
-		return false, nil
-	}
 }
 
 func importLegacyAsset(value, legacyRoot, assetsRoot string) (string, bool, error) {

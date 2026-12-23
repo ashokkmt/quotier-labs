@@ -46,9 +46,9 @@ func TestRecordingWritesBoundedSafeEvidence(t *testing.T) {
 	if !status.Recording {
 		t.Fatal("expected recording")
 	}
-	m.RecordOperation(context.Background(), "quotation.save", 4*time.Millisecond, "success", map[string]int64{"node_count": 3})
+	m.RecordOperation(context.Background(), "quotation.save", 4*time.Millisecond, "success", map[string]int64{"file_count": 1})
 	m.RecordOperation(context.Background(), "not.allowed", 4*time.Millisecond, "success", nil)
-	m.RecordFrontend(context.Background(), "canvas.frame_timing", time.Millisecond, map[string]int64{"frame_count": 2})
+	m.RecordFrontend(context.Background(), "ui.frame_timing", time.Millisecond, map[string]int64{"frame_count": 2})
 	status, err = m.Stop()
 	if err != nil {
 		t.Fatal(err)

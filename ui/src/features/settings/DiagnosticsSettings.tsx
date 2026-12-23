@@ -174,9 +174,7 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="manual">Manual check</SelectItem>
-                    <SelectItem value="canvas-stress">Canvas stress</SelectItem>
-                    <SelectItem value="pdf">PDF generation</SelectItem>
-                    <SelectItem value="large-table">Large table</SelectItem>
+                    <SelectItem value="pdf">PDF viewing</SelectItem>
                     <SelectItem value="memory-check">Memory check</SelectItem>
                   </SelectContent>
                 </Select>

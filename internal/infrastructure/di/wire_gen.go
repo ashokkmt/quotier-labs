@@ -16,8 +16,6 @@ import (
 	diagnostics2 "quotierlabs/internal/application/diagnostics"
 	"quotierlabs/internal/application/document"
 	"quotierlabs/internal/application/onboarding"
-	"quotierlabs/internal/application/quotation"
-	"quotierlabs/internal/application/template"
 	"quotierlabs/internal/application/update"
 	"quotierlabs/internal/domain"
 	"quotierlabs/internal/infrastructure/appidentity"
@@ -31,9 +29,7 @@ import (
 	"quotierlabs/internal/infrastructure/legacydata"
 	"quotierlabs/internal/infrastructure/logging"
 	"quotierlabs/internal/infrastructure/os"
-	"quotierlabs/internal/infrastructure/pdf"
 	"quotierlabs/internal/infrastructure/quotationpdf"
-	"quotierlabs/internal/infrastructure/recovery"
 	"quotierlabs/internal/infrastructure/sqlite"
 	"quotierlabs/internal/transport/wails"
 )
@@ -57,33 +53,20 @@ func InitializeApp(paths apppaths.Paths, build appidentity.BuildInfo) (*App, err
 	txManager := sqlite.NewGormTxManager(db)
 	companyRepository := sqlite.NewCompanyRepository(db)
 	customerRepository := sqlite.NewCustomerRepository(db)
-	templateRepository := sqlite.NewTemplateRepository(db)
-	quotationRepository := sqlite.NewQuotationRepository(db)
 	numberSequenceRepository := sqlite.NewNumberSequenceRepository(db)
 	service := company.NewService(companyRepository, idGenerator)
-	onboardingService := onboarding.NewService(service, txManager, templateRepository, numberSequenceRepository, idGenerator)
+	onboardingService := onboarding.NewService(service, txManager, numberSequenceRepository, idGenerator)
 	store := ProvidePreferences(paths)
-	recoveryStore := ProvideRecovery(paths)
-	appHandler := wails.NewAppHandler(build, paths, store, recoveryStore)
+	appHandler := wails.NewAppHandler(build, paths, store)
 	manager := diagnostics.NewManager(paths, build)
 	diagnosticsHandler := wails.NewDiagnosticsHandler(manager)
 	companyHandler := wails.NewCompanyHandler(service, onboardingService, paths)
 	customerService := customer.NewService(customerRepository, idGenerator)
 	customerHandler := wails.NewCustomerHandler(service, customerService)
-	v := ProvideRecorder(manager)
-	templateService := template.NewService(templateRepository, txManager, idGenerator, v...)
-	templateHandler := wails.NewTemplateHandler(service, templateService)
-	metrics := pdf.NewLayoutMetrics()
-	quotationService := quotation.NewService(quotationRepository, templateRepository, customerRepository, companyRepository, numberSequenceRepository, txManager, idGenerator, metrics, v...)
 	quotationpdfStore := quotationpdf.NewStore(db, paths, idGenerator)
 	shareService := os.NewShareService()
 	printService := os.NewPrintService()
-	quotationHandler := wails.NewQuotationHandler(service, quotationService, templateService, quotationpdfStore, shareService, printService, paths)
-	pdfGenerator := ProvidePDFGenerator(paths, v)
-	documentService := document.NewService(quotationRepository, companyRepository, customerRepository, pdfGenerator, metrics, v...)
-	documentHandler := wails.NewDocumentHandler(documentService)
-	exportService := document.NewExportService(documentService, quotationRepository, customerRepository, v...)
-	exportHandler := wails.NewExportHandler(exportService, printService, shareService, paths)
+	quotationHandler := wails.NewQuotationHandler(service, quotationpdfStore, shareService, printService, paths)
 	sqLiteBackupService := backup.NewSQLiteBackupService(db, paths)
 	settingsRepository := sqlite.NewSettingsRepository(db)
 	string2 := ProvideCurrentDBPath(paths)
@@ -91,7 +74,8 @@ func InitializeApp(paths apppaths.Paths, build appidentity.BuildInfo) (*App, err
 	if err != nil {
 		return nil, err
 	}
-	backupService := backup2.NewService(sqLiteBackupService, companyRepository, quotationRepository, customerRepository, settingsRepository, idGenerator, string2, build, paths, int64_2, v...)
+	v := ProvideRecorder(manager)
+	backupService := backup2.NewService(sqLiteBackupService, companyRepository, customerRepository, settingsRepository, idGenerator, string2, build, paths, int64_2, v...)
 	pdfQuotationRepository := sqlite.NewPDFQuotationRepository(db)
 	csvExportService := export.NewCSVExportService(pdfQuotationRepository, customerRepository)
 	csvImportService := csvimport.NewCSVImportService(customerRepository)
@@ -108,8 +92,6 @@ func InitializeApp(paths apppaths.Paths, build appidentity.BuildInfo) (*App, err
 		TxManager:          txManager,
 		Companies:          companyRepository,
 		Customers:          customerRepository,
-		Templates:          templateRepository,
-		Quotations:         quotationRepository,
 		Sequences:          numberSequenceRepository,
 		CompanyService:     service,
 		OnboardService:     onboardingService,
@@ -118,10 +100,7 @@ func InitializeApp(paths apppaths.Paths, build appidentity.BuildInfo) (*App, err
 		DiagnosticsHandler: diagnosticsHandler,
 		CompanyHandler:     companyHandler,
 		CustomerHandler:    customerHandler,
-		TemplateHandler:    templateHandler,
 		QuotationHandler:   quotationHandler,
-		DocumentHandler:    documentHandler,
-		ExportHandler:      exportHandler,
 		BackupHandler:      backupHandler,
 		AutoBackup:         autoBackupManager,
 		UpdateHandler:      updateHandler,
@@ -149,29 +128,19 @@ func ProvidePreferences(paths apppaths.Paths) *config.Store {
 	return config.NewStore(paths.SettingsPath())
 }
 
-func ProvideRecovery(paths apppaths.Paths) *recovery.Store {
-	return recovery.NewStore(paths.RecoveryRoot())
-}
-
-func ProvidePDFGenerator(paths apppaths.Paths, recorders []diagnostics2.Recorder) document.PDFGenerator {
-	return pdf.NewGeneratorWithAssetRoot(paths.AssetsRoot(), recorders...)
-}
-
-// ProvideRecorder adapts the infrastructure diagnostics manager to the
-// application-facing Recorder boundary consumed by the application services.
 func ProvideRecorder(manager *diagnostics.Manager) []diagnostics2.Recorder {
 	return []diagnostics2.Recorder{manager}
 }
 
-var InfrastructureSet = wire.NewSet(id.NewULIDGenerator, logging.NewSink, logging.NewLogger, diagnostics.NewManager, ProvidePreferences, wire.Bind(new(update.PreferenceStore), new(*config.Store)), ProvideRecovery,
-	ProvideDB,
+var InfrastructureSet = wire.NewSet(id.NewULIDGenerator, logging.NewSink, logging.NewLogger, diagnostics.NewManager, ProvideRecorder,
+	ProvidePreferences, wire.Bind(new(update.PreferenceStore), new(*config.Store)), ProvideDB,
 	ProvideCurrentDBPath,
-	ProvideSchemaVersion, legacydata.NewService, sqlite.NewGormTxManager, sqlite.NewCompanyRepository, sqlite.NewCustomerRepository, sqlite.NewTemplateRepository, sqlite.NewQuotationRepository, quotationpdf.NewStore, sqlite.NewNumberSequenceRepository, sqlite.NewSettingsRepository, ProvidePDFGenerator, pdf.NewLayoutMetrics, os.NewPrintService, os.NewShareService, backup.NewSQLiteBackupService, wire.Bind(new(backup2.BackupRepo), new(*backup.SQLiteBackupService)), ProvideRecorder, sqlite.NewPDFQuotationRepository, wire.Bind(new(export.QuotationLister), new(*sqlite.PDFQuotationRepository)), export.NewCSVExportService, csvimport.NewCSVImportService, wire.Bind(new(document.PrintService), new(*os.PrintService)), wire.Bind(new(document.ShareService), new(*os.ShareService)),
+	ProvideSchemaVersion, legacydata.NewService, sqlite.NewGormTxManager, sqlite.NewCompanyRepository, sqlite.NewCustomerRepository, quotationpdf.NewStore, sqlite.NewNumberSequenceRepository, sqlite.NewSettingsRepository, os.NewPrintService, os.NewShareService, backup.NewSQLiteBackupService, wire.Bind(new(backup2.BackupRepo), new(*backup.SQLiteBackupService)), sqlite.NewPDFQuotationRepository, wire.Bind(new(export.QuotationLister), new(*sqlite.PDFQuotationRepository)), export.NewCSVExportService, csvimport.NewCSVImportService, wire.Bind(new(document.PrintService), new(*os.PrintService)), wire.Bind(new(document.ShareService), new(*os.ShareService)),
 )
 
-var ApplicationSet = wire.NewSet(company.NewService, onboarding.NewService, customer.NewService, template.NewService, quotation.NewService, document.NewService, document.NewExportService, backup2.NewService, backup2.NewAutoBackupManager, update.NewService)
+var ApplicationSet = wire.NewSet(company.NewService, onboarding.NewService, customer.NewService, backup2.NewService, backup2.NewAutoBackupManager, update.NewService)
 
-var TransportSet = wire.NewSet(wails.NewAppHandler, wails.NewDiagnosticsHandler, wails.NewCompanyHandler, wails.NewCustomerHandler, wails.NewTemplateHandler, wails.NewQuotationHandler, wails.NewDocumentHandler, wails.NewExportHandler, wails.NewBackupHandler, wails.NewUpdateHandler, wails.NewLegacyHandler)
+var TransportSet = wire.NewSet(wails.NewAppHandler, wails.NewDiagnosticsHandler, wails.NewCompanyHandler, wails.NewCustomerHandler, wails.NewQuotationHandler, wails.NewBackupHandler, wails.NewUpdateHandler, wails.NewLegacyHandler)
 
 type App struct {
 	Logger      *zap.Logger
@@ -180,8 +149,6 @@ type App struct {
 	TxManager   domain.TxManager
 	Companies   domain.CompanyRepository
 	Customers   domain.CustomerRepository
-	Templates   domain.TemplateRepository
-	Quotations  domain.QuotationRepository
 	Sequences   domain.NumberSequenceRepository
 
 	CompanyService     *company.Service
@@ -191,10 +158,7 @@ type App struct {
 	DiagnosticsHandler *wails.DiagnosticsHandler
 	CompanyHandler     *wails.CompanyHandler
 	CustomerHandler    *wails.CustomerHandler
-	TemplateHandler    *wails.TemplateHandler
 	QuotationHandler   *wails.QuotationHandler
-	DocumentHandler    *wails.DocumentHandler
-	ExportHandler      *wails.ExportHandler
 	BackupHandler      *wails.BackupHandler
 	AutoBackup         *backup2.AutoBackupManager
 	UpdateHandler      *wails.UpdateHandler

@@ -1,12 +1,5 @@
 package domain
 
-import "time"
-
-type Money struct {
-	Amount   int64 // minor units
-	Currency string
-}
-
 type Company struct {
 	ID           string
 	Name         string
@@ -53,52 +46,6 @@ type Customer struct {
 	BillingAddress  *string
 	ShippingAddress *string
 	Notes           *string
-	AuditMetadata
-}
-
-type Template struct {
-	ID             string
-	CompanyID      *string
-	Name           string
-	Description    *string
-	Layout         string
-	SchemaVersion  int
-	IsBuiltin      bool
-	CurrentVersion int
-	AuditMetadata
-}
-
-type TemplateVersion struct {
-	ID            string
-	TemplateID    string
-	Version       int
-	Layout        string
-	SchemaVersion int
-	CreatedAt     time.Time
-}
-
-type Quotation struct {
-	ID               string
-	CompanyID        string
-	TemplateID       string
-	CustomerID       string
-	Number           string
-	Status           string // DRAFT, FINALIZED, SENT, ACCEPTED, REJECTED, EXPIRED
-	Document         string
-	CompanySnapshot  *string
-	CustomerSnapshot *string
-	TemplateSnapshot *string
-	Subtotal         int64
-	DiscountTotal    int64
-	TaxableTotal     int64
-	CGSTTotal        int64
-	SGSTTotal        int64
-	IGSTTotal        int64
-	GrandTotal       int64
-	ExpectedTotal    *int64
-	ValidUntil       *time.Time
-	Notes            *string
-	SchemaVersion    int
 	AuditMetadata
 }
 

@@ -32,22 +32,11 @@ type CustomerRepository interface {
 	Search(ctx context.Context, companyID, query string) ([]Customer, error)
 }
 
-type TemplateRepository interface {
-	Create(ctx context.Context, template *Template) error
-	Update(ctx context.Context, template *Template) error
-	Delete(ctx context.Context, id, companyID string) error
-	GetByID(ctx context.Context, id string) (*Template, error)
-	ListByCompany(ctx context.Context, companyID string) ([]Template, error)
-	ListBuiltins(ctx context.Context) ([]Template, error)
-	CreateVersion(ctx context.Context, version *TemplateVersion) error
-}
-
 type QuotationListFilter struct {
 	Limit      int
 	Offset     int
 	Status     *string
 	CustomerID *string
-	TemplateID *string
 	Search     *string
 	StartDate  *time.Time
 	EndDate    *time.Time
@@ -55,15 +44,6 @@ type QuotationListFilter struct {
 	MaxAmount  *int64
 	SortBy     *string
 	SortDesc   bool
-}
-
-type QuotationRepository interface {
-	Create(ctx context.Context, quotation *Quotation) error
-	Update(ctx context.Context, quotation *Quotation) error
-	GetByID(ctx context.Context, id, companyID string) (*Quotation, error)
-	List(ctx context.Context, companyID string, filter QuotationListFilter) ([]Quotation, error)
-	Count(ctx context.Context, companyID string, filter QuotationListFilter) (int, error)
-	Delete(ctx context.Context, id, companyID string) error
 }
 
 type NumberSequenceRepository interface {

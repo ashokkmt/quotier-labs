@@ -1,11 +1,11 @@
 # Quotier Labs
 
-Quotier Labs is a high-performance, offline-first desktop application designed for SMBs in India to create highly customizable, professional business quotations and PDF documents.
+Quotier Labs is an offline desktop application for managing PDF quotations, customers and business profiles.
 
 ## Tech Stack
 - **Frontend:** React + TypeScript + Vite + Tailwind CSS + shadcn/ui
 - **Backend:** Go (Domain/Application layer) + SQLite + Wails (Transport)
-- **PDF Engine:** Go native `go-fpdf` (No Chromium required)
+- **Quotation files** are managed locally and included in backups.
 - **Architecture:** Clean Architecture principles
 
 ## Folder Structure
@@ -19,12 +19,12 @@ Quotier Labs is a high-performance, offline-first desktop application designed f
 ├── internal/              # Go backend adhering to Clean Architecture
 │   ├── application/       # Application logic, use cases, orchestration, and DTOs
 │   ├── domain/            # Core entities, value objects, business logic, and repository interfaces
-│   ├── infrastructure/    # SQLite repositories, PDF generation, and CSV IO
+│   ├── infrastructure/    # SQLite repositories, PDF storage, and CSV IO
 │   └── transport/wails/   # Wails transport handlers
 ├── ui/                    # React frontend
 │   ├── src/
 │   │   ├── components/    # Reusable shadcn/ui and custom primitives
-│   │   ├── features/      # Feature-based module grouping (e.g., quotations, customers, templates)
+│   │   ├── features/      # Feature-based module grouping (e.g., quotations, customers, settings)
 │   │   ├── lib/           # Utility functions
 │   │   └── App.tsx        # React application root & routing
 ├── migrations/            # SQLite schema migration scripts (Goose)
@@ -38,7 +38,7 @@ Quotier Labs is a high-performance, offline-first desktop application designed f
 Quotier Labs relies on **Wails** to act as a bridge between a fast, modern React frontend and a highly concurrent, memory-safe Go backend. 
 - The **Frontend** calculates UI advisory states (for fast responsiveness) and uses Zod to validate input before delegating requests.
 - The **Backend** is the absolute source of truth. It receives IPC calls from the frontend, validates inputs rigorously via Domain-driven rules, coordinates with the SQLite local database, and returns normalized DTOs.
-- **Documents & PDFs** are constructed entirely natively on the Go backend using `fpdf`, ensuring pixel-perfect representations independent of local browser render engines, saving massive bundle overhead.
+- **PDF quotations** retain the original file. Enter a final total or a net amount and GST, then update the status manually.
 
 ## Development Guide
 
@@ -92,6 +92,8 @@ repository, and disables updates. Running `wails3 dev` directly skips this confi
 The application creates the SQLite database and applies embedded migrations at startup.
 No database server or separate migration command is required.
 
+The development baseline has five migrations for companies, settings, customers, numbering and PDF quotations. On first launch, a Phase 4 database (version 13) is copied into this schema. Only those five business tables are imported. Managed files stay in place and the original database is kept as a rollback copy. Use the matching older build for pre-PDF development data.
+
 Development data lives under the ignored `.devdata/quotier-labs/` directory. Windows keeps private development logs in `logs/<user SID>/`.
 Use `make dev-open-data` to inspect it. To **delete development data**, close the app, run
 `make dev-reset` and type `DELETE`. The reset checks for the development marker.
@@ -117,7 +119,7 @@ tests, a local build and a size report on Windows, macOS and Linux without publi
 | `make test` | Makefile only | Run Go tests with race detection and the Vitest suite before committing. |
 | `make check-runtime-paths` | `check-runtime-paths.sh` | Use ripgrep (`rg`) to detect code bypassing the central storage paths. |
 | `make lint` | `check-runtime-paths.sh` and Makefile | Check runtime paths, run golangci-lint and check UI lint and formatting. |
-| `make perf-bench` | Makefile only | Measure PDF generation time and allocations. |
+| `make perf-bench` | Makefile only | Measure quotation PDF validation time and allocations. |
 | `make perf-size` | `perf/report-size.mjs` | After `make build`, report binary sizes in `artifact-sizes.json`. |
 | Local and release builds | `lib/build-info.sh` | Derive Git version, channel, app identity and Go linker flags. Validate release tags and clean trees. |
 | Wails builds and dev | `run-with-metadata.mjs` | Build with Wails v3 resources and Git metadata without editing tracked templates. |
@@ -132,7 +134,7 @@ tests, a local build and a size report on Windows, macOS and Linux without publi
 
 ### Local performance diagnostics
 
-Development and beta builds include an explicit, local-only recording in **Settings → Developer diagnostics**. Start a recording before reproducing a CPU, memory, autosave, preview, PDF, or canvas responsiveness issue, then stop it to save a bounded report under `diagnostics/`. The report has timestamped resource samples, allowlisted operation timings, and aggregated frame timing—never quotation contents, customer data, document IDs, SQL, paths, or telemetry uploads.
+Development and beta builds include an explicit, local-only recording in **Settings → Developer diagnostics**. Start a recording before reproducing a CPU, memory, PDF preview, or user interface responsiveness issue, then stop it to save a bounded report under `diagnostics/`. The report has timestamped resource samples, allowlisted operation timings, and aggregated frame timing—never quotation contents, customer data, document IDs, SQL, paths, or telemetry uploads.
 
 Development builds also expose bounded CPU (30 seconds), heap, goroutine, and trace (5 seconds) captures while a recording is active. Use `go tool pprof <profile>` or `go tool trace <trace.out>` outside the app. Beta builds deliberately offer recording plus heap/goroutine snapshots only; production keeps the existing user-initiated logs/crash export and does not sample continuously.
 

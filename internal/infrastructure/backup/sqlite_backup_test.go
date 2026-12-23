@@ -2,7 +2,6 @@ package backup_test
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,9 +9,9 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	appsqlite "quotierlabs/internal/infrastructure/sqlite"
 
 	backup_domain "quotierlabs/internal/domain/backup"
-	"quotierlabs/internal/domain/documentv6"
 	"quotierlabs/internal/infrastructure/apppaths"
 	"quotierlabs/internal/infrastructure/backup"
 )
@@ -25,26 +24,12 @@ func TestBackupAndRestore(t *testing.T) {
 	defer os.RemoveAll(tempDir)
 
 	dbPath := filepath.Join(tempDir, "source.db")
-	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
+	db, err := appsqlite.NewDB(dbPath)
 	if err != nil {
 		t.Fatalf("failed to open source db: %v", err)
 	}
 
-	// Create dummy table and data
-	db.Exec("CREATE TABLE dummy (id INTEGER PRIMARY KEY, name TEXT)")
-	db.Exec("INSERT INTO dummy (name) VALUES ('test-record')")
-	db.Exec("CREATE TABLE templates (id TEXT PRIMARY KEY, layout TEXT NOT NULL)")
-	document, err := json.Marshal(documentv6.NewBlank("backup-paragraph"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	db.Exec("INSERT INTO templates (id, layout) VALUES ('template', ?)", string(document))
-
-	// Migration 013 separates PDF metadata from the editor JSON.
-	if err := db.Exec("CREATE TABLE quotations (id TEXT PRIMARY KEY, company_id TEXT, pdf_key TEXT NOT NULL, deleted_at DATETIME); CREATE TABLE editor_quotations(id TEXT PRIMARY KEY, document TEXT NOT NULL)").Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Exec("INSERT INTO editor_quotations VALUES ('draft',?)", string(document)).Error; err != nil {
+	if err := db.Exec("INSERT INTO companies(id,name,created_at,updated_at) VALUES ('comp-1','test-record',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").Error; err != nil {
 		t.Fatal(err)
 	}
 	svc := backup.NewSQLiteBackupService(db, apppaths.Paths{TempRoot: tempDir})
@@ -53,7 +38,7 @@ func TestBackupAndRestore(t *testing.T) {
 	meta := backup_domain.BackupMetadata{
 		FormatVersion: 1,
 		AppVersion:    "1.0.0",
-		SchemaVersion: 9,
+		SchemaVersion: 5,
 		CompanyID:     "comp-1",
 		CompanyName:   "Test",
 		CreatedAt:     time.Now(),
@@ -98,18 +83,16 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatalf("failed to open restored db: %v", err)
 	}
 
+	conn, _ := restoredDB.DB()
+	defer conn.Close()
 	var name string
-	err = restoredDB.Raw("SELECT name FROM dummy LIMIT 1").Scan(&name).Error
+	err = restoredDB.Raw("SELECT name FROM companies LIMIT 1").Scan(&name).Error
 	if err != nil || name != "test-record" {
 		t.Fatalf("failed to read from restored db, name=%s, err=%v", name, err)
 	}
-	var restoredDocument string
-	if err := restoredDB.Raw("SELECT layout FROM templates WHERE id = 'template'").Scan(&restoredDocument).Error; err != nil || restoredDocument != string(document) {
-		t.Fatalf("document was not restored: %v", err)
-	}
 }
 
-func TestBackupRejectsRetiredDocumentSchema(t *testing.T) {
+func TestBackupRejectsMissingQuotationTable(t *testing.T) {
 	tempDir := t.TempDir()
 	dbPath := filepath.Join(tempDir, "source.db")
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
@@ -121,12 +104,6 @@ func TestBackupRejectsRetiredDocumentSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	if err := db.Exec("CREATE TABLE templates (id TEXT PRIMARY KEY, layout TEXT NOT NULL)").Error; err != nil {
-		t.Fatal(err)
-	}
-	if err := db.Exec("INSERT INTO templates (id, layout) VALUES ('retired', ?)", `{"schema_version":5}`).Error; err != nil {
-		t.Fatal(err)
-	}
 	assets := filepath.Join(tempDir, "assets")
 	if err := os.MkdirAll(assets, 0700); err != nil {
 		t.Fatal(err)
@@ -134,7 +111,7 @@ func TestBackupRejectsRetiredDocumentSchema(t *testing.T) {
 	svc := backup.NewSQLiteBackupService(db, apppaths.Paths{TempRoot: tempDir})
 	archive := filepath.Join(tempDir, "retired.zip")
 	if _, err := svc.CreateBackup(context.Background(), archive, backup_domain.BackupMetadata{FormatVersion: 1, AppVersion: "test", SchemaVersion: 1, CompanyID: "comp", CreatedAt: time.Now()}, assets); err == nil {
-		t.Fatal("backup containing a retired document schema was accepted")
+		t.Fatal("backup without quotation metadata was accepted")
 	}
 }
 

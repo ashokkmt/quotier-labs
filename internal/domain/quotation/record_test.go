@@ -36,8 +36,8 @@ func TestPDFRecordValidation(t *testing.T) {
 		}
 	}
 	for _, change := range []func(*Record){
-		func(q *Record) { q.Status = StatusExpired }, func(q *Record) { q.Status = StatusFinalized },
-		func(q *Record) { q.Status = "unknown" }, func(q *Record) { q.Subject = "   " },
+		func(q *Record) { q.Status = "UNKNOWN" }, func(q *Record) { q.Status = "" },
+		func(q *Record) { q.Subject = "   " },
 		func(q *Record) { q.Number = "" }, func(q *Record) { q.IssueDate = "2026-02-30" },
 		func(q *Record) { q.ValidUntil = new("2026-06-28") }, func(q *Record) { q.FollowUpDate = new("invalid") },
 		func(q *Record) { q.PDFName = "a.exe" }, func(q *Record) { q.PDFKey = "../escape" },

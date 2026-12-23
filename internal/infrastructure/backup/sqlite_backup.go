@@ -19,10 +19,10 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"gorm.io/gorm"
 	backupdomain "quotierlabs/internal/domain/backup"
-	"quotierlabs/internal/domain/documentformat"
 	"quotierlabs/internal/infrastructure/apppaths"
 	"quotierlabs/internal/infrastructure/fileutil"
 	"quotierlabs/internal/infrastructure/quotationpdf"
+	"quotierlabs/internal/infrastructure/sqlite"
 )
 
 const (
@@ -60,11 +60,11 @@ func (s *SQLiteBackupService) CreateBackup(ctx context.Context, destPath string,
 	if err := s.db.WithContext(ctx).Exec("VACUUM INTO '" + escaped + "'").Error; err != nil {
 		return nil, fmt.Errorf("snapshot database: %w", err)
 	}
-	pdfs, count, err := snapshotPDFs(ctx, dbSnapshot, metadata.CompanyID)
+	pdfs, count, err := snapshotPDFs(ctx, dbSnapshot, metadata.CompanyID, metadata.SchemaVersion)
 	if err != nil {
 		return nil, err
 	}
-	metadata.QuotationCount += count
+	metadata.QuotationCount = count
 	metaRaw, err := json.MarshalIndent(metadata, "", "  ")
 	if err != nil {
 		return nil, err
@@ -284,13 +284,13 @@ func validateReader(reader *zip.ReadCloser, path string) (*backupdomain.Validati
 			return &backupdomain.ValidationResult{IsValid: false, Error: "backup integrity check failed"}, nil
 		}
 	}
-	if err := validateArchivedDocuments(dbFile, verifiedPDFs); err != nil {
-		return &backupdomain.ValidationResult{IsValid: false, Error: "backup contains invalid documents or missing quotation PDFs"}, nil
+	if err := validateArchivedPDFs(dbFile, verifiedPDFs, metadata.SchemaVersion); err != nil {
+		return &backupdomain.ValidationResult{IsValid: false, Error: "backup contains an invalid database or missing quotation PDFs"}, nil
 	}
 	return &backupdomain.ValidationResult{IsValid: true, Info: &backupdomain.BackupInfo{Path: path, Size: int64(dbFile.UncompressedSize64), Metadata: metadata}}, nil
 }
 
-func validateArchivedDocuments(file *zip.File, verified map[string]string) error {
+func validateArchivedPDFs(file *zip.File, verified map[string]string, version int) error {
 	tmp, err := os.CreateTemp("", "quotier-backup-validate-*.sqlite3")
 	if err != nil {
 		return err
@@ -311,7 +311,7 @@ func validateArchivedDocuments(file *zip.File, verified map[string]string) error
 	if closeErr != nil {
 		return closeErr
 	}
-	refs, _, err := snapshotPDFs(context.Background(), path, "")
+	refs, _, err := snapshotPDFs(context.Background(), path, "", version)
 	if err != nil {
 		return err
 	}
@@ -323,68 +323,23 @@ func validateArchivedDocuments(file *zip.File, verified map[string]string) error
 			return backupdomain.ErrDamagedPDF
 		}
 	}
-	return validateStoredDocuments(path)
+	return sqliteIntegrity(path)
 }
 
-func snapshotPDFs(ctx context.Context, path, company string) (map[string]string, int, error) {
+func snapshotPDFs(ctx context.Context, path, company string, version int) (map[string]string, int, error) {
 	db, err := sql.Open("sqlite3", "file:"+filepath.ToSlash(path)+"?mode=ro")
 	if err != nil {
 		return nil, 0, err
 	}
 	defer db.Close()
-	var hasPDFs bool
-	if err := db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM pragma_table_info('quotations') WHERE name='pdf_key')").Scan(&hasPDFs); err != nil {
+	actual, err := sqlite.CurrentSchemaVersion(db)
+	if err != nil {
 		return nil, 0, err
 	}
-	if !hasPDFs {
-		return nil, 0, nil
+	if actual != int64(version) {
+		return nil, 0, errors.New("backup schema does not match its database")
 	}
 	return quotationpdf.References(ctx, db, company)
-}
-
-func validateStoredDocuments(path string) error {
-	db, err := sql.Open("sqlite3", "file:"+path+"?mode=ro")
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	// Before migration 013, editor documents lived in quotations.
-	editorTable := "quotations"
-	var hasEditor bool
-	if err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='editor_quotations')").Scan(&hasEditor); err != nil {
-		return err
-	}
-	if hasEditor {
-		editorTable = "editor_quotations"
-	}
-	for _, source := range []struct{ table, column string }{{"templates", "layout"}, {editorTable, "document"}} {
-		var exists int
-		if err := db.QueryRow("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?", source.table).Scan(&exists); err != nil {
-			return err
-		}
-		if exists == 0 {
-			continue
-		}
-		rows, err := db.Query("SELECT " + source.column + " FROM " + source.table)
-		if err != nil {
-			return err
-		}
-		for rows.Next() {
-			var raw string
-			if err := rows.Scan(&raw); err != nil {
-				rows.Close()
-				return err
-			}
-			if _, err := documentformat.Validate([]byte(raw)); err != nil {
-				rows.Close()
-				return err
-			}
-		}
-		if err := rows.Close(); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func (s *SQLiteBackupService) RestoreBackup(ctx context.Context, path, currentDBPath, assetsRoot string) error {
@@ -426,11 +381,11 @@ func (s *SQLiteBackupService) RestoreBackup(ctx context.Context, path, currentDB
 			return err
 		}
 	}
+	if err := sqlite.MigrateStaged(stageDB); err != nil {
+		return fmt.Errorf("prepare restored database: %w", err)
+	}
 	if err := sqliteIntegrity(stageDB); err != nil {
 		return fmt.Errorf("restored database failed integrity check: %w", err)
-	}
-	if err := validateStoredDocuments(stageDB); err != nil {
-		return errors.New("backup contains unsupported document data")
 	}
 	if err := ctx.Err(); err != nil {
 		return err

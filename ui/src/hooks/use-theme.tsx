@@ -1,5 +1,8 @@
 import { useLayoutEffect, createContext, useContext, useEffect, useState } from 'react'
-import { GetPreferences, SetTheme } from '../../bindings/quotierlabs/internal/transport/wails/apphandler'
+import {
+  GetPreferences,
+  SetTheme,
+} from '../../bindings/quotierlabs/internal/transport/wails/apphandler'
 
 type Theme = 'dark' | 'light' | 'system'
 

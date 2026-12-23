@@ -25,5 +25,7 @@ CREATE TABLE customers (
 CREATE INDEX idx_customers_company_id ON customers(company_id);
 CREATE INDEX idx_customers_company_id_name ON customers(company_id, name);
 
+CREATE UNIQUE INDEX customers_company_customer ON customers(company_id, id);
+
 -- +goose Down
 DROP TABLE customers;

@@ -65,8 +65,8 @@ func TestPDFQuotationRepository(t *testing.T) {
 	if err := db.Exec("UPDATE quotations SET gst_amount=1 WHERE id=?", q.ID).Error; err == nil {
 		t.Fatal("invalid price persisted")
 	}
-	if err := db.Exec("UPDATE quotations SET status='FINALIZED' WHERE id=?", q.ID).Error; err == nil {
-		t.Fatal("editor status accepted")
+	if err := db.Exec("UPDATE quotations SET status='UNKNOWN' WHERE id=?", q.ID).Error; err == nil {
+		t.Fatal("unknown status accepted")
 	}
 	start := time.Date(2026, 6, 29, 0, 0, 0, 0, time.UTC)
 	filter := domain.QuotationListFilter{StartDate: &start, EndDate: &start, Search: new("Crane"), MinAmount: new(int64(256178000))}

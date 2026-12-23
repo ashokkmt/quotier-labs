@@ -37,12 +37,9 @@ export enum Status {
      */
     $zero = "",
 
-    StatusCancelled = "CANCELLED",
-
     StatusDraft = "DRAFT",
-    StatusFinalized = "FINALIZED",
     StatusSent = "SENT",
     StatusAccepted = "ACCEPTED",
     StatusRejected = "REJECTED",
-    StatusExpired = "EXPIRED",
+    StatusCancelled = "CANCELLED",
 };

@@ -7,9 +7,8 @@ import { summarizeFrameIntervals } from './frameSampler'
 
 // The rAF loop exists only while a developer explicitly records diagnostics.
 // It aggregates five seconds of timing data, never coordinates or frame traces.
-export function useFrontendDiagnostics(enabled: boolean) {
+export function useFrontendDiagnostics() {
   useEffect(() => {
-    if (!enabled) return
     let disposed = false
     let raf = 0
     let previous = 0
@@ -22,7 +21,7 @@ export function useFrontendDiagnostics(enabled: boolean) {
       if (now - sentAt >= 5000) {
         const summary = summarizeFrameIntervals(intervals)
         if (summary) {
-          void RecordFrontendDiagnostics('canvas.frame_timing', now - sentAt, {
+          void RecordFrontendDiagnostics('ui.frame_timing', now - sentAt, {
             frame_count: summary.frameCount,
             median_ms: Math.round(summary.medianMS),
             p95_ms: Math.round(summary.p95MS),
@@ -63,5 +62,5 @@ export function useFrontendDiagnostics(enabled: boolean) {
       if (raf) cancelAnimationFrame(raf)
       window.clearInterval(refresh)
     }
-  }, [enabled])
+  }, [])
 }

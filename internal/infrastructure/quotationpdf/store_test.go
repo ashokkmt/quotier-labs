@@ -27,3 +27,12 @@ func TestRejectMalformedPDF(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkValidate(b *testing.B) {
+	raw := []byte("%PDF-1.7\nxref\n0 1\ntrailer\n<</Root 1 0 R>>\nstartxref\n9\n%%EOF\n")
+	for b.Loop() {
+		if err := Validate(raw); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

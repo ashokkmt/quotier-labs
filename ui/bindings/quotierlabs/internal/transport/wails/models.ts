@@ -12,10 +12,3 @@ export interface AppInfo {
     "updates_enabled": boolean;
     "manual_updates_enabled": boolean;
 }
-
-export interface DocumentFontDTO {
-    "family": string;
-    "weight": number;
-    "style": string;
-    "data": string;
-}

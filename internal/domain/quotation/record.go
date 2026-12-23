@@ -22,8 +22,6 @@ type Record struct {
 	domain.AuditMetadata
 }
 
-const StatusCancelled Status = "CANCELLED"
-
 // Keep paise exact across the JavaScript bridge.
 const maxPaise = 1<<53 - 1
 

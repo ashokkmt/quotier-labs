@@ -4,12 +4,13 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	appquote "quotierlabs/internal/application/quotation"
 	"testing"
 
 	"github.com/go-pdf/fpdf"
 	"quotierlabs/internal/application/company"
-	"quotierlabs/internal/application/document"
+	"quotierlabs/internal/application/customer"
+	"quotierlabs/internal/application/onboarding"
+	appquote "quotierlabs/internal/application/quotation"
 	"quotierlabs/internal/domain/quotation"
 	"quotierlabs/internal/infrastructure/apppaths"
 	"quotierlabs/internal/infrastructure/id"
@@ -18,7 +19,6 @@ import (
 )
 
 type testViewer struct {
-	document.ShareService
 	path string
 }
 
@@ -45,12 +45,24 @@ func TestManagedQuotationLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if err := db.Exec("INSERT INTO companies(id,name,currency,is_active,created_at,updated_at) VALUES ('co','Test','INR',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP); INSERT INTO customers(id,company_id,name,created_at,updated_at) VALUES ('cust','co','Customer',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)").Error; err != nil {
+	ids := id.NewULIDGenerator()
+	companies := company.NewService(sqlite.NewCompanyRepository(db), ids)
+	setup := onboarding.NewService(companies, sqlite.NewGormTxManager(db), sqlite.NewNumberSequenceRepository(db), ids)
+	state := "MH"
+	if err := setup.CompleteOnboarding(t.Context(), company.CompanyCreateDTO{Name: "Test", State: &state}); err != nil {
 		t.Fatal(err)
 	}
-	ids := id.NewULIDGenerator()
+	active, err := companies.GetActiveCompany(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	customers := customer.NewService(sqlite.NewCustomerRepository(db), ids)
+	client, err := customers.CreateCustomer(t.Context(), active.ID, customer.CustomerCreateDTO{Name: "Customer"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	viewer := &testViewer{}
-	handler := NewQuotationHandler(company.NewService(sqlite.NewCompanyRepository(db), ids), nil, nil, quotationpdf.NewStore(db, paths, ids), viewer, viewer, paths)
+	handler := NewQuotationHandler(companies, quotationpdf.NewStore(db, paths, ids), viewer, viewer, paths)
 	handler.startup(t.Context())
 	pdf := fpdf.New("P", "mm", "A4", "")
 	pdf.AddPage()
@@ -59,11 +71,11 @@ func TestManagedQuotationLifecycle(t *testing.T) {
 	if err := pdf.Output(&raw); err != nil {
 		t.Fatal(err)
 	}
-	saved, err := handler.SavePDFQuotation(quotation.Record{CompanyID: "ignored", CustomerID: "cust", Subject: "Crane", GrandTotal: 100}, &quotationpdf.Attachment{Name: "quote.pdf", Data: raw.Bytes()})
+	saved, err := handler.SavePDFQuotation(quotation.Record{CompanyID: "ignored", CustomerID: client.ID, Subject: "Crane", GrandTotal: 100}, &quotationpdf.Attachment{Name: "quote.pdf", Data: raw.Bytes()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.CompanyID != "co" {
+	if saved.CompanyID != active.ID {
 		t.Fatal("caller supplied company accepted")
 	}
 	if err := handler.OpenQuotationPDF(saved.ID); err != nil {

@@ -42,16 +42,14 @@ var (
 	ErrProfileUnavailable = errors.New("this diagnostic profile is unavailable in this build")
 )
 
-var allowedScenarios = map[string]bool{"manual": true, "canvas-stress": true, "pdf": true, "large-table": true, "memory-check": true}
+var allowedScenarios = map[string]bool{"manual": true, "pdf": true, "memory-check": true}
 var allowedOperations = map[string]bool{
-	"quotation.load": true, "quotation.save": true, "quotation.autosave": true, "quotation.finalize": true,
-	"template.load": true, "template.save": true, "layout.resolve": true, "preview.generate": true,
-	"pdf.generate": true, "pdf.export": true, "database.read": true, "database.write": true,
+	"quotation.load": true, "quotation.save": true,
+	"database.read": true, "database.write": true,
 	"image.import": true, "image.decode": true, "image.persist": true, "backup.create": true,
-	"backup.restore": true, "canvas.document_load": true, "canvas.undo": true, "canvas.redo": true,
-	"canvas.gesture": true,
+	"backup.restore": true,
 }
-var allowedFrontend = map[string]bool{"canvas.frame_timing": true, "canvas.gesture": true, "preview.render": true}
+var allowedFrontend = map[string]bool{"ui.frame_timing": true}
 
 type collector interface {
 	Capabilities() Capabilities

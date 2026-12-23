@@ -68,7 +68,6 @@ export function QuotationList() {
           sort_by: sortBy,
           sort_desc: sortDesc,
           customer_id: null,
-          template_id: null,
         })
         if (!data) throw new Error('Quotation list unavailable')
         if (active) {

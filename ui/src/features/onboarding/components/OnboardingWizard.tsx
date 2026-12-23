@@ -22,7 +22,6 @@ import { StepBranding } from '../steps/StepBranding'
 import { StepGST } from '../steps/StepGST'
 import { StepBank } from '../steps/StepBank'
 import { StepSignature } from '../steps/StepSignature'
-import { StepDocumentSettings } from '../steps/StepDocumentSettings'
 import { StepBackup } from '../steps/StepBackup'
 
 import { CompleteOnboarding } from '../../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
@@ -40,7 +39,6 @@ const steps = [
   { id: 'gst', title: 'GST & Tax', component: StepGST, fields: ['state', 'gstin'] },
   { id: 'bank', title: 'Bank Details', component: StepBank },
   { id: 'signature', title: 'Signature & Stamp', component: StepSignature },
-  { id: 'settings', title: 'Document Settings', component: StepDocumentSettings },
   { id: 'backup', title: 'Backup Recommendation', component: StepBackup },
 ]
 
@@ -158,12 +156,11 @@ export function OnboardingWizard() {
               {
                 [
                   'Set up your quotation workspace.',
-                  'Enter the business details that appear on your quotations.',
-                  'Choose a logo for your documents.',
+                  'Enter the business details for your company profile.',
+                  'Choose your company logo.',
                   'Set your place of supply for tax calculations.',
                   'Tell customers how to pay you.',
-                  'Add a signature or stamp to your documents.',
-                  'You can start each quotation in two ways.',
+                  'Save a signature or stamp in your profile.',
                   'Keep a copy of your work.',
                 ][currentStep]
               }

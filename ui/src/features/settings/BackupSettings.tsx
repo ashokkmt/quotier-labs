@@ -199,7 +199,10 @@ export function BackupSettings() {
                 try {
                   setAutomatic(await ChooseAutoBackupDirectory())
                 } catch (error) {
-                  if ((error instanceof Error ? error.message : error) !== 'backup location selection cancelled')
+                  if (
+                    (error instanceof Error ? error.message : error) !==
+                    'backup location selection cancelled'
+                  )
                     toast({
                       title: 'Could not configure backup',
                       description: String(error),

@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"quotierlabs/internal/domain/documentformat"
 	"quotierlabs/internal/infrastructure/appidentity"
 	"quotierlabs/internal/infrastructure/apppaths"
 	"quotierlabs/internal/infrastructure/fileutil"
@@ -148,11 +147,10 @@ func ValidatePendingUpdate(paths apppaths.Paths, build appidentity.BuildInfo) er
 		return err
 	}
 	var transaction struct {
-		SchemaVersion       int    `json:"schema_version"`
-		From                string `json:"from"`
-		To                  string `json:"to"`
-		DBSchemaAfter       int    `json:"db_schema_after"`
-		DocumentSchemaAfter int    `json:"document_schema_after"`
+		SchemaVersion int    `json:"schema_version"`
+		From          string `json:"from"`
+		To            string `json:"to"`
+		DBSchemaAfter int    `json:"db_schema_after"`
 	}
 	if json.Unmarshal(raw, &transaction) != nil || transaction.SchemaVersion != 1 || transaction.From == "" || transaction.To == "" {
 		return errors.New("pending update transaction is invalid")
@@ -166,7 +164,7 @@ func ValidatePendingUpdate(paths apppaths.Paths, build appidentity.BuildInfo) er
 	if err != nil {
 		return err
 	}
-	if int64(transaction.DBSchemaAfter) != target || transaction.DocumentSchemaAfter != documentformat.CurrentVersion {
+	if int64(transaction.DBSchemaAfter) != target {
 		return errors.New("installed update schemas do not match its signed transaction")
 	}
 	return nil

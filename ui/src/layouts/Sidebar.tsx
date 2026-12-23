@@ -2,20 +2,11 @@ import { useState } from 'react'
 import { PanelLeftOpen, PanelLeftClose } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { NavLink } from 'react-router-dom'
-import {
-  LayoutDashboard,
-  FileText,
-  LayoutTemplate,
-  Users,
-  Package,
-  Building2,
-  Settings,
-} from 'lucide-react'
+import { LayoutDashboard, FileText, Users, Package, Building2, Settings } from 'lucide-react'
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Quotations', href: '/quotations', icon: FileText },
-  { name: 'Templates', href: '/templates', icon: LayoutTemplate },
   { name: 'Customers', href: '/customers', icon: Users },
   { name: 'Products', href: '/products', icon: Package },
   { name: 'Company', href: '/company', icon: Building2 },

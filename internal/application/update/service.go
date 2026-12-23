@@ -23,7 +23,6 @@ import (
 	"sync"
 	"time"
 
-	"quotierlabs/internal/domain/documentformat"
 	"quotierlabs/internal/infrastructure/appidentity"
 	"quotierlabs/internal/infrastructure/apppaths"
 	appconfig "quotierlabs/internal/infrastructure/config"
@@ -57,7 +56,6 @@ type Manifest struct {
 	MinimumSourceVersion string  `json:"minimum_source_version"`
 	DBSchemaBeforeMin    int     `json:"db_schema_before_min"`
 	DBSchemaAfter        int     `json:"db_schema_after"`
-	DocumentSchemaAfter  int     `json:"document_schema_after"`
 	Critical             bool    `json:"critical"`
 	Assets               []Asset `json:"assets"`
 }
@@ -469,7 +467,7 @@ func (s *Service) StartInstaller() error {
 	transaction := map[string]any{
 		"schema_version": 1, "from": s.build.Version, "to": manifest.Version,
 		"package": filepath.Base(path), "db_schema_after": manifest.DBSchemaAfter,
-		"document_schema_after": manifest.DocumentSchemaAfter, "created_at": time.Now().UTC(),
+		"created_at": time.Now().UTC(),
 	}
 	raw, _ := json.MarshalIndent(transaction, "", "  ")
 	if err := atomicWrite(filepath.Join(s.paths.StateRoot, "update-pending.json"), raw, 0600); err != nil {
@@ -577,10 +575,10 @@ func (s *Service) fetchAndVerifyManifest(ctx context.Context, manifestURL, signa
 	if manifest.FormatVersion != 1 || manifest.AppID != s.build.AppID || manifest.Channel != s.build.Channel {
 		return nil, errors.New("update manifest identity or channel did not match")
 	}
-	if manifest.DBSchemaBeforeMin < 1 || manifest.DBSchemaAfter < manifest.DBSchemaBeforeMin || manifest.DocumentSchemaAfter < 1 {
+	if manifest.DBSchemaBeforeMin < 1 || manifest.DBSchemaAfter < manifest.DBSchemaBeforeMin {
 		return nil, errors.New("update manifest schema compatibility range is invalid")
 	}
-	if s.dbSchema < manifest.DBSchemaBeforeMin || s.dbSchema > manifest.DBSchemaAfter || documentformat.CurrentVersion > manifest.DocumentSchemaAfter {
+	if s.dbSchema < manifest.DBSchemaBeforeMin || s.dbSchema > manifest.DBSchemaAfter {
 		return nil, errors.New("this update is not compatible with the current data schemas")
 	}
 	if _, err := parseSemVersion(manifest.Version); err != nil {

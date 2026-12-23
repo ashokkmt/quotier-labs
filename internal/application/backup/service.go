@@ -27,7 +27,6 @@ type BackupRepo interface {
 type Service struct {
 	backupRepo                                          BackupRepo
 	companyRepo                                         domain.CompanyRepository
-	quotationRepo                                       domain.QuotationRepository
 	customerRepo                                        domain.CustomerRepository
 	settingsRepo                                        domain.SettingsRepository
 	idGenerator                                         domain.IDGenerator
@@ -40,7 +39,6 @@ type Service struct {
 func NewService(
 	backupRepo BackupRepo,
 	companyRepo domain.CompanyRepository,
-	quotationRepo domain.QuotationRepository,
 	customerRepo domain.CustomerRepository,
 	settingsRepo domain.SettingsRepository,
 	idGenerator domain.IDGenerator,
@@ -57,7 +55,6 @@ func NewService(
 	return &Service{
 		backupRepo:    backupRepo,
 		companyRepo:   companyRepo,
-		quotationRepo: quotationRepo,
 		customerRepo:  customerRepo,
 		settingsRepo:  settingsRepo,
 		idGenerator:   idGenerator,
@@ -142,23 +139,21 @@ func (s *Service) CreateBackup(ctx context.Context, destDir string) (info *backu
 		return nil, fmt.Errorf("could not get active company: %w", err)
 	}
 
-	qCount, err := s.quotationRepo.Count(ctx, comp.ID, domain.QuotationListFilter{})
+	customers, err := s.customerRepo.List(ctx, comp.ID, domain.CustomerListFilter{})
 	if err != nil {
 		return nil, err
 	}
-	customers, _ := s.customerRepo.List(ctx, comp.ID, domain.CustomerListFilter{})
 	cCount := len(customers)
 
 	metadata := backup_domain.BackupMetadata{
-		FormatVersion:  1,
-		AppVersion:     s.version,
-		Channel:        s.channel,
-		SchemaVersion:  int(s.schemaVersion),
-		CompanyID:      comp.ID,
-		CompanyName:    comp.Name,
-		CreatedAt:      time.Now(),
-		QuotationCount: qCount,
-		CustomerCount:  cCount,
+		FormatVersion: 1,
+		AppVersion:    s.version,
+		Channel:       s.channel,
+		SchemaVersion: int(s.schemaVersion),
+		CompanyID:     comp.ID,
+		CompanyName:   comp.Name,
+		CreatedAt:     time.Now(),
+		CustomerCount: cCount,
 	}
 
 	filename := fmt.Sprintf("quotierlabs-backup-%s-%s.zip", time.Now().UTC().Format("20060102T150405.000000000Z"), safeFilename(comp.Name))
@@ -173,10 +168,10 @@ func (s *Service) ValidateBackup(ctx context.Context, path string) (*backup_doma
 		return result, err
 	}
 	version := int64(result.Info.Metadata.SchemaVersion)
-	if s.schemaVersion >= 13 && version < 13 {
+	if version < 5 {
 		result.IsValid = false
 		result.Error = "This backup predates PDF quotations. Open it in the original version of Quotier Labs."
-	} else if version > s.schemaVersion {
+	} else if version > s.schemaVersion && !(version == 13 && s.schemaVersion == 5) {
 		result.IsValid = false
 		result.Error = "This backup was created by a newer Quotier Labs database version. Install that version before restoring it."
 	}

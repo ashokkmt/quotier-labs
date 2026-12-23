@@ -46,7 +46,7 @@ unsigned-release-macos unsigned-release-windows:
 	@node scripts/bash.mjs scripts/package-$(subst -release,,$@).sh
 
 perf-bench:
-	go test -bench=. -benchmem ./internal/infrastructure/pdf
+	go test -bench=. -benchmem ./internal/infrastructure/quotationpdf
 
 perf-size:
 	node scripts/perf/report-size.mjs apps/desktop/build/bin

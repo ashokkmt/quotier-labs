@@ -21,16 +21,10 @@ func TestNewDBMigratesThroughStagedGeneration(t *testing.T) {
 	if err := goose.SetDialect("sqlite3"); err != nil {
 		t.Fatal(err)
 	}
-	if err := goose.UpTo(sqlDB, ".", 10); err != nil {
+	if err := goose.UpTo(sqlDB, ".", 3); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := sqlDB.Exec(`INSERT INTO companies (id, name, currency, is_active, created_at, updated_at, version) VALUES ('company-test', 'Migration Fixture', 'INR', 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := sqlDB.Exec(`INSERT INTO section_definitions (id, name, schema, schema_version, is_builtin, created_at, updated_at, version) VALUES ('legacy-section', 'Legacy', '{}', 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1)`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := sqlDB.Exec("INSERT INTO quotations(id,company_id,number,status,document,schema_version,created_at,updated_at) VALUES ('editor-1','company-test','QT-1','DRAFT','{}',6,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"); err != nil {
 		t.Fatal(err)
 	}
 	_ = sqlDB.Close()
@@ -44,16 +38,8 @@ func TestNewDBMigratesThroughStagedGeneration(t *testing.T) {
 	if err := migrated.Raw(`SELECT name FROM companies WHERE id = 'company-test'`).Scan(&name).Error; err != nil || name != "Migration Fixture" {
 		t.Fatalf("staged migration lost existing data: name=%q err=%v", name, err)
 	}
-	var editorRows, pdfRows int
-	if err := migrated.Raw("SELECT (SELECT count(*) FROM editor_quotations WHERE id='editor-1'), (SELECT count(*) FROM quotations)").Row().Scan(&editorRows, &pdfRows); err != nil || editorRows != 1 || pdfRows != 0 {
-		t.Fatalf("expected isolated editor data and empty PDF table, got %d and %d: %v", editorRows, pdfRows, err)
-	}
-	var sectionTableCount int64
-	if err := migrated.Raw(`SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'section_definitions'`).Scan(&sectionTableCount).Error; err != nil {
+	if err := migrated.Exec("SELECT pdf_key FROM quotations").Error; err != nil {
 		t.Fatal(err)
-	}
-	if sectionTableCount != 0 {
-		t.Fatal("legacy section_definitions table still exists after migration 011")
 	}
 	rollbacks, _ := filepath.Glob(path + ".rollback-*")
 	if len(rollbacks) != 1 {
@@ -74,5 +60,67 @@ func TestNewDBRejectsNewerSchema(t *testing.T) {
 	_ = sqlDB.Close()
 	if _, err := NewDB(path); err == nil {
 		t.Fatal("expected newer schema to be rejected")
+	}
+}
+
+func TestPreviousPDFDatabase(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.sqlite3")
+	db, err := NewDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, _ := db.DB()
+	defer conn.Close()
+	// The earlier company schema appended business details after the audit columns.
+	_, err = conn.Exec(`
+ALTER TABLE companies DROP COLUMN state;
+ALTER TABLE companies ADD COLUMN state TEXT;
+INSERT INTO companies(id,name,state,bank_details,created_at,updated_at) VALUES ('c','Example','MH','bank',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT INTO customers(id,company_id,name,created_at,updated_at) VALUES ('u','c','Customer',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT INTO quotations(id,company_id,customer_id,number,subject,issue_date,pdf_key,pdf_name,grand_total,created_at,updated_at)
+VALUES ('q','c','u','Q1','Test','2026-06-29','key','test.pdf',101,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+CREATE TABLE unused(id TEXT);
+INSERT INTO goose_db_version(version_id,is_applied) VALUES(13,1);
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn.Close()
+	for range 2 {
+		migrated, err := NewDB(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sqlDB, _ := migrated.DB()
+		defer sqlDB.Close()
+		var count int
+		if err := sqlDB.QueryRow("SELECT count(*) FROM quotations q JOIN companies c ON c.id=q.company_id WHERE q.pdf_key='key' AND q.grand_total=101 AND c.state='MH' AND c.bank_details='bank'").Scan(&count); err != nil || count != 1 || migrated.Migrator().HasTable("unused") {
+			t.Fatalf("business data copy: count %d, %v", count, err)
+		}
+		if v, err := CurrentSchemaVersion(sqlDB); err != nil || v != 5 {
+			t.Fatalf("schema %d: %v", v, err)
+		}
+		sqlDB.Close()
+	}
+	copies, _ := filepath.Glob(path + ".rollback-*")
+	if len(copies) != 1 {
+		t.Fatalf("expected one rollback copy: %v", copies)
+	}
+}
+
+func TestVersionCollisionRefusesIncompatibleData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.sqlite3")
+	db, err := NewDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, _ := db.DB()
+	defer conn.Close()
+	if _, err := conn.Exec("ALTER TABLE companies DROP COLUMN bank_details"); err != nil {
+		t.Fatal(err)
+	}
+	conn.Close()
+	if _, err := NewDB(path); err == nil {
+		t.Fatal("opened an incompatible database with a matching version")
 	}
 }

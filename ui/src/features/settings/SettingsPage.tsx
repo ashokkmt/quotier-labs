@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react'
 import { BackupSettings } from './BackupSettings'
-import { GetAppInfo, GetPreferences, SetDensity } from '../../../bindings/quotierlabs/internal/transport/wails/apphandler'
+import {
+  GetAppInfo,
+  GetPreferences,
+  SetDensity,
+} from '../../../bindings/quotierlabs/internal/transport/wails/apphandler'
 import { Building2, Palette } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/hooks/use-theme'

@@ -7,55 +7,28 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as quotation$0 from "../../application/quotation/models.js";
+import * as quotation$1 from "../../application/quotation/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as template$0 from "../../application/template/models.js";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as quotation$1 from "../../domain/quotation/models.js";
+import * as quotation$0 from "../../domain/quotation/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as quotationpdf$0 from "../../infrastructure/quotationpdf/models.js";
 
-export function CreateQuotationDraft(input: quotation$0.QuotationCreateDTO): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(78262116, input);
-}
-
 export function DeletePDFQuotation(id: string, version: number): $CancellablePromise<void> {
     return $Call.ByID(1059601098, id, version);
-}
-
-export function DeleteQuotation(id: string): $CancellablePromise<void> {
-    return $Call.ByID(4169531900, id);
 }
 
 export function DownloadQuotationPDF(id: string): $CancellablePromise<string> {
     return $Call.ByID(4264004457, id);
 }
 
-export function DuplicateQuotation(id: string): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(1857666016, id);
-}
-
-export function FinalizeQuotation(id: string): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(1139539511, id);
-}
-
-export function GetPDFQuotation(id: string): $CancellablePromise<quotation$1.Record | null> {
+export function GetPDFQuotation(id: string): $CancellablePromise<quotation$0.Record | null> {
     return $Call.ByID(140481159, id);
 }
 
-export function GetQuotation(id: string): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(2170668575, id);
-}
-
-export function ListPDFQuotations(input: quotation$0.QuotationListFilterDTO): $CancellablePromise<quotationpdf$0.Page | null> {
+export function ListPDFQuotations(input: quotation$1.QuotationListFilterDTO): $CancellablePromise<quotationpdf$0.Page | null> {
     return $Call.ByID(1776089734, input);
-}
-
-export function ListQuotations(filter: quotation$0.QuotationListFilterDTO): $CancellablePromise<quotation$0.QuotationListResponse | null> {
-    return $Call.ByID(2080267470, filter);
 }
 
 export function OpenQuotationPDF(quotationID: string): $CancellablePromise<void> {
@@ -70,38 +43,14 @@ export function ReadQuotationPDF(quotationID: string): $CancellablePromise<quota
     return $Call.ByID(2061033333, quotationID);
 }
 
-export function RecalculateQuotation(id: string): $CancellablePromise<quotation$0.CalculationResultDTO | null> {
-    return $Call.ByID(1462338318, id);
-}
-
-export function SaveAsTemplate(input: quotation$0.SaveAsTemplateDTO): $CancellablePromise<template$0.TemplateDTO | null> {
-    return $Call.ByID(3166768482, input);
-}
-
-export function SavePDFQuotation(input: quotation$1.Record, file: quotationpdf$0.Attachment | null): $CancellablePromise<quotation$1.Record | null> {
+export function SavePDFQuotation(input: quotation$0.Record, file: quotationpdf$0.Attachment | null): $CancellablePromise<quotation$0.Record | null> {
     return $Call.ByID(1023409712, input, file);
-}
-
-export function SaveQuotationDocument(input: quotation$0.QuotationUpdateDocumentDTO): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(4024351031, input);
 }
 
 export function SelectQuotationPDF(): $CancellablePromise<quotationpdf$0.Attachment | null> {
     return $Call.ByID(4029150781);
 }
 
-export function UpdatePDFQuotation(input: quotation$1.Record): $CancellablePromise<quotation$1.Record | null> {
+export function UpdatePDFQuotation(input: quotation$0.Record): $CancellablePromise<quotation$0.Record | null> {
     return $Call.ByID(1044047276, input);
-}
-
-export function UpdateQuotationCustomer(input: quotation$0.QuotationUpdateCustomerDTO): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(1865793750, input);
-}
-
-export function UpdateQuotationExpectedTotal(input: quotation$0.QuotationUpdateExpectedTotalDTO): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(2558682756, input);
-}
-
-export function UpdateQuotationStatus(id: string, status: string): $CancellablePromise<quotation$0.QuotationDTO | null> {
-    return $Call.ByID(174829200, id, status);
 }

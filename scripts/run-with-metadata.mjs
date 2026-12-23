@@ -41,7 +41,7 @@ try {
     generate('build-assets', '-silent', '-dir', tmp, '-name', 'quotierlabs', '-binaryname', 'quotierlabs',
       '-productcompany', company, '-productname', name, '-productversion', version,
       '-productidentifier', id, '-productcopyright', copyright, '-productdescription', name,
-      '-productcomments', 'Offline-first professional quotation and PDF editor')
+      '-productcomments', 'Offline-first PDF quotation management')
     const manifest = readFileSync('build/windows/wails.exe.manifest', 'utf8')
       .replace('{{.Info.ProductVersion}}.0', version).replace('com.quotierlabs.QuotierLabs.Dev', id)
     writeFileSync(tmp + '/manifest.xml', manifest)
@@ -68,7 +68,7 @@ try {
       '-windowsfilename', tmp + '/icon.ico')
     const plist = readFileSync('build/darwin/Info.plist', 'utf8')
       .replaceAll('{{.Info.ProductName}}', name).replace('{{.OutputFilename}}', 'quotierlabs')
-      .replace('{{.Info.Copyright}}', copyright).replace('{{.Info.Comments}}', 'Offline-first professional quotation and PDF editor')
+      .replace('{{.Info.Copyright}}', copyright).replace('{{.Info.Comments}}', 'Offline-first PDF quotation management')
       .replace('com.quotierlabs.QuotierLabs.Dev', id)
       .replace(/(<key>CFBundleVersion<\/key><string>)[^<]+/, (_, prefix) => prefix + build)
       .replace(/(<key>CFBundleShortVersionString<\/key><string>)[^<]+/, (_, prefix) => prefix + platformVersion)

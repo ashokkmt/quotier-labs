@@ -9,7 +9,6 @@ import (
 	"runtime"
 	"testing"
 
-	"quotierlabs/internal/domain/documentformat"
 	"quotierlabs/internal/infrastructure/appidentity"
 	"quotierlabs/internal/infrastructure/apppaths"
 	appconfig "quotierlabs/internal/infrastructure/config"
@@ -37,7 +36,7 @@ func TestSignedCandidateCanBeSkippedAndFeedCannotMoveBackward(t *testing.T) {
 	service := NewService(appidentity.BuildInfo{
 		AppID: appidentity.AppID, Version: "1.0.0", Channel: "production", Production: true, UpdatesEnabled: true,
 		ReleasePublicKey: base64.StdEncoding.EncodeToString(public), Repository: "owner/repo",
-	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, preferences, 10)
+	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, preferences, 5)
 	provider := signedProvider(t, private, "2.0.0")
 	service.provider = provider
 
@@ -66,7 +65,7 @@ func TestManifestSignatureFailureIsNotAccepted(t *testing.T) {
 	service := NewService(appidentity.BuildInfo{
 		AppID: appidentity.AppID, Version: "1.0.0", Channel: "production", Production: true, UpdatesEnabled: true,
 		ReleasePublicKey: base64.StdEncoding.EncodeToString(public), Repository: "owner/repo",
-	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, appconfig.NewStore(root+"/settings.json"), 10)
+	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, appconfig.NewStore(root+"/settings.json"), 5)
 	service.provider = signedProvider(t, unrelated, "2.0.0")
 	result, err := service.Check(context.Background())
 	if err != nil || result.Status != "up-to-date" {
@@ -79,7 +78,7 @@ func TestUnsignedReleaseOnlyOffersManualGitHubUpdate(t *testing.T) {
 	service := NewService(appidentity.BuildInfo{
 		AppID: appidentity.AppID, Version: "1.0.0", Channel: "production", Production: true,
 		ManualUpdates: true, Repository: "owner/repo",
-	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, appconfig.NewStore(root+"/settings.json"), 10)
+	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, appconfig.NewStore(root+"/settings.json"), 5)
 	service.provider = &fakeProvider{releases: []Release{{
 		TagName: "v1.1.0", HTMLURL: "https://github.com/owner/repo/releases/tag/v1.1.0",
 		Body: "Changes", PublishedAt: "2026-09-01T00:00:00Z",
@@ -101,7 +100,7 @@ func TestManualUpdateRespectsReleaseChannel(t *testing.T) {
 	root := t.TempDir()
 	service := NewService(appidentity.BuildInfo{
 		Version: "1.0.0-beta.1", Channel: "beta", Production: true, ManualUpdates: true, Repository: "owner/repo",
-	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, appconfig.NewStore(root+"/settings.json"), 10)
+	}, apppaths.Paths{CacheRoot: root, StateRoot: root}, appconfig.NewStore(root+"/settings.json"), 5)
 	service.provider = &fakeProvider{releases: []Release{
 		{TagName: "v2.0.0", HTMLURL: "https://github.com/owner/repo/releases/tag/v2.0.0"},
 		{TagName: "v1.0.0-beta.2", Prerelease: true, HTMLURL: "https://example.invalid/release"},
@@ -120,8 +119,8 @@ func signedProvider(t *testing.T, key ed25519.PrivateKey, version string) *fakeP
 	packageKind := map[string]string{"darwin": "pkg", "windows": "nsis", "linux": "deb"}[runtime.GOOS]
 	manifest := Manifest{
 		FormatVersion: 1, AppID: appidentity.AppID, Channel: "production", Version: version,
-		MinimumSourceVersion: "1.0.0", DBSchemaBeforeMin: 9, DBSchemaAfter: 10,
-		DocumentSchemaAfter: documentformat.CurrentVersion, Assets: []Asset{{OS: runtime.GOOS, Arch: runtime.GOARCH, Package: packageKind, URL: "https://github.com/update-package", Size: 100, SHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+		MinimumSourceVersion: "1.0.0", DBSchemaBeforeMin: 5, DBSchemaAfter: 6,
+		Assets: []Asset{{OS: runtime.GOOS, Arch: runtime.GOARCH, Package: packageKind, URL: "https://github.com/update-package", Size: 100, SHA256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
 	}
 	raw, err := json.Marshal(manifest)
 	if err != nil {

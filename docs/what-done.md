@@ -3,7 +3,7 @@
 > Historical handoff. Use the [README](../README.md#development-guide) for current commands
 > and [release steps](release-steps.md) for distribution. Linux packaging is deferred.
 
-This document explains the desktop runtime and release system now implemented in Quotier Labs. It is both an engineering handoff and an operator runbook. It covers development runs, installed application data, backup and recovery, version injection, signed native packages, the GitHub release workflow, in-app updates, database migrations, and the V5-only document boundary.
+This document explains the desktop runtime and release system now implemented in Quotier Labs. It is both an engineering handoff and an operator runbook. It covers development runs, installed application data, backup and recovery, version injection, signed native packages, the GitHub release workflow, in-app updates, database migrations and managed quotation PDFs.
 
 ## 1. System outcome
 
@@ -40,7 +40,6 @@ The application now has:
 - native Windows, macOS, and Debian release packaging scripts;
 - a multi-platform GitHub Actions release workflow that creates a draft release;
 - an explicit migration screen for databases created by the former CWD-based desktop runtime;
-- schema V5 as the only supported editor, persistence, template, preview, and PDF document model.
 
 ## 2. Application identity and versions
 
@@ -153,7 +152,6 @@ Each signed update manifest declares:
 - the oldest app version allowed to install it directly;
 - the oldest database schema it accepts;
 - its resulting database schema;
-- its resulting document schema.
 
 If a future release adds migration `011`, the new binary ships all migrations through `011`. Set `QUOTIER_MINIMUM_DB_SCHEMA` to the oldest schema actually tested for that release. The manifest generator calculates the resulting schema from the migration filenames. The first launch after installation migrates exactly once through the staged path above.
 
@@ -172,7 +170,7 @@ Automatic backup is opt-in and requires an explicit absolute directory. It runs 
 
 Recovery checkpoints moved from WebView-only storage into the application state root using atomic writes. Theme and density are persisted in native configuration; browser storage is only a first-paint cache.
 
-JSON logs rotate at 10 MiB with five retained generations. Development also logs readable debug output to the terminal. Local crash metadata is bounded and path-redacted. Diagnostics export is user-initiated and contains build metadata, logs, and crash records only—never the database, quotation content, recovery documents, or images.
+JSON logs rotate at 10 MiB with five retained generations. Development also logs readable debug output to the terminal. Local crash metadata is bounded and path-redacted. Diagnostics export is user-initiated and contains build metadata, logs, and crash records only—never the database, quotation content, or images.
 
 ## 7. In-app updater behavior
 
@@ -203,7 +201,7 @@ An update is not a candidate merely because GitHub serves it. The app requires:
 2. an Ed25519-signed `quotierlabs-update.json`;
 3. exact application ID and channel;
 4. strict SemVer and no feed downgrade below the last observed signed version;
-5. compatible source/database/document schema ranges;
+5. compatible source/database schema ranges;
 6. an exact OS, architecture, and package-kind match;
 7. the signed asset size and SHA-256 digest;
 8. native package verification before enabling Install.
@@ -218,7 +216,7 @@ Before native installation, the app stops automatic backup and creates a verifie
 - macOS opens a Developer ID Installer-signed, notarized, stapled PKG. The system installer replaces the application bundle in `/Applications`; Application Support data is outside the bundle and remains untouched. The DMG remains the normal manual-install artifact.
 - Linux opens the signed-manifest-verified Debian package in the system package UI. The package manager replaces `/usr` files and leaves all XDG user data untouched.
 
-The new executable validates that its embedded database/document schema targets match the pending signed transaction before migration. After dependencies, repositories, handlers, and UI runtime start successfully, it marks the update healthy, clears the pending transaction, and shows a one-time “Updated to…” notice.
+The new executable validates that its embedded database schema targets match the pending signed transaction before migration. After dependencies, repositories, handlers, and UI runtime start successfully, it marks the update healthy, clears the pending transaction, and shows a one-time “Updated to…” notice.
 
 The macOS adapter intentionally uses the native signed PKG/System Installer contract rather than silently replacing the live bundle. It delivers the requested in-app check/download/verify flow while retaining explicit OS authorization and package receipts. It does not embed Sparkle or perform an unattended bundle swap.
 
@@ -371,23 +369,7 @@ Local unsigned builds are development builds and intentionally cannot self-updat
 
 If the in-app check is unavailable, a user may manually download the matching published Windows installer, macOS DMG/PKG, or Debian package and install it over the same channel. The package replaces only installed application files; the next launch reuses the existing channel data root and performs the same staged migrations. Never copy a new executable over a running installation and never move a beta database into production by hand—use a verified Quotier backup/import.
 
-## 13. Legacy builder and compatibility removal
-
-The old frontend builder, recursive canvas components, command stack, section library UI/routes,
-V1–V4 schemas and migration service, legacy PDF layout engine, section repository, section seeds,
-and automatic migration endpoint were removed after the product owner confirmed there is no legacy
-template/document support requirement.
-
-All application boundaries now fail closed on anything except a strictly valid schema V5 document:
-template create/update, quotation save/finalize/recalculate, frontend loading, diagnostics, preview,
-and PDF export. The built-in template is a valid blank A4 V5 document.
-
-Historical numbered SQL migrations remain immutable so an existing installation can still replay
-its database history safely. Migration `011_drop_legacy_section_definitions.sql` removes the obsolete
-table from both upgraded and newly created databases. This is database migration continuity, not a
-runtime legacy engine.
-
-## 14. Verification completed in this implementation
+## 13. Verification completed in this implementation
 
 - complete Go test suite passed;
 - complete Go race suite passed;

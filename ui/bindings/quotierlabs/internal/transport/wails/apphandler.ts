@@ -8,17 +8,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as config$0 from "../../infrastructure/config/models.js";
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as recovery$0 from "../../infrastructure/recovery/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
-
-export function ClearRecovery(id: string): $CancellablePromise<void> {
-    return $Call.ByID(1514731586, id);
-}
 
 export function ConsumeUpdateNotice(): $CancellablePromise<string> {
     return $Call.ByID(3921610275);
@@ -29,7 +22,7 @@ export function ConsumeUpdateNotice(): $CancellablePromise<string> {
  * build metadata and capability flags. Timing/error evidence is exported from
  * an explicit diagnostics recording; raw logs can contain user context and are
  * intentionally excluded. It never includes the database, quotation content,
- * managed images, or recovery checkpoints.
+ * or managed images.
  */
 export function ExportDiagnostics(): $CancellablePromise<string> {
     return $Call.ByID(478633234);
@@ -43,20 +36,12 @@ export function GetPreferences(): $CancellablePromise<config$0.Preferences> {
     return $Call.ByID(2307013202);
 }
 
-export function LoadRecovery(id: string): $CancellablePromise<recovery$0.Checkpoint | null> {
-    return $Call.ByID(3388138327, id);
-}
-
 export function RecordUpdateCheck(): $CancellablePromise<void> {
     return $Call.ByID(1666079024);
 }
 
 export function SavePreferences(value: config$0.Preferences): $CancellablePromise<void> {
     return $Call.ByID(2157902089, value);
-}
-
-export function SaveRecovery(id: string, rawDocument: string): $CancellablePromise<void> {
-    return $Call.ByID(441303082, id, rawDocument);
 }
 
 export function SetAutomaticUpdates(value: boolean): $CancellablePromise<void> {

@@ -8,7 +8,10 @@ import {
 } from '@/components/ui/dialog'
 import { CustomerForm } from '../../features/customers/CustomerForm'
 import { useToast } from '@/hooks/use-toast'
-import { CreateCustomer, UpdateCustomer } from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
+import {
+  CreateCustomer,
+  UpdateCustomer,
+} from '../../../bindings/quotierlabs/internal/transport/wails/customerhandler'
 import type * as customer from '../../../bindings/quotierlabs/internal/application/customer/models'
 
 interface CustomerCreateDialogProps {

@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
@@ -62,7 +63,7 @@ func setupPDF(t *testing.T) (apppaths.Paths, *quotationpdf.Store, *Service, *Aut
 	companies := sqlite.NewCompanyRepository(db)
 	schema, err := sqlite.TargetSchemaVersion()
 	must(t, err)
-	svc := NewService(infra.NewSQLiteBackupService(db, p), companies, sqlite.NewQuotationRepository(db), sqlite.NewCustomerRepository(db), settings, ids, p.DBPath(), appidentity.BuildInfo{Channel: "development"}, p, schema)
+	svc := NewService(infra.NewSQLiteBackupService(db, p), companies, sqlite.NewCustomerRepository(db), settings, ids, p.DBPath(), appidentity.BuildInfo{Channel: "development"}, p, schema)
 	return p, quotationpdf.NewStore(db, p, ids), svc, NewAutoBackupManager(zap.NewNop(), svc, settings, companies)
 }
 
@@ -157,11 +158,10 @@ func TestQuotationPDFBackupAndRecovery(t *testing.T) {
 	file := testPDF(t, 2)
 	q, err := store.Save(ctx, "co", quotation.Record{CustomerID: "customer", Subject: "Crane", GrandTotal: 100}, file)
 	must(t, err)
-	legacy := filepath.Join(p.TempRoot, "pre-pdf.zip")
-	_, err = svc.backupRepo.CreateBackup(ctx, legacy, backupdomain.BackupMetadata{FormatVersion: 1, SchemaVersion: 12}, p.AssetsRoot())
-	must(t, err)
-	if err := svc.RestoreBackup(ctx, legacy); err == nil {
-		t.Fatal("pre-PDF backup promoted")
+	legacy := filepath.Join(p.TempRoot, "incompatible.zip")
+	_, err = svc.backupRepo.CreateBackup(ctx, legacy, backupdomain.BackupMetadata{FormatVersion: 1, SchemaVersion: 4}, p.AssetsRoot())
+	if err == nil {
+		t.Fatal("backup created with mismatched schema metadata")
 	}
 	info, err := svc.CreateBackup(ctx, p.BackupRoot)
 	must(t, err)
@@ -187,7 +187,17 @@ func TestQuotationPDFBackupAndRecovery(t *testing.T) {
 	}
 	// Retention must leave older applications' backups alone even after the age limit.
 	oldArchive := filepath.Join(p.BackupRoot, "quotierlabs-backup-original.zip")
-	must(t, os.Rename(legacy, oldArchive))
+	other, _, older, _ := setupPDF(t)
+	prior, err := sql.Open("sqlite3", other.DBPath())
+	must(t, err)
+	_, err = prior.Exec("DELETE FROM goose_db_version WHERE version_id>4")
+	must(t, err)
+	must(t, prior.Close())
+	_, err = older.backupRepo.CreateBackup(ctx, oldArchive, backupdomain.BackupMetadata{FormatVersion: 1, SchemaVersion: 4}, other.AssetsRoot())
+	must(t, err)
+	if err := svc.RestoreBackup(ctx, oldArchive); err == nil {
+		t.Fatal("incompatible backup promoted")
+	}
 	oldDate := time.Now().AddDate(0, 0, -45)
 	must(t, os.Chtimes(oldArchive, oldDate, oldDate))
 	svc.PruneAutomaticBackups(ctx, p.BackupRoot)

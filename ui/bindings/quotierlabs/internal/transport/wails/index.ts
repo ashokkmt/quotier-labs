@@ -6,11 +6,8 @@ import * as BackupHandler from "./backuphandler.js";
 import * as CompanyHandler from "./companyhandler.js";
 import * as CustomerHandler from "./customerhandler.js";
 import * as DiagnosticsHandler from "./diagnosticshandler.js";
-import * as DocumentHandler from "./documenthandler.js";
-import * as ExportHandler from "./exporthandler.js";
 import * as LegacyHandler from "./legacyhandler.js";
 import * as QuotationHandler from "./quotationhandler.js";
-import * as TemplateHandler from "./templatehandler.js";
 import * as UpdateHandler from "./updatehandler.js";
 export {
     AppHandler,
@@ -18,15 +15,11 @@ export {
     CompanyHandler,
     CustomerHandler,
     DiagnosticsHandler,
-    DocumentHandler,
-    ExportHandler,
     LegacyHandler,
     QuotationHandler,
-    TemplateHandler,
     UpdateHandler
 };
 
 export type {
-    AppInfo,
-    DocumentFontDTO
+    AppInfo
 } from "./models.js";

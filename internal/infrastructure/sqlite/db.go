@@ -17,7 +17,7 @@ import (
 // required PRAGMAs, and runs all pending schema migrations. The migrations
 // are embedded in the binary, so no external file paths are needed.
 func NewDB(dsn string) (*gorm.DB, error) {
-	if err := migrateStaged(dsn); err != nil {
+	if err := MigrateStaged(dsn); err != nil {
 		return nil, err
 	}
 	logLevel := logger.Warn
@@ -56,10 +56,10 @@ func NewDB(dsn string) (*gorm.DB, error) {
 	return db, nil
 }
 
-// migrateStaged applies pending migrations to a consistent database copy and
+// MigrateStaged applies pending migrations to a consistent database copy and
 // promotes it only after integrity checks. The original generation is retained
 // as a rollback snapshot instead of being partially modified in place.
-func migrateStaged(dsn string) error {
+func MigrateStaged(dsn string) error {
 	info, err := os.Stat(dsn)
 	if errorsIsNotExist(err) || (err == nil && info.Size() == 0) {
 		return nil
@@ -80,8 +80,23 @@ func migrateStaged(dsn string) error {
 	if err != nil {
 		return err
 	}
-	if current > target {
+	// The previous development build had 13 migrations. Only its PDF schema can be rebased.
+	var previousPDF bool
+	if current == 13 && target == 5 {
+		if err := source.QueryRow(`SELECT EXISTS (
+ SELECT 1 FROM pragma_table_info('companies')
+ WHERE name='state' AND cid>(SELECT cid FROM pragma_table_info('companies') WHERE name='deleted_at')
+) AND EXISTS (SELECT 1 FROM pragma_table_info('quotations') WHERE name='pdf_key')`).Scan(&previousPDF); err != nil {
+			return err
+		}
+	}
+	if current > target && !previousPDF {
 		return fmt.Errorf("database schema %d is newer than this application supports (%d)", current, target)
+	}
+	if current > 0 {
+		if _, err := source.Exec("SELECT bank_details FROM companies LIMIT 0"); err != nil {
+			return fmt.Errorf("incompatible development database, use a fresh data directory: %w", err)
+		}
 	}
 	if current == target {
 		return nil
@@ -106,9 +121,11 @@ func migrateStaged(dsn string) error {
 	_ = stage.Close()
 	_ = os.Remove(stagePath)
 	defer os.Remove(stagePath)
-	escaped := strings.ReplaceAll(stagePath, "'", "''")
-	if _, err := source.Exec("VACUUM INTO '" + escaped + "'"); err != nil {
-		return fmt.Errorf("stage database migration: %w", err)
+	if !previousPDF {
+		escaped := strings.ReplaceAll(stagePath, "'", "''")
+		if _, err := source.Exec("VACUUM INTO '" + escaped + "'"); err != nil {
+			return fmt.Errorf("stage database migration: %w", err)
+		}
 	}
 	staged, err := sql.Open("sqlite3", stagePath)
 	if err != nil {
@@ -117,6 +134,12 @@ func migrateStaged(dsn string) error {
 	if err := RunMigrations(staged); err != nil {
 		_ = staged.Close()
 		return fmt.Errorf("migrate staged database: %w", err)
+	}
+	if previousPDF {
+		if err := copyPDFData(staged, dsn); err != nil {
+			_ = staged.Close()
+			return fmt.Errorf("stage previous PDF data: %w", err)
+		}
 	}
 	var integrity string
 	if err := staged.QueryRow(`PRAGMA integrity_check`).Scan(&integrity); err != nil || integrity != "ok" {
@@ -129,6 +152,7 @@ func migrateStaged(dsn string) error {
 		if rows.Next() {
 			foreignKeyViolations = 1
 		}
+		err = rows.Err()
 		_ = rows.Close()
 	}
 	if err != nil || foreignKeyViolations != 0 {
@@ -156,3 +180,25 @@ func migrateStaged(dsn string) error {
 }
 
 func errorsIsNotExist(err error) bool { return err != nil && os.IsNotExist(err) }
+
+// Copy only the current business tables. Read column names from the fresh schema because the company fields moved.
+func copyPDFData(db *sql.DB, source string) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec("ATTACH DATABASE ? AS prior", source); err != nil {
+		return err
+	}
+	for _, table := range []string{"companies", "settings", "customers", "number_sequences", "quotations"} {
+		var columns string
+		if err = tx.QueryRow("SELECT group_concat(name) FROM pragma_table_info(?, 'main')", table).Scan(&columns); err != nil {
+			return err
+		}
+		if _, err = tx.Exec("INSERT INTO main." + table + " (" + columns + ") SELECT " + columns + " FROM prior." + table); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}

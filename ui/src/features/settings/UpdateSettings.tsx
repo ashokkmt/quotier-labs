@@ -32,7 +32,7 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
   const [lastChecked, setLastChecked] = useState('')
   const [progress, setProgress] = useState({ percent: 0, stage: '' })
 
-  useEffect(() => Events.On('update-progress', event => setProgress(event.data)), [])
+  useEffect(() => Events.On('update-progress', (event) => setProgress(event.data)), [])
 
   const check = useCallback(
     async (quiet = false) => {

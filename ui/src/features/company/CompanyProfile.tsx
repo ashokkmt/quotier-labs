@@ -9,7 +9,10 @@ import { onboardingSchema, type OnboardingData } from '../onboarding/schemas/onb
 import { StepCompanyInfo } from '../onboarding/steps/StepCompanyInfo'
 import { StepGST } from '../onboarding/steps/StepGST'
 import { StepBank } from '../onboarding/steps/StepBank'
-import { GetActiveCompany, UpdateCompany } from '../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
+import {
+  GetActiveCompany,
+  UpdateCompany,
+} from '../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
 import { toCompanyPayload } from './companyPayload'
 
 export function CompanyProfile() {

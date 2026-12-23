@@ -11,7 +11,6 @@ import (
 type Service struct {
 	companyService *company.Service
 	txManager      domain.TxManager
-	templatesRepo  domain.TemplateRepository
 	sequencesRepo  domain.NumberSequenceRepository
 	idGen          domain.IDGenerator
 }
@@ -19,14 +18,12 @@ type Service struct {
 func NewService(
 	companyService *company.Service,
 	txManager domain.TxManager,
-	templatesRepo domain.TemplateRepository,
 	sequencesRepo domain.NumberSequenceRepository,
 	idGen domain.IDGenerator,
 ) *Service {
 	return &Service{
 		companyService: companyService,
 		txManager:      txManager,
-		templatesRepo:  templatesRepo,
 		sequencesRepo:  sequencesRepo,
 		idGen:          idGen,
 	}
@@ -61,42 +58,6 @@ func (s *Service) CompleteOnboarding(ctx context.Context, input company.CompanyC
 	}
 	if err := s.sequencesRepo.Create(txCtx, seq); err != nil {
 		return err
-	}
-
-	// Seed built-in templates
-	builtinTmpls, err := s.templatesRepo.ListBuiltins(txCtx)
-	if err != nil {
-		return err
-	}
-
-	existingBuiltins := make(map[string]bool, len(builtinTmpls))
-	for _, tmpl := range builtinTmpls {
-		existingBuiltins[tmpl.Name] = true
-	}
-	for _, tmpl := range BuiltinTemplates {
-		if existingBuiltins[tmpl.Name] {
-			continue
-		}
-		newTmpl := tmpl
-		newTmpl.ID = s.idGen.Generate()
-		newTmpl.CreatedAt = time.Now().UTC()
-		newTmpl.UpdatedAt = time.Now().UTC()
-		newTmpl.Version = 1
-		if err := s.templatesRepo.Create(txCtx, &newTmpl); err != nil {
-			return err
-		}
-
-		tv := &domain.TemplateVersion{
-			ID:            s.idGen.Generate(),
-			TemplateID:    newTmpl.ID,
-			Version:       newTmpl.CurrentVersion,
-			Layout:        newTmpl.Layout,
-			SchemaVersion: newTmpl.SchemaVersion,
-			CreatedAt:     newTmpl.CreatedAt,
-		}
-		if err := s.templatesRepo.CreateVersion(txCtx, tv); err != nil {
-			return err
-		}
 	}
 
 	return s.txManager.Commit(txCtx)

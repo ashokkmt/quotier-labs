@@ -48,7 +48,6 @@ const manifest = {
   minimum_source_version: process.env.QUOTIER_MINIMUM_SOURCE_VERSION,
   db_schema_before_min: minimumDBSchema,
   db_schema_after: dbSchema,
-  document_schema_after: 5,
   critical: process.env.QUOTIER_CRITICAL_UPDATE === '1',
   assets,
 }

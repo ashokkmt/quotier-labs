@@ -42,12 +42,11 @@ func setupTestDB(t *testing.T) *gorm.DB {
 func TestCompleteOnboarding(t *testing.T) {
 	db := setupTestDB(t)
 	compRepo := infra_sqlite.NewCompanyRepository(db)
-	tmplRepo := infra_sqlite.NewTemplateRepository(db)
 	txManager := infra_sqlite.NewGormTxManager(db)
 	idGen := infra_id.NewULIDGenerator()
 
 	compSvc := company.NewService(compRepo, idGen)
-	svc := onboarding.NewService(compSvc, txManager, tmplRepo, infra_sqlite.NewNumberSequenceRepository(db), idGen)
+	svc := onboarding.NewService(compSvc, txManager, infra_sqlite.NewNumberSequenceRepository(db), idGen)
 
 	ctx := context.Background()
 	state := "MH"
@@ -66,15 +65,8 @@ func TestCompleteOnboarding(t *testing.T) {
 		t.Fatalf("expected IsFirstRun false")
 	}
 
-	tmpl, _ := tmplRepo.ListBuiltins(ctx)
-	if len(tmpl) != len(onboarding.BuiltinTemplates) {
-		t.Fatalf("expected %d template builtins, got %d", len(onboarding.BuiltinTemplates), len(tmpl))
-	}
-	foundV6 := false
-	for _, item := range tmpl {
-		foundV6 = foundV6 || item.SchemaVersion == 6
-	}
-	if !foundV6 {
-		t.Fatal("expected a V6 starter quotation template")
+	var count int64
+	if err := db.Table("number_sequences").Where("document_type = ?", "QUOTATION").Count(&count).Error; err != nil || count != 1 {
+		t.Fatalf("sequence count %d: %v", count, err)
 	}
 }

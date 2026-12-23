@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -16,7 +15,6 @@ import (
 	"quotierlabs/internal/infrastructure/apppaths"
 	appconfig "quotierlabs/internal/infrastructure/config"
 	"quotierlabs/internal/infrastructure/fileutil"
-	"quotierlabs/internal/infrastructure/recovery"
 )
 
 type AppHandler struct {
@@ -24,11 +22,10 @@ type AppHandler struct {
 	build       appidentity.BuildInfo
 	paths       apppaths.Paths
 	preferences *appconfig.Store
-	recovery    *recovery.Store
 }
 
-func NewAppHandler(build appidentity.BuildInfo, paths apppaths.Paths, preferences *appconfig.Store, recoveryStore *recovery.Store) *AppHandler {
-	return &AppHandler{build: build, paths: paths, preferences: preferences, recovery: recoveryStore}
+func NewAppHandler(build appidentity.BuildInfo, paths apppaths.Paths, preferences *appconfig.Store) *AppHandler {
+	return &AppHandler{build: build, paths: paths, preferences: preferences}
 }
 
 func (h *AppHandler) startup(ctx context.Context) {
@@ -128,26 +125,11 @@ func (h *AppHandler) ConsumeUpdateNotice() string {
 	return value.Version
 }
 
-func (h *AppHandler) SaveRecovery(id, rawDocument string) error {
-	if rawDocument == "" {
-		return errors.New("recovery document is required")
-	}
-	return h.recovery.Save(id, json.RawMessage(rawDocument))
-}
-
-func (h *AppHandler) LoadRecovery(id string) (*recovery.Checkpoint, error) {
-	return h.recovery.Load(id)
-}
-
-func (h *AppHandler) ClearRecovery(id string) error {
-	return h.recovery.Clear(id)
-}
-
 // ExportDiagnostics creates a user-selected support archive containing only
 // build metadata and capability flags. Timing/error evidence is exported from
 // an explicit diagnostics recording; raw logs can contain user context and are
 // intentionally excluded. It never includes the database, quotation content,
-// managed images, or recovery checkpoints.
+// or managed images.
 func (h *AppHandler) ExportDiagnostics() (string, error) {
 	destination, err := application.Get().Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
 		Title: "Export Quotier Labs Diagnostics", Filename: "quotier-labs-diagnostics.zip",
