@@ -62,7 +62,7 @@ quotierlabs
 temp/
 next.txt
 
-plans/
+/plans
 graphify-out/
 test*.md
 logs.txt

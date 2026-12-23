@@ -48,5 +48,5 @@ unsigned-release-macos unsigned-release-windows:
 perf-bench:
 	go test -bench=. -benchmem ./internal/infrastructure/quotationpdf
 
-perf-size:
-	node scripts/perf/report-size.mjs apps/desktop/build/bin
+perf-size: build
+	node scripts/perf/report-size.mjs --production

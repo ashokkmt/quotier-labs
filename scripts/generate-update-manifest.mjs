@@ -1,5 +1,5 @@
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto'
-import { basename, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -25,6 +25,7 @@ const classify = (name) => {
 }
 const files = readdirSync(artifactDir)
 const assets = files.flatMap((name) => {
+  if (!name.startsWith('quotier-labs-' + version + '-')) return []
   const classified = classify(name)
   if (!classified) return []
 
@@ -33,7 +34,9 @@ const assets = files.flatMap((name) => {
   const targets = Array.isArray(classified) ? classified : [classified]
   return targets.map((target) => ({ ...target, url: `https://github.com/ashokkmt/quotier-labs/releases/download/${tag}/${encodeURIComponent(name)}`, size: statSync(path).size, sha256: createHash('sha256').update(bytes).digest('hex') }))
 })
-if (!assets.length) throw new Error('No installable release artifacts were found')
+if (assets.length !== 3 || new Set(assets.map(a => a.os + '/' + a.arch)).size !== 3) {
+  throw new Error('Expected the Windows installer and universal macOS PKG for ' + version)
+}
 
 let releaseNotes = ''
 if (process.env.QUOTIER_RELEASE_NOTES_FILE) releaseNotes = readFileSync(process.env.QUOTIER_RELEASE_NOTES_FILE, 'utf8').slice(0, 12_000)

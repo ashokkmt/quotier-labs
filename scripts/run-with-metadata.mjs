@@ -51,7 +51,10 @@ try {
     if (mode === 'package') {
       copyFileSync(tmp + '/windows/nsis/wails_tools.nsh', installer + '/wails_tools.nsh')
       generate('webview2bootstrapper', '-dir', resolve(installer))
-      execFileSync('makensis', ['-DWAILS_INSTALL_SCOPE=user', '-DREQUEST_EXECUTION_LEVEL=user',
+      const signing = process.env.QL_RELEASE_BUILD === '1'
+      if (signing) run('cmd.exe', '/d', '/c', 'call', '..\\..\\scripts\\windows-sign.cmd', 'build\\bin\\quotierlabs.exe')
+      execFileSync('makensis', [...(signing ? ['-DQUOTIER_SIGN_SCRIPT=' + resolve('../../scripts/windows-sign.cmd')] : []),
+        '-DWAILS_INSTALL_SCOPE=user', '-DREQUEST_EXECUTION_LEVEL=user',
         '-DARG_WAILS_AMD64_BINARY=' + resolve(bin, 'quotierlabs.exe'), 'project.nsi'],
         { cwd: installer, stdio: 'inherit' })
     }

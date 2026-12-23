@@ -22,9 +22,13 @@ if [[ "${QL_RELEASE_BUILD:-0}" == "1" || "${QL_UNSIGNED_RELEASE_BUILD:-0}" == "1
 		[[ "$QL_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "QUOTIER_UPDATE_PUBLIC_KEY must be the base64-encoded raw 32-byte Ed25519 public key." >&2; exit 1; }
 	fi
   [[ -z "$(git -C "$QL_ROOT" status --porcelain)" ]] || { echo "Release builds require a clean worktree." >&2; exit 1; }
-  QL_TAG="$(git -C "$QL_ROOT" describe --tags --exact-match HEAD 2>/dev/null || true)"
+  QL_TAG="${QL_RELEASE_TAG:-$(git -C "$QL_ROOT" describe --tags --exact-match HEAD 2>/dev/null || true)}"
   [[ "$QL_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?$ ]] || { echo "HEAD must have an exact stable or beta SemVer tag such as v1.3.0-beta.2." >&2; exit 1; }
-  git -C "$QL_ROOT" cat-file -p "$QL_TAG" | grep -q '^object ' || { echo "Release tag must be annotated (preferably signed)." >&2; exit 1; }
+  [[ "$(git -C "$QL_ROOT" rev-parse "refs/tags/$QL_TAG^{commit}")" == "$QL_COMMIT" ]] || { echo "Release tag must point at HEAD." >&2; exit 1; }
+  if [[ "${QL_RELEASE_BUILD:-0}" == "1" && "$(git -C "$QL_ROOT" cat-file -t "refs/tags/$QL_TAG")" != "tag" ]]; then
+    echo "Signed releases require an annotated tag." >&2
+    exit 1
+  fi
   QL_VERSION="${QL_TAG#v}"
   if [[ "$QL_VERSION" == *beta* ]]; then QL_CHANNEL="beta"; else QL_CHANNEL="production"; fi
 else

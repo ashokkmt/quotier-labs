@@ -15,7 +15,7 @@ echo "Testing tagged source for $QL_VERSION..."
 node "$QL_ROOT/scripts/run-with-metadata.mjs" package
 
 APP_PATH="$QL_ROOT/apps/desktop/build/bin/$QL_NAME.app"
-[[ -n "$APP_PATH" ]] || { echo "Wails did not produce an app bundle." >&2; exit 1; }
+[[ -x "$APP_PATH/Contents/MacOS/quotierlabs" ]] || { echo "Wails did not produce an app bundle." >&2; exit 1; }
 
 OUT="$QL_ROOT/local-release-artifacts/macos"
 STAGE="$(mktemp -d)"
@@ -28,7 +28,7 @@ ln -s /Applications "$STAGE/Applications"
 
 DMG="$OUT/quotier-labs-${QL_VERSION}-macos-universal-unsigned.dmg"
 hdiutil create -volname "$QL_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
-shasum -a 256 "$DMG" > "$DMG.sha256"
+(cd "$OUT" && shasum -a 256 "${DMG##*/}" > "$DMG.sha256")
 
 echo "Created unsigned local macOS artifacts:"
 echo "  $OUT/$QL_NAME.app"

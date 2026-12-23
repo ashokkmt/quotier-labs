@@ -37,9 +37,9 @@ ManifestDPIAware true
 !insertmacro MUI_LANGUAGE "English" # Set the Language of the installer
 
 ## The following two statements can be used to sign the installer and the uninstaller. The path to the binaries are provided in %1
-!ifdef QUOTIER_SIGN_RELEASE
-  !uninstfinalize 'cmd /c "..\..\..\..\..\scripts\windows-sign.cmd" "%1"'
-  !finalize 'cmd /c "..\..\..\..\..\scripts\windows-sign.cmd" "%1"'
+!ifdef QUOTIER_SIGN_SCRIPT
+  !uninstfinalize 'cmd /d /c call "${QUOTIER_SIGN_SCRIPT}" "%1"' = 0
+  !finalize 'cmd /d /c call "${QUOTIER_SIGN_SCRIPT}" "%1"' = 0
 !endif
 
 Name "${INFO_PRODUCTNAME}"
@@ -104,7 +104,7 @@ SectionEnd
 Section "uninstall"
     !insertmacro wails.setShellContext
 
-    RMDir /r $INSTDIR
+    Delete "$INSTDIR\${PRODUCT_EXECUTABLE}"
 
     Delete "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk"
     Delete "$DESKTOP\${INFO_PRODUCTNAME}.lnk"
@@ -113,4 +113,5 @@ Section "uninstall"
     !insertmacro wails.unassociateCustomProtocols
 
     !insertmacro wails.deleteUninstaller
+    RMDir "$INSTDIR"
 SectionEnd

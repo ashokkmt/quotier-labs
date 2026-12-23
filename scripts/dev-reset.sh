@@ -7,7 +7,7 @@ MARKER="$TARGET/.quotier-devdata"
 if [[ "${CONFIRM:-0}" != "1" ]]; then
   printf 'Delete all Quotier Labs development data at %s? Type DELETE: ' "$TARGET"
   read -r answer
-  [[ "$answer" == "DELETE" ]] || { echo "Cancelled."; exit 1; }
+  [[ "${answer%$'\r'}" == "DELETE" ]] || { echo "Cancelled."; exit 1; }
 fi
 rm -rf -- "$TARGET"
 echo "Development data removed. Production and beta data were untouched."

@@ -25,8 +25,7 @@ APP_OUT="$OUT/quotier-labs-${QL_VERSION}-windows-amd64-unsigned.exe"
 INSTALLER_OUT="$OUT/quotier-labs-${QL_VERSION}-windows-amd64-unsigned-installer.exe"
 cp "$APP_EXE" "$APP_OUT"
 cp "$INSTALLER" "$INSTALLER_OUT"
-certutil -hashfile "$APP_OUT" SHA256 > "$APP_OUT.sha256"
-certutil -hashfile "$INSTALLER_OUT" SHA256 > "$INSTALLER_OUT.sha256"
+(cd "$OUT" && sha256sum "${APP_OUT##*/}" > "$APP_OUT.sha256" && sha256sum "${INSTALLER_OUT##*/}" > "$INSTALLER_OUT.sha256")
 
 echo "Created unsigned local Windows artifacts:"
 echo "  $APP_OUT"

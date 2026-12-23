@@ -6,17 +6,10 @@ source "$(cd "$(dirname "$0")" && pwd)/lib/build-info.sh"
 : "${QUOTIER_WINDOWS_CERT_SHA1:?Set QUOTIER_WINDOWS_CERT_SHA1 to the Authenticode certificate thumbprint}"
 command -v signtool >/dev/null || { echo "signtool is required." >&2; exit 1; }
 command -v makensis >/dev/null || { echo "NSIS makensis is required." >&2; exit 1; }
-# First build creates Wails' resolved NSIS support file. The application binary
-# is then signed and the installer is rebuilt around that exact signed binary.
 node "$QL_ROOT/scripts/run-with-metadata.mjs" package
-APP_EXE="$QL_ROOT/apps/desktop/build/bin/quotierlabs.exe"
-cmd.exe /c "$QL_ROOT/scripts/windows-sign.cmd" "$APP_EXE"
-pushd "$QL_ROOT/apps/desktop/build/windows/installer" >/dev/null
-makensis -DQUOTIER_SIGN_RELEASE=1 -DWAILS_INSTALL_SCOPE=user -DREQUEST_EXECUTION_LEVEL=user -DARG_WAILS_AMD64_BINARY="$APP_EXE" project.nsi
-popd >/dev/null
 INSTALLER="$QL_ROOT/apps/desktop/build/bin/quotierlabs-amd64-installer.exe"
-signtool verify /pa /all /v "$INSTALLER"
+MSYS2_ARG_CONV_EXCL="*" signtool verify /pa /all /v "$(cygpath -w "$INSTALLER")"
 mkdir -p "$QL_ROOT/release-artifacts"
 cp "$INSTALLER" "$QL_ROOT/release-artifacts/quotier-labs-${QL_VERSION}-windows-amd64-installer.exe"
-certutil -hashfile "$QL_ROOT/release-artifacts/quotier-labs-${QL_VERSION}-windows-amd64-installer.exe" SHA256 > "$QL_ROOT/release-artifacts/quotier-labs-${QL_VERSION}-windows-amd64-installer.exe.sha256"
+(cd "$QL_ROOT/release-artifacts" && sha256sum "quotier-labs-${QL_VERSION}-windows-amd64-installer.exe" > "quotier-labs-${QL_VERSION}-windows-amd64-installer.exe.sha256")
 echo "Created signed Windows installer."

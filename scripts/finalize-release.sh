@@ -7,5 +7,12 @@ source "$(cd "$(dirname "$0")" && pwd)/lib/build-info.sh"
 : "${QUOTIER_MINIMUM_DB_SCHEMA:?Set the oldest supported database schema number}"
 export QL_VERSION QL_CHANNEL QL_TAG
 node "$QL_ROOT/scripts/generate-update-manifest.mjs"
-(cd "$QL_ROOT/release-artifacts" && shasum -a 256 quotierlabs-update.json quotierlabs-update.json.sig > update-metadata.sha256)
+(
+  cd "$QL_ROOT/release-artifacts"
+  if command -v sha256sum >/dev/null; then
+    sha256sum quotierlabs-update.json quotierlabs-update.json.sig
+  else
+    shasum -a 256 quotierlabs-update.json quotierlabs-update.json.sig
+  fi > update-metadata.sha256
+)
 echo "Release metadata is ready in release-artifacts/. Upload packages, checksums, manifest, and signature together."
