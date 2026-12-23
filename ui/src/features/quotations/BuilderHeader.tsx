@@ -1,43 +1,25 @@
 import { useState } from 'react'
-import { ArrowLeft, FileText, Eye, Edit2, MoreHorizontal, FilePlus2, Lock } from 'lucide-react'
+import { ArrowLeft, FileText, Eye, FilePlus2, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { StatusBadge } from './components/StatusBadge'
-import { ExportActions } from './components/ExportActions'
 import { CustomerCombobox } from '../../shared/components/CustomerCombobox'
 
 export function BuilderHeader({
   quotation,
   onBack,
-  readOnly,
   onToggleReadOnly,
   onCustomerChange,
   onExpectedTotalChange,
-  saveIndicator,
   onFinalize,
   onSaveAsTemplate,
 }: any) {
   if (!quotation) return null
 
-  const customerControl = readOnly ? (
-    <div className="truncate text-sm font-medium" title={quotation.customer_id || 'No customer'}>
-      {quotation.customer_id ? `Customer ID: ${quotation.customer_id}` : 'No customer selected'}
-    </div>
-  ) : (
+  const customerControl = (
     <CustomerCombobox value={quotation.customer_id} onChange={onCustomerChange} />
   )
   const amountControl = (
-    <ExpectedTotalInput
-      value={quotation.expected_total}
-      readOnly={readOnly}
-      onCommit={onExpectedTotalChange}
-    />
+    <ExpectedTotalInput value={quotation.expected_total} onCommit={onExpectedTotalChange} />
   )
 
   return (
@@ -60,84 +42,41 @@ export function BuilderHeader({
         >
           {quotation.number || 'Draft'}
         </h2>
-        {readOnly && <StatusBadge status={quotation.status} />}
-        {readOnly && <div className="hidden shrink-0 md:block">{saveIndicator}</div>}
         <div className="ml-auto hidden min-w-0 w-[390px] items-center gap-2 min-[940px]:flex">
           <div className="min-w-48 max-w-[300px] flex-1">{customerControl}</div>
-          {!readOnly && amountControl}
+          {amountControl}
         </div>
       </div>
 
       <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-2">
-        {readOnly && (
-          <span className="hidden lg:flex gap-2 text-muted-foreground items-center mr-3">
-            <Lock size={14} />
-            Read-only preview
-          </span>
-        )}
-        {(!readOnly || quotation.status === 'DRAFT') && (
-          <Button
-            variant={readOnly ? 'default' : 'outline'}
-            size="sm"
-            onClick={onToggleReadOnly}
-            className="shrink-0 px-2 lg:px-3"
-            aria-label={readOnly ? 'Edit mode' : 'Preview'}
-          >
-            {readOnly ? (
-              <>
-                <Edit2 className="h-4 w-4 lg:mr-2" /> <span className="hidden lg:inline">Edit</span>
-              </>
-            ) : (
-              <>
-                <Eye className="h-4 w-4 lg:mr-2" />{' '}
-                <span className="hidden lg:inline">Preview</span>
-              </>
-            )}
-          </Button>
-        )}
-
-        {!readOnly && (
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="More quotation actions">
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={onSaveAsTemplate}>
-                  <FilePlus2 className="mr-2 h-4 w-4" /> Save as Template
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={onFinalize}>
-                  <Lock className="mr-2 h-4 w-4" /> Finalize
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
-        )}
-        {readOnly && quotation.status !== 'DRAFT' && (
-          <>
-            <div className="2xl:hidden">
-              <ExportActions
-                compact
-                companyId={quotation.company_id}
-                quotationId={quotation.id}
-                status={quotation.status}
-              />
-            </div>
-            <div className="hidden 2xl:block">
-              <ExportActions
-                companyId={quotation.company_id}
-                quotationId={quotation.id}
-                status={quotation.status}
-              />
-            </div>
-          </>
-        )}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label="Save as template"
+          title="Save as template"
+          onClick={onSaveAsTemplate}
+        >
+          <FilePlus2 size={16} />
+          <span className="hidden 2xl:inline">Save as template</span>
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label="Preview"
+          title="Preview"
+          onClick={onToggleReadOnly}
+        >
+          <Eye size={16} />
+          <span className="hidden lg:inline">Preview</span>
+        </Button>
+        <Button size="sm" aria-label="Finalize" title="Finalize" onClick={onFinalize}>
+          <Lock size={16} />
+          <span className="hidden lg:inline">Finalize</span>
+        </Button>
       </div>
       <div className="col-span-2 flex min-w-0 gap-2 min-[940px]:hidden">
         <div className="min-w-0 flex-1">{customerControl}</div>
-        {!readOnly && amountControl}
+        {amountControl}
       </div>
     </header>
   )
@@ -145,23 +84,13 @@ export function BuilderHeader({
 
 function ExpectedTotalInput({
   value,
-  readOnly,
   onCommit,
 }: {
   value?: number | null
-  readOnly: boolean
   onCommit: (value: number | null) => void | Promise<void>
 }) {
   const formatted = value == null ? '' : (value / 100).toFixed(2)
   const [draft, setDraft] = useState(formatted)
-
-  if (readOnly) {
-    return (
-      <div className="min-w-32 rounded-md border bg-muted/30 px-3 py-2 text-sm tabular-nums">
-        {value == null ? 'No estimate' : `₹${formatted}`}
-      </div>
-    )
-  }
 
   const commit = () => {
     const trimmed = draft.trim()

@@ -12,6 +12,8 @@ import {
   Link2,
   List,
   ListOrdered,
+  Eraser,
+  ClipboardPaste,
   MoreHorizontal,
   Pilcrow,
   Plus,
@@ -487,7 +489,10 @@ export function InsertMenu({
         >
           Horizontal rule
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => insert({ type: 'pageBreak', attrs: { id: nodeID() } })}>
+        <DropdownMenuItem
+          disabled={editor.state.selection.$from.depth !== 1}
+          onSelect={() => insert({ type: 'pageBreak', attrs: { id: nodeID() } })}
+        >
           Page break
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => editor.chain().focus().setHardBreak().run()}>
@@ -728,15 +733,7 @@ const fieldLabel = (key: string) =>
     .map((part) => part.replaceAll('_', ' '))
     .join(' · ')
 
-export function MoreMenu({
-  editor,
-  onExportDOCX,
-  exportingDOCX,
-}: {
-  editor: Editor
-  onExportDOCX: () => void
-  exportingDOCX: boolean
-}) {
+export function MoreMenu({ editor }: { editor: Editor }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -750,7 +747,10 @@ export function MoreMenu({
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
+      <DropdownMenuContent
+        align="end"
+        className="w-52 rounded-lg border-border bg-card p-1 text-card-foreground"
+      >
         <DropdownMenuItem
           onSelect={() =>
             editor
@@ -771,6 +771,7 @@ export function MoreMenu({
               .run()
           }
         >
+          <Eraser className="mr-2 size-4 text-muted-foreground" />
           Clear formatting
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -781,19 +782,9 @@ export function MoreMenu({
               .catch(() => undefined)
           }
         >
-          Paste as text <span className="ml-auto text-xs text-muted-foreground">⌘⇧V</span>
+          <ClipboardPaste className="mr-2 size-4 text-muted-foreground" />
+          Paste as text
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={exportingDOCX} onSelect={onExportDOCX}>
-          {exportingDOCX ? 'Exporting DOCX…' : 'Export DOCX'}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="font-normal text-muted-foreground">
-          Save ⌘S · Undo ⌘Z · Redo ⌘⇧Z
-          <br />
-          Bold ⌘B · Italic ⌘I · Underline ⌘U
-          <br />
-          Non-breaking space ⌘⇧Space
-        </DropdownMenuLabel>
       </DropdownMenuContent>
     </DropdownMenu>
   )

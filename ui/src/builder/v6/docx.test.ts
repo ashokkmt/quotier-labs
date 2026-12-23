@@ -143,6 +143,10 @@ describe('V6 DOCX export', () => {
     expect(new TextDecoder().decode(output)).toContain('word/header1.xml')
     expect(new TextDecoder().decode(output)).toContain('word/footer1.xml')
     const xml = unzipText(output)
+    for (const props of xml['word/document.xml'].matchAll(/<w:pPr>(.*?)<\/w:pPr>/g)) {
+      expect(props[1].match(/<w:pStyle /g)?.length ?? 0).toBeLessThanOrEqual(1)
+    }
+    expect(xml['word/document.xml']).not.toMatch(/w:w="[^"]*%"|w:tblHeader w:val="false"/)
     expect(xml['word/document.xml']).toContain('w:numPr')
     expect(xml['word/document.xml']).toContain('w:hyperlink')
     expect(xml['word/document.xml']).toContain('w:strike')

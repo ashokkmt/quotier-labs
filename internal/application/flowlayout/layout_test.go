@@ -264,6 +264,19 @@ func TestPhase2ListsStylesAndPageStories(t *testing.T) {
 	}
 }
 
+func TestExplicitLineBreak(t *testing.T) {
+	doc := documentv6.NewBlank("body")
+	doc.Body.Content[0].Content = []documentv6.Node{{Type: "text", Text: "A useful"}, {Type: "hardBreak"}, {Type: "text", Text: "quote"}}
+	layout, err := Resolve(context.Background(), doc, ResolveInput{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := layout.Pages[0].Blocks[0].Lines
+	if len(lines) != 2 || !lines[0].HardBreak || lines[1].HardBreak {
+		t.Fatalf("hard break lost: %+v", lines)
+	}
+}
+
 func TestParagraphAdvance(t *testing.T) {
 	doc := documentv6.NewBlank("body")
 	l, err := Resolve(context.Background(), doc, ResolveInput{}, nil)

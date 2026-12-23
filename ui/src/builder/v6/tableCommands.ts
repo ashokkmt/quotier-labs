@@ -312,7 +312,7 @@ function replaceTable(
                 {
                   ...cell.attrs,
                   colwidth: [
-                    Math.max(48, Math.round((widths[index] || widths.at(-1) || 15000) / 75)),
+                    Math.max(16, Math.round((widths[index] || widths.at(-1) || 15000) / 75)),
                   ],
                 },
                 cell.content,

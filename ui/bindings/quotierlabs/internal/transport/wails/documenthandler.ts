@@ -30,6 +30,10 @@ export function GetDocumentLayoutDiagnostics(companyID: string, quotationID: str
     return $Call.ByID(1013307617, companyID, quotationID, document);
 }
 
+export function GetDocumentPreview(companyID: string, quotationID: string, raw: string): $CancellablePromise<any> {
+    return $Call.ByID(3911544139, companyID, quotationID, raw);
+}
+
 export function GetQuotationLayoutDiagnostics(companyID: string, quotationID: string): $CancellablePromise<any> {
     return $Call.ByID(3231543896, companyID, quotationID);
 }

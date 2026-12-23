@@ -23,7 +23,7 @@ import {
 import { GetDocumentLayoutDiagnostics } from '../../../bindings/quotierlabs/internal/transport/wails/documenthandler'
 import { BuilderHeader } from './BuilderHeader'
 import { V6BuilderEngine, type V6Document } from '../../builder'
-import { Preview as FinalizedPreview } from './components/Preview'
+import { ExportActions } from './components/ExportActions'
 import { useAutosave, useSerialSave } from '@/shared/hooks/useAutosave'
 import { useRecovery } from '@/shared/hooks/useRecovery'
 import { useNavigationGuard } from '../../shared/hooks/useNavigationGuard'
@@ -113,7 +113,8 @@ export function QuotationBuilder({
   const handleFinalize = async () => {
     setActionBusy(true)
     try {
-      await executeSave(document) // ensure latest is saved
+      await executeSave(document)
+      setDirty(false)
       const res = await FinalizeQuotation(quotationId)
       setQuotation(res)
       setReadOnly(true)
@@ -226,23 +227,30 @@ export function QuotationBuilder({
 
   return (
     <div className="flex flex-col h-full min-h-0 bg-muted/20">
-      {readOnly && quotation?.status === 'DRAFT' ? (
+      {readOnly ? (
         <PreviewHeader
           name={quotation.number || 'Draft'}
           backLabel="Back to quotations"
           onBack={handleBack}
           leaving={leaving}
-          onEdit={() => setReadOnly(false)}
+          onEdit={quotation.status === 'DRAFT' ? () => setReadOnly(false) : undefined}
+          actions={
+            quotation.status !== 'DRAFT' && (
+              <ExportActions
+                companyId={quotation.company_id}
+                quotationId={quotation.id}
+                status={quotation.status}
+              />
+            )
+          }
         />
       ) : (
         <BuilderHeader
           quotation={quotation}
           onBack={() => void handleBack()}
-          readOnly={readOnly}
           onToggleReadOnly={() => setReadOnly(true)}
           onCustomerChange={handleCustomerChange}
           onExpectedTotalChange={handleExpectedTotalChange}
-          saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
           onFinalize={() => setFinalizeDialogOpen(true)}
           onSaveAsTemplate={() => {
             setTemplateName(`${quotation.number || 'Quotation'} template`)
@@ -253,20 +261,23 @@ export function QuotationBuilder({
 
       <div className="min-h-0 flex flex-1 overflow-hidden">
         <div className="min-h-0 flex-1 overflow-hidden">
-          {readOnly && quotation?.status !== 'DRAFT' ? (
-            <FinalizedPreview
-              companyId={quotation.company_id}
-              quotationId={quotation.id}
-              version={lastSaved?.getTime() ?? 0}
-            />
-          ) : document ? (
+          {document ? (
             <V6BuilderEngine
               preview={readOnly}
-              saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
+              saveIndicator={
+                <SaveIndicator
+                  state={saveState}
+                  lastSaved={
+                    quotation.status === 'DRAFT' && lastSaved
+                      ? lastSaved
+                      : new Date(quotation.updated_at)
+                  }
+                />
+              }
               document={document as V6Document}
               exportName={quotation.number || 'quotation'}
               quotationContext={quotation}
-              prepareExport={executeSave}
+              prepareExport={quotation.status === 'DRAFT' ? executeSave : undefined}
               onChange={(newDoc) => {
                 setDocument(newDoc)
                 setDirty(true)

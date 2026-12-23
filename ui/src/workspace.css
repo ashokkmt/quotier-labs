@@ -509,3 +509,19 @@ button:not(:disabled):active {
     padding-top: 0;
   }
 }
+
+/* Only the document canvas uses a caret instead of an outer focus ring. */
+.v6-prosemirror:focus-visible {
+  outline: none;
+}
+.v6-prosemirror table {
+  max-width: 100%;
+  min-width: 0;
+}
+.v6-prosemirror :is(td, th) > p {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+[data-allow-selection] :is(section, div, span, img) {
+  user-select: text;
+}

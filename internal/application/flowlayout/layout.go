@@ -66,9 +66,10 @@ type Run struct {
 }
 
 type Line struct {
-	Runs    []Run
-	Advance float64
-	Offset  int
+	HardBreak bool
+	Runs      []Run
+	Advance   float64
+	Offset    int
 }
 
 func measureLines(lines []Line, style documentv6.ResolvedStyle) float64 {
@@ -540,6 +541,7 @@ func wrapRuns(runs []Run, maxWidth float64, m documentlayout.Metrics) []Line {
 		for i, r := range glyphs {
 			if r == '\n' {
 				flush(i)
+				lines[len(lines)-1].HardBreak = true
 				start++
 				offset++
 				newline()

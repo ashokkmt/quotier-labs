@@ -121,6 +121,12 @@ func TestV6QuotationLifecycleAndCalculation(t *testing.T) {
 	if finalized.Status != "FINALIZED" || finalized.Document != document || finalized.GrandTotal != 11800 {
 		t.Fatalf("unexpected finalization: %+v", finalized)
 	}
+	service := app_document.NewService(sqlite.NewQuotationRepository(db), sqlite.NewCompanyRepository(db), sqlite.NewCustomerRepository(db), pdf.NewGenerator(), pdf.NewLayoutMetrics())
+	preview, err := service.ResolvePreview(ctx, compID, draft.ID, "invalid client copy")
+	pages, ok := preview.([]flowlayout.Page)
+	if err != nil || !ok || len(pages) == 0 || len(pages[0].Blocks) == 0 {
+		t.Fatalf("locked preview did not use saved content: %v", err)
+	}
 	if _, err := quotSvc.UpdateQuotationDocument(ctx, compID, app_quot.QuotationUpdateDocumentDTO{ID: draft.ID, Document: document}); err == nil {
 		t.Fatal("finalized V6 document was mutable")
 	}

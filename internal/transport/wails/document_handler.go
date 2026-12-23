@@ -76,3 +76,7 @@ func (h *DocumentHandler) GetQuotationLayoutDiagnostics(companyID, quotationID s
 func (h *DocumentHandler) GetDocumentLayoutDiagnostics(companyID, quotationID, document string) (interface{}, error) {
 	return h.docService.ResolveDocumentLayoutDiagnostics(h.ctx, companyID, quotationID, document)
 }
+
+func (h *DocumentHandler) GetDocumentPreview(companyID, quotationID, raw string) (interface{}, error) {
+	return h.docService.ResolvePreview(h.ctx, companyID, quotationID, raw)
+}

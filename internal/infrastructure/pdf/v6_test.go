@@ -132,6 +132,9 @@ func TestPhase3QuotationPDFFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := extractPDFText(t, data)
+	if !strings.Contains(text, "₹") || !bytes.Contains(data, []byte("quotiercurrency")) {
+		t.Fatal("missing selectable embedded rupee glyph")
+	}
 	if pdfPageCount(t, data) < 2 || !strings.Contains(text, "Phase 3 Company") || strings.Count(text, "Description") < 2 {
 		t.Fatalf("phase 3 fixture lost pagination, fields, or repeated headers: %q", text)
 	}

@@ -33,16 +33,14 @@ export function Toolbar({
   document,
   onInsertImage,
   onReplaceImage,
-  onExportDOCX,
-  exportingDOCX,
+  exportButton,
   onOpenSettings,
 }: {
   editor: Editor
   document: V6Document
   onInsertImage: () => void
   onReplaceImage: () => void
-  onExportDOCX: () => void
-  exportingDOCX: boolean
+  exportButton: React.ReactNode
   onOpenSettings: () => void
 }) {
   const paragraphStyle = paragraphSelectionValue(editor, 'style', 'Normal')
@@ -199,21 +197,24 @@ export function Toolbar({
         <InsertMenu editor={editor} onInsertImage={onInsertImage} />
         <ImageSettings editor={editor} onReplace={onReplaceImage} />
         <FieldSettings editor={editor} />
+        <div className="hidden xl:block">
+          <ParagraphSettings editor={editor} />
+        </div>
+        <MoreMenu editor={editor} />
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <div className="hidden xl:block">
-            <ParagraphSettings editor={editor} />
-          </div>
-          <MoreMenu editor={editor} onExportDOCX={onExportDOCX} exportingDOCX={exportingDOCX} />
+          {exportButton}
           <Separator orientation="vertical" className="mx-1 h-6" />
 
           <button
             type="button"
+            aria-label="Page setup"
+            title="Page setup"
             id="v6-document-settings-trigger"
             className="flex h-9 items-center gap-2 rounded-md px-2 hover:bg-accent"
             onClick={onOpenSettings}
           >
             <Settings2 size={16} />
-            Page setup
+            <span className="hidden lg:inline">Page setup</span>
           </button>
         </div>
       </div>

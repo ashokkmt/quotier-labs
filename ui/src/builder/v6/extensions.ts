@@ -10,7 +10,8 @@ import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table
 import { ReactNodeViewRenderer } from '@tiptap/react'
 import { ImageNodeView } from './ImageNodeView'
 import { LineItemNodeView } from './LineItemNodeView'
-import { isSafeV6Link } from './model'
+import { TableMap } from '@tiptap/pm/tables'
+import { distributeTracks, V6_TABLE_TRACK_MIN, isSafeV6Link } from './model'
 
 const numericAttr = (name: string) => ({
   default: 0,
@@ -151,7 +152,7 @@ const TableV6 = Table.extend({
   renderHTML({ node, HTMLAttributes }) {
     const tracks: number[] = node.attrs.column_widths
     const sum = tracks.reduce((a, b) => a + b, 0)
-    const width = sum / 75 + 'px'
+    const width = 'min(100%, ' + sum / 75 + 'px)'
     const margin =
       node.attrs.alignment === 'center'
         ? '0 auto'
@@ -175,7 +176,7 @@ const TableV6 = Table.extend({
       ['tbody', 0],
     ]
   },
-}).configure({ resizable: false, allowTableNodeSelection: true })
+}).configure({ View: null, resizable: false, allowTableNodeSelection: true })
 
 const TableRowV6 = TableRow.extend({
   addAttributes() {
@@ -201,7 +202,7 @@ const TableCellV6 = TableCell.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
-      colwidth: { default: [200] },
+      colwidth: { default: null },
       background: {
         default: 'transparent',
         renderHTML: (attrs) => ({ style: `background:${attrs.background}` }),
@@ -249,7 +250,7 @@ const TableHeaderV6 = TableHeader.extend({
   addAttributes() {
     return {
       ...this.parent?.(),
-      colwidth: { default: [200] },
+      colwidth: { default: null },
       background: {
         default: 'transparent',
         renderHTML: (attrs) => ({ style: `background:${attrs.background}` }),
@@ -455,11 +456,51 @@ const StableIDs = Extension.create({
     return [
       new Plugin({
         key: new PluginKey('stableV6IDs'),
-        appendTransaction: (_transactions, _oldState, state) => {
+        appendTransaction: (transactions, oldState, state) => {
+          if (!transactions.some((t) => t.docChanged)) return null
           let tr = state.tr
           let changed = false
           const seen = new Set<string>()
           state.doc.descendants((node, pos) => {
+            if (
+              node.type.name === 'table' &&
+              (pos > oldState.doc.content.size || node !== oldState.doc.nodeAt(pos))
+            ) {
+              const map = TableMap.get(node)
+              const stored = node.attrs.column_widths as number[]
+              const original = stored.reduce((a, b) => a + b, 0)
+              // TipTap inserts a cell, but does not resize the physical track vector.
+              const widths =
+                map.width === stored.length
+                  ? stored
+                  : distributeTracks(
+                      Array.from({ length: map.width }, (_, i) => {
+                        const offset = map.map[i]
+                        const cell = node.nodeAt(offset)
+                        const pixels = cell?.attrs.colwidth?.[i - map.findCell(offset).left]
+                        return pixels ? pixels * 75 : original / stored.length
+                      }),
+                      Math.max(original, map.width * V6_TABLE_TRACK_MIN),
+                      V6_TABLE_TRACK_MIN,
+                    )
+              if (widths !== stored) {
+                tr.setNodeAttribute(pos, 'column_widths', widths)
+                tr.setNodeAttribute(
+                  pos,
+                  'width',
+                  widths.reduce((a, b) => a + b, 0),
+                )
+                changed = true
+              }
+              for (const offset of new Set(map.map)) {
+                const { left, right } = map.findCell(offset)
+                const pixels = widths.slice(left, right).map((w) => Math.round(w / 75))
+                if (String(node.nodeAt(offset)?.attrs.colwidth) !== String(pixels)) {
+                  tr.setNodeAttribute(pos + 1 + offset, 'colwidth', pixels)
+                  changed = true
+                }
+              }
+            }
             if (!idNodes.includes(node.type.name)) return
             const id = node.attrs.id
             if (!id || seen.has(id)) {

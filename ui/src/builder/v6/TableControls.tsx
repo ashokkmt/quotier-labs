@@ -62,13 +62,13 @@ export function TableControls({
 }) {
   const [geometry, setGeometry] = useState<Geometry | null>(null)
   const geometryRef = useRef<Geometry | null>(null)
-  const [hovered, setHovered] = useState(false)
   const [heightLabel, setHeightLabel] = useState('')
 
   const measure = useCallback(
     (cell?: HTMLTableCellElement | null) => {
       const surface = surfaceRef.current
       if (!surface) return
+      if (cell && !surface.contains(cell)) cell = null
       let target = cell
         ? tableTargetAt(editor, editor.view.posAtDOM(cell, 0))
         : tableTargetAt(editor)
@@ -116,9 +116,9 @@ export function TableControls({
 
   useEffect(() => {
     const root = editor.view.dom
-    const selectionChanged = () => {
-      if (hovered && geometryRef.current) measure(geometryRef.current.cell)
-    }
+    const surface = surfaceRef.current
+    if (!surface) return
+    const selectionChanged = () => measure()
     const mouseMove = (event: MouseEvent) => {
       const element =
         event.target instanceof Element &&
@@ -126,12 +126,21 @@ export function TableControls({
           ? event.target.closest('td,th')
           : null
       if (element instanceof HTMLTableCellElement && root.contains(element)) {
-        setHovered(true)
         measure(element)
       } else if (!(
         event.target instanceof Element && event.target.closest('[data-v6-table-controls]')
       )) {
-        setHovered(false)
+        // Keep the controls mounted while the pointer crosses the gap to a handle.
+        const rect = geometryRef.current?.table.getBoundingClientRect()
+        const gap = 36 * zoom
+        if (
+          rect &&
+          event.clientX >= rect.left - gap &&
+          event.clientX <= rect.right + gap &&
+          event.clientY >= rect.top - gap &&
+          event.clientY <= rect.bottom + gap
+        )
+          return
         geometryRef.current = null
         setGeometry(null)
       }
@@ -139,32 +148,31 @@ export function TableControls({
     const mouseLeave = (event: MouseEvent) => {
       const controls = surfaceRef.current?.querySelector('[data-v6-table-controls]')
       if (event.relatedTarget instanceof Node && controls?.contains(event.relatedTarget)) return
-      setHovered(false)
       geometryRef.current = null
       setGeometry(null)
     }
     const reposition = () => {
       if (geometryRef.current) measure(geometryRef.current.cell)
     }
-    root.addEventListener('mousemove', mouseMove)
-    root.addEventListener('mouseleave', mouseLeave)
+    surface.addEventListener('mousemove', mouseMove)
+    surface.addEventListener('mouseleave', mouseLeave)
     editor.on('selectionUpdate', selectionChanged)
-    editor.on('transaction', selectionChanged)
+    editor.on('transaction', reposition)
     window.addEventListener('resize', reposition)
     const scroller = surfaceRef.current?.closest('.v6-editor-scroller')
     scroller?.addEventListener('scroll', reposition)
     selectionChanged()
     return () => {
-      root.removeEventListener('mousemove', mouseMove)
-      root.removeEventListener('mouseleave', mouseLeave)
+      surface.removeEventListener('mousemove', mouseMove)
+      surface.removeEventListener('mouseleave', mouseLeave)
       editor.off('selectionUpdate', selectionChanged)
-      editor.off('transaction', selectionChanged)
+      editor.off('transaction', reposition)
       window.removeEventListener('resize', reposition)
       scroller?.removeEventListener('scroll', reposition)
     }
-  }, [editor, hovered, measure, surfaceRef])
+  }, [editor, measure, surfaceRef, zoom])
 
-  if (!geometry || !hovered) return null
+  if (!geometry) return null
   const { target } = geometry
   const selectRow = () => selectTableRow(editor, target)
   const selectColumn = () => selectTableColumn(editor, target)
@@ -286,8 +294,13 @@ export function TableControls({
           first={target.column === 0}
           last={target.column === target.columns - 1}
           onSelect={selectColumn}
-          onInsertBefore={() => columnAction(() => editor.chain().focus().addColumnBefore().run())}
-          onInsertAfter={() => columnAction(() => editor.chain().focus().addColumnAfter().run())}
+          onInsertBefore={() =>
+            target.columns < 20 &&
+            columnAction(() => editor.chain().focus().addColumnBefore().run())
+          }
+          onInsertAfter={() =>
+            target.columns < 20 && columnAction(() => editor.chain().focus().addColumnAfter().run())
+          }
           onDelete={() => columnAction(() => editor.chain().focus().deleteColumn().run())}
           onMoveBefore={() => moveTableColumn(editor, target, -1)}
           onMoveAfter={() => moveTableColumn(editor, target, 1)}
@@ -309,8 +322,12 @@ export function TableControls({
           first={target.row === 0}
           last={target.row === target.rows - 1}
           onSelect={selectRow}
-          onInsertBefore={() => rowAction(() => editor.chain().focus().addRowBefore().run())}
-          onInsertAfter={() => rowAction(() => editor.chain().focus().addRowAfter().run())}
+          onInsertBefore={() =>
+            target.rows < 500 && rowAction(() => editor.chain().focus().addRowBefore().run())
+          }
+          onInsertAfter={() =>
+            target.rows < 500 && rowAction(() => editor.chain().focus().addRowAfter().run())
+          }
           onDelete={() => rowAction(() => editor.chain().focus().deleteRow().run())}
           onMoveBefore={() => moveTableRow(editor, target, -1)}
           onMoveAfter={() => moveTableRow(editor, target, 1)}
@@ -331,6 +348,7 @@ export function TableControls({
           left: geometry.tableLeft + geometry.tableWidth + 6,
           top: geometry.tableTop + geometry.tableHeight / 2 - 14,
         }}
+        disabled={target.columns >= 20}
         aria-label="Insert column after table"
         onClick={() => {
           selectTableColumn(editor, { ...target, column: target.columns - 1 })
@@ -348,6 +366,7 @@ export function TableControls({
           left: geometry.tableLeft + geometry.tableWidth / 2 - 14,
           top: geometry.tableTop + geometry.tableHeight + 6,
         }}
+        disabled={target.rows >= 500}
         aria-label="Insert row below table"
         onClick={() => {
           selectTableRow(editor, { ...target, row: target.rows - 1 })

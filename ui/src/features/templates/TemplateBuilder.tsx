@@ -1,18 +1,15 @@
 import { RecoveryChoice } from '@/shared/components/RecoveryChoice'
 import { GetDocumentLayoutDiagnostics } from '../../../bindings/quotierlabs/internal/transport/wails/documenthandler'
 import { PreviewHeader } from '@/builder/v6/PreviewHeader'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/components/ui/dropdown-menu'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, MoreHorizontal, FileText, Eye, Save, Loader2 } from 'lucide-react'
+import { ArrowLeft, FileText, Eye, Save, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
-import { GetTemplate, UpdateTemplate } from '../../../bindings/quotierlabs/internal/transport/wails/templatehandler'
+import {
+  GetTemplate,
+  UpdateTemplate,
+} from '../../../bindings/quotierlabs/internal/transport/wails/templatehandler'
 import { V6BuilderEngine, createBlankV6Document, type V6Document } from '../../builder'
 import { useAutosave, useSerialSave } from '@/shared/hooks/useAutosave'
 import { useRecovery } from '@/shared/hooks/useRecovery'
@@ -28,6 +25,7 @@ export function TemplateBuilder({
 }) {
   const [document, setDocument] = useState<V6Document>(() => createBlankV6Document())
   const [preview, setPreview] = useState(false)
+  const [updatedAt, setUpdatedAt] = useState('')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(true)
@@ -49,6 +47,7 @@ export function TemplateBuilder({
         const res = await withTimeout(GetTemplate(templateId), 8000)
         if (!res) throw new Error('Template unavailable')
         if (cancelled) return
+        setUpdatedAt(res.updated_at)
         setName(res.name)
         setDescription(res.description || '')
         const raw = res.layout || JSON.stringify(createBlankV6Document())
@@ -208,29 +207,23 @@ export function TemplateBuilder({
               <Eye size={16} />
               <span className="hidden sm:inline ml-2">Preview</span>
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="outline" aria-label="More template actions">
-                  <MoreHorizontal size={16} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  disabled={saveState === 'Saving…'}
-                  onSelect={() => void forceSave()}
-                >
-                  <Save size={16} className="mr-2" />
-                  Save template
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button
+              aria-label="Save template"
+              disabled={saveState === 'Saving…'}
+              onClick={() => void forceSave()}
+            >
+              <Save size={16} />
+              <span className="hidden sm:inline">Save template</span>
+            </Button>
           </div>
         </header>
       )}
       <div className="min-h-0 flex-1 relative overflow-hidden">
         <V6BuilderEngine
           resolvePageMap={(doc) => GetDocumentLayoutDiagnostics('', '', JSON.stringify(doc))}
-          saveIndicator={<SaveIndicator state={saveState} lastSaved={lastSaved} />}
+          saveIndicator={
+            <SaveIndicator state={saveState} lastSaved={lastSaved ?? new Date(updatedAt)} />
+          }
           preview={preview}
           document={document as V6Document}
           exportName={name || 'template'}

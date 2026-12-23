@@ -59,7 +59,7 @@ export function LineItemNodeView({ node, updateAttributes, selected }: ReactNode
       data-v6-line-items=""
       data-v6-node-id={node.attrs.id}
       contentEditable={false}
-      className={`group relative max-w-full rounded border bg-card text-card-foreground ${selected ? 'ring-2 ring-primary' : ''}`}
+      className={`group relative max-w-full rounded border bg-white text-gray-950 ${selected ? 'ring-2 ring-primary' : ''}`}
       style={{
         width: node.attrs.width ? `${Number(node.attrs.width) / 75}px` : '100%',
         marginLeft:
@@ -161,7 +161,7 @@ export function LineItemNodeView({ node, updateAttributes, selected }: ReactNode
         </tbody>
       </table>
       <div
-        className="flex flex-wrap justify-end gap-4 border-t bg-muted/30 px-3 py-2 text-xs"
+        className="flex flex-wrap justify-end gap-4 border-t bg-gray-50 px-3 py-2 text-xs"
         style={{
           minHeight: Object.entries(heights).reduce(
             (sum, [key, h]) => sum + (Number(key) > rows.length ? h : 0),
@@ -174,7 +174,7 @@ export function LineItemNodeView({ node, updateAttributes, selected }: ReactNode
         {node.attrs.show_discount && <span>Discount: {money(totals.discount)}</span>}
         {node.attrs.show_tax && <span>Tax: {money(totals.tax)}</span>}
         <strong>Grand total: {money(totals.grand)}</strong>
-        <span className="text-muted-foreground">Advisory until saved</span>
+        <span className="text-gray-600">Advisory until saved</span>
       </div>
       <div
         className={`absolute right-0 bottom-full z-20 group-hover:flex group-focus-within:flex ${selected ? 'flex' : 'hidden'} max-w-full items-start rounded-md border bg-popover text-popover-foreground shadow-md`}

@@ -2,6 +2,7 @@ package pdf
 
 import (
 	"github.com/go-pdf/fpdf"
+	"sync"
 
 	"quotierlabs/internal/application/documentfonts"
 	"quotierlabs/internal/application/documentlayout"
@@ -12,6 +13,7 @@ import (
 // identically. Keeping the adapter in infrastructure lets the resolver stay fpdf-free while
 // agreeing with the drawn output.
 type fpdfMetrics struct {
+	mu      sync.Mutex
 	measure *fpdf.Fpdf
 }
 
@@ -44,6 +46,8 @@ func (m *fpdfMetrics) withStyle(sizePt float64, style documentlayout.TextStyle) 
 }
 
 func (m *fpdfMetrics) AverageCharWidthMM(sizePt float64, style documentlayout.TextStyle) float64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.withStyle(sizePt, style)
 	return m.measure.GetStringWidth("nnnnnnnnnn") / 10
 }
@@ -53,6 +57,11 @@ func (m *fpdfMetrics) LineHeightMM(sizePt float64) float64 {
 }
 
 func (m *fpdfMetrics) TextWidthMM(text string, sizePt float64, style documentlayout.TextStyle) float64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.withStyle(sizePt, style)
+	if text == "₹" {
+		m.measure.SetFont("QuotierCurrency", "", sizePt)
+	}
 	return m.measure.GetStringWidth(text)
 }

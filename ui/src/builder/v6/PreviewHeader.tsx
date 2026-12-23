@@ -7,12 +7,14 @@ export function PreviewHeader({
   backLabel,
   onBack,
   onEdit,
+  actions,
   leaving = false,
 }: {
   name: string
   backLabel: string
   onBack: () => void
-  onEdit: () => void
+  onEdit?: () => void
+  actions?: React.ReactNode
   leaving?: boolean
 }) {
   return (
@@ -42,11 +44,16 @@ export function PreviewHeader({
 
           className="min-w-0 flex-1 max-w-60 font-semibold border-transparent bg-transparent text-base"
         />
-        <span className="ml-auto mr-4 hidden md:inline text-muted-foreground">Read-only preview</span>
-        <Button onClick={onEdit} aria-label="Edit">
-          <Pencil size={16} />
-          <span className="hidden sm:inline ml-2">Edit</span>
-        </Button>
+        <span className="ml-auto hidden md:inline text-sm text-muted-foreground">
+          Read-only preview
+        </span>
+        {actions}
+        {onEdit && (
+          <Button onClick={onEdit} aria-label="Edit">
+            <Pencil size={16} />
+            <span className="hidden sm:inline ml-2">Edit</span>
+          </Button>
+        )}
       </div>
     </header>
   )

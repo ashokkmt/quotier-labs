@@ -1,7 +1,9 @@
 import { fitImage } from './imageGeometry'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import { Loader2 } from 'lucide-react'
+import { PreviewPages, type PreviewPage } from './PreviewPages'
+import { Button } from '@/components/ui/button'
+import { FileDown, Loader2 } from 'lucide-react'
 import { desktop } from '@/services/desktop'
 import { BuilderContext, type BuilderServices } from './builderServices'
 import { useToast } from '@/hooks/use-toast'
@@ -67,6 +69,7 @@ export function V6BuilderEngine({
     first_page_footer_story: document.first_page_footer_story ?? blankStory(),
   }))
   const [pageMap, setPageMap] = useState<PageMap | null>(null)
+  const [pages, setPages] = useState<PreviewPage[] | null>(null)
   const [pageMapFailed, setPageMapFailed] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<'document' | 'stories'>('document')
@@ -162,6 +165,7 @@ export function V6BuilderEngine({
   }, [editor, preview])
 
   useEffect(() => {
+    if (preview) return
     const resolvePageMap = resolver.current
     if (!editor || !resolvePageMap) return
     const controller = new AbortController()
@@ -190,25 +194,57 @@ export function V6BuilderEngine({
         .catch(() => {
           if (!controller.signal.aborted) setPageMapFailed(true)
         })
-    }, 350)
+    }, 80)
     return () => {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [editor, revision, settings, assets, stories])
+  }, [editor, revision, settings, assets, stories, preview])
 
+  useLayoutEffect(() => {
+    if (!editor || !pageMap || preview || editor.isDestroyed) return
+    const root = editor.view.dom
+    alignPageGaps(root, zoom)
+    if (root.querySelector('[data-cell-target]')) alignPageGaps(root, zoom)
+  }, [editor, pageMap, zoom, preview])
+  const [fitMode, setFitMode] = useState(preview ? 'page' : 'width')
   useEffect(() => {
-    if (!editor || !pageMap) return
-    const frame = requestAnimationFrame(() => {
-      if (!editor.isDestroyed) {
-        alignPageGaps(editor.view.dom, zoom)
-        if (editor.view.dom.querySelector('[data-cell-target]'))
-          alignPageGaps(editor.view.dom, zoom)
-      }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [editor, pageMap, zoom])
-  const [fitMode, setFitMode] = useState('')
+    setFitMode(preview ? 'page' : 'width')
+    setContextMenu(null)
+    setSettingsOpen(false)
+    setCurrentPage(1)
+    if (viewportRef.current) viewportRef.current.scrollTop = 0
+  }, [preview])
+  useEffect(() => {
+    if (!preview) return
+    setPages(null)
+    setPageMapFailed(false)
+    const request = services.GetDocumentPreview(
+      quotationContext?.company_id ?? '',
+      quotationContext?.id ?? '',
+      JSON.stringify(document),
+    )
+    let active = true
+    request
+      .then((result) => {
+        if (active) setPages(result)
+      })
+      .catch(() => {
+        if (active) setPageMapFailed(true)
+      })
+    return () => {
+      active = false
+      request.cancel()
+    }
+  }, [
+    preview,
+    document,
+    services,
+    quotationContext?.company_id,
+    quotationContext?.id,
+    quotationContext?.status,
+  ])
+
   const pageWidth = (settings.orientation === 'portrait' ? V6_A4.width : V6_A4.height) / 75
   const pageHeight = (settings.orientation === 'portrait' ? V6_A4.height : V6_A4.width) / 75
   const pitch = pageHeight + pageGap
@@ -219,7 +255,7 @@ export function V6BuilderEngine({
       const width = (viewport.clientWidth - 48) / pageWidth
       const fit =
         fitMode === 'page' ? Math.min(width, (viewport.clientHeight - 64) / pageHeight) : width
-      setZoom(Math.min(1.5, Math.max(0.25, fit)))
+      setZoom(Math.max(0.1, fit))
     })
     resize.observe(viewport)
     return () => resize.disconnect()
@@ -281,21 +317,24 @@ export function V6BuilderEngine({
     docxAbortRef.current = controller
     setExportingDOCX(true)
     try {
-      const current = {
-        ...latestRef.current,
-        body: normalizeV6Body(editor.getJSON()),
-        settings,
-        assets,
-        ...stories,
-      }
+      const current = preview
+        ? document
+        : {
+            ...latestRef.current,
+            body: normalizeV6Body(editor.getJSON()),
+            settings,
+            assets,
+            ...stories,
+          }
       const authoritativeQuotation = prepareExport ? await prepareExport(current) : quotationContext
       const company = authoritativeQuotation ? await GetActiveCompany() : null
       const customer = authoritativeQuotation?.customer_id
         ? await GetCustomer(authoritativeQuotation.customer_id)
         : null
-      const calculation = authoritativeQuotation?.id
-        ? await RecalculateQuotation(authoritativeQuotation.id)
-        : null
+      const calculation =
+        authoritativeQuotation?.id && authoritativeQuotation.status === 'DRAFT'
+          ? await RecalculateQuotation(authoritativeQuotation.id)
+          : null
       const { buffer, warnings } = await generateV6DocxPackage(
         current,
         fieldValues(company, customer, authoritativeQuotation, calculation),
@@ -320,7 +359,20 @@ export function V6BuilderEngine({
       if (!controller.signal.aborted) setExportingDOCX(false)
     }
   }
-  const count = Math.max(1, pageMap?.pageCount ?? 1)
+  const count = preview ? pages?.length || 1 : Math.max(1, pageMap?.pageCount ?? 1)
+  const exportButton = (
+    <Button
+      size="sm"
+      variant="outline"
+      title="Export DOCX"
+      aria-label="Export DOCX"
+      disabled={exportingDOCX}
+      onClick={() => void exportDOCX()}
+    >
+      {exportingDOCX ? <Loader2 className="size-4 animate-spin" /> : <FileDown size={16} />}
+      <span className="hidden lg:inline">Export DOCX</span>
+    </Button>
+  )
   const openContextMenu = (event: React.MouseEvent) => {
     event.preventDefault()
     const edit = (command: 'copy' | 'cut') => {
@@ -368,8 +420,7 @@ export function V6BuilderEngine({
           document={{ ...document, settings, assets, ...stories }}
           onInsertImage={() => void selectManagedImage()}
           onReplaceImage={() => void selectManagedImage(true)}
-          onExportDOCX={() => void exportDOCX()}
-          exportingDOCX={exportingDOCX}
+          exportButton={exportButton}
           onOpenSettings={() => {
             setSettingsTab('document')
             setSettingsOpen(true)
@@ -424,39 +475,50 @@ export function V6BuilderEngine({
                   : undefined,
             }}
           >
-            <div
-              inert={preview}
-              ref={surfaceRef}
-              data-body-height={
-                (pageMap?.bodyBottom ?? pageHeight * 75 - settings.margins.bottom) -
-                (pageMap?.bodyTop ?? settings.margins.top)
-              }
-              className="relative"
-              style={{
-                boxSizing: 'border-box',
-                width: pageWidth,
-                padding: `${(pageMap?.bodyTop ?? settings.margins.top) / 75}px ${settings.margins.right / 75}px ${settings.margins.bottom / 75}px ${settings.margins.left / 75}px`,
-              }}
-              onPointerDown={(event) => {
-                if (!(event.target instanceof Element) || event.target.closest('[data-v6-image]'))
-                  return
-                if (editor.isActive('imageBlock'))
-                  editor.commands.setTextSelection(Math.max(1, editor.state.selection.from - 1))
-                setImageSelected(false)
-              }}
-            >
-              <div onContextMenu={openContextMenu}>
-                <BuilderContext.Provider value={services}>
-                  <PageContext.Provider value={pageMap}>
-                    <EditorContent editor={editor} />
-                  </PageContext.Provider>
-                </BuilderContext.Provider>
+            {preview ? (
+              pages ? (
+                <PreviewPages pages={pages} load={GetImageDataURI} />
+              ) : (
+                <p role="status" className="p-8 text-center">
+                  {pageMapFailed
+                    ? 'Preview unavailable. Check the document layout.'
+                    : 'Preparing preview…'}
+                </p>
+              )
+            ) : (
+              <div
+                ref={surfaceRef}
+                data-body-height={
+                  (pageMap?.bodyBottom ?? pageHeight * 75 - settings.margins.bottom) -
+                  (pageMap?.bodyTop ?? settings.margins.top)
+                }
+                className="relative"
+                style={{
+                  boxSizing: 'border-box',
+                  width: pageWidth,
+                  padding: `${(pageMap?.bodyTop ?? settings.margins.top) / 75}px ${settings.margins.right / 75}px ${settings.margins.bottom / 75}px ${settings.margins.left / 75}px`,
+                }}
+                onPointerDown={(event) => {
+                  if (!(event.target instanceof Element) || event.target.closest('[data-v6-image]'))
+                    return
+                  if (editor.isActive('imageBlock'))
+                    editor.commands.setTextSelection(Math.max(1, editor.state.selection.from - 1))
+                  setImageSelected(false)
+                }}
+              >
+                <div onContextMenu={openContextMenu}>
+                  <BuilderContext.Provider value={services}>
+                    <PageContext.Provider value={pageMap}>
+                      <EditorContent editor={editor} />
+                    </PageContext.Provider>
+                  </BuilderContext.Provider>
+                </div>
+                {!preview && <TableControls editor={editor} surfaceRef={surfaceRef} zoom={zoom} />}
+                {contextMenu && (
+                  <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
+                )}
               </div>
-              {!preview && <TableControls editor={editor} surfaceRef={surfaceRef} zoom={zoom} />}
-              {contextMenu && (
-                <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
-              )}
-            </div>
+            )}
           </div>
         </div>
         {!preview && imageSelected && (
@@ -467,7 +529,7 @@ export function V6BuilderEngine({
           />
         )}
       </div>
-      <footer className="flex h-11 shrink-0 items-center gap-3 border-t bg-card px-4 text-xs">
+      <footer className="flex h-11 shrink-0 items-center gap-1 sm:gap-3 border-t bg-card px-2 sm:px-4 text-xs">
         <span>
           Page {Math.min(currentPage, count)} of {count}
         </span>
@@ -475,16 +537,23 @@ export function V6BuilderEngine({
           A4 · {settings.orientation === 'portrait' ? '210 × 297' : '297 × 210'} mm
         </span>
         <div className="hidden min-[520px]:block border-l pl-3">{saveIndicator}</div>
+        <div className="ml-auto">{preview && exportButton}</div>
         <select
-          aria-label="Page view"
-          className="ml-auto bg-card text-foreground"
+          aria-label={
+            fitMode === 'width'
+              ? 'Fit to width'
+              : fitMode === 'page'
+                ? 'Fit to page'
+                : 'Custom zoom'
+          }
+          className="rounded-md bg-card px-1 py-2 text-foreground hover:bg-accent"
           value={fitMode}
           onChange={(event) => setFitMode(event.target.value)}
         >
           <option value="" disabled>
-            Page view
+            Custom
           </option>
-          <option value="width">Fit width</option>
+          <option value="width">Fit to width</option>
           <option value="page">Fit to page</option>
         </select>
         <button
@@ -501,8 +570,8 @@ export function V6BuilderEngine({
         <button
           className="size-8 text-lg"
           aria-label="Zoom in"
-          disabled={zoom >= 1.5}
-          onClick={() => manualZoom(Math.min(1.5, zoom + 0.1))}
+          disabled={zoom >= 2}
+          onClick={() => manualZoom(Math.min(2, zoom + 0.1))}
         >
           +
         </button>

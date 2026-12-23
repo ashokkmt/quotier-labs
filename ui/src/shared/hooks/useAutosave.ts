@@ -73,7 +73,7 @@ export function useAutosave(
   debounceMs: number = 800,
 ) {
   const [saveState, setSaveState] = useState<SaveState>('Saved')
-  const [lastSaved, setLastSaved] = useState<Date>(new Date())
+  const [lastSaved, setLastSaved] = useState<Date | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const retryTimerRef = useRef<NodeJS.Timeout | null>(null)
   const retryCount = useRef(0)

@@ -101,9 +101,10 @@ func documentEpoch() (value time.Time) { return time.Unix(0, 0).UTC() }
 func drawV6Paragraph(pdf *fpdf.Fpdf, block flowlayout.Block) {
 	y := block.Y
 	for lineIndex, line := range block.Lines {
+		runs := currencyRuns(line.Runs)
 		lineWidth := 0.0
 		lineHeight := line.Advance
-		for _, run := range line.Runs {
+		for _, run := range runs {
 			family, style := v6Font(run)
 			pdf.SetFont(family, style, run.FontSizePt)
 			lineWidth += pdf.GetStringWidth(run.Text)
@@ -118,20 +119,26 @@ func drawV6Paragraph(pdf *fpdf.Fpdf, block flowlayout.Block) {
 			x += block.Width - lineWidth
 		}
 		extraSpace := 0.0
-		if block.Align == "justify" && lineIndex < len(block.Lines)-1 {
+		if block.Align == "justify" && !line.HardBreak && lineIndex < len(block.Lines)-1 {
 			spaces := 0
-			for _, run := range line.Runs {
+			for _, run := range runs {
 				spaces += strings.Count(run.Text, " ")
 			}
 			if spaces > 0 && lineWidth < block.Width {
 				extraSpace = (block.Width - lineWidth) / float64(spaces)
 			}
 		}
-		for _, run := range line.Runs {
+		for _, run := range runs {
 			family, style := v6Font(run)
 			pdf.SetFont(family, style, run.FontSizePt)
-			for _, glyph := range []rune(run.Text) {
-				text := string(glyph)
+			parts := []string{run.Text}
+			if extraSpace > 0 {
+				parts = strings.SplitAfter(run.Text, " ")
+			}
+			for _, text := range parts {
+				if text == "" {
+					continue
+				}
 				w := pdf.GetStringWidth(text)
 				if run.Highlight != "" {
 					rgb, _ := resolveColor(run.Highlight)
@@ -148,13 +155,40 @@ func drawV6Paragraph(pdf *fpdf.Fpdf, block flowlayout.Block) {
 					pdf.LinkString(x, y+block.TextTop, w, lineHeight, run.Link)
 				}
 				x += w
-				if glyph == ' ' {
+				if strings.HasSuffix(text, " ") {
 					x += extraSpace
 				}
 			}
 		}
 		y += lineHeight
 	}
+}
+
+func currencyRuns(runs []flowlayout.Run) []flowlayout.Run {
+	var result []flowlayout.Run
+	for i, run := range runs {
+		if strings.Contains(run.Text, "₹") && run.Text != "₹" {
+			if result == nil {
+				result = append(result, runs[:i]...)
+			}
+			for j, text := range strings.Split(run.Text, "₹") {
+				if j > 0 {
+					run.Text = "₹"
+					result = append(result, run)
+				}
+				if text != "" {
+					run.Text = text
+					result = append(result, run)
+				}
+			}
+		} else if result != nil {
+			result = append(result, run)
+		}
+	}
+	if result == nil {
+		return runs
+	}
+	return result
 }
 
 func v6Font(run flowlayout.Run) (string, string) {
@@ -171,6 +205,9 @@ func v6Font(run flowlayout.Run) (string, string) {
 	if run.Italic {
 		style += "I"
 	}
+	if run.Text == "₹" {
+		family, style = "QuotierCurrency", ""
+	}
 	if run.Underline {
 		style += "U"
 	}
@@ -178,6 +215,7 @@ func v6Font(run flowlayout.Run) (string, string) {
 }
 
 func drawV6TableRow(pdf *fpdf.Fpdf, block flowlayout.Block) {
+	pdf.SetLineWidth(0.2)
 	if len(block.TableRows) == 0 {
 		return
 	}
@@ -272,9 +310,10 @@ func tableCellContentHeight(cell flowlayout.TableCell) float64 {
 func drawV6TableCell(pdf *fpdf.Fpdf, cell flowlayout.TableCell, x, y, width float64) {
 	lineY := y
 	for _, line := range cell.Lines {
+		runs := currencyRuns(line.Runs)
 		lineWidth := 0.0
 		lineHeight := line.Advance
-		for _, run := range line.Runs {
+		for _, run := range runs {
 			family, style := v6Font(run)
 			pdf.SetFont(family, style, run.FontSizePt)
 			lineWidth += pdf.GetStringWidth(run.Text)
@@ -285,7 +324,7 @@ func drawV6TableCell(pdf *fpdf.Fpdf, cell flowlayout.TableCell, x, y, width floa
 		} else if cell.Align == "right" {
 			lineX += width - lineWidth
 		}
-		for _, run := range line.Runs {
+		for _, run := range runs {
 			family, style := v6Font(run)
 			pdf.SetFont(family, style, run.FontSizePt)
 			applyTextColor(pdf, run.Color)

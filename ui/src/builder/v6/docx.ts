@@ -26,7 +26,15 @@ import {
 } from 'docx'
 import { desktop } from '@/services/desktop'
 import type { JSONContent } from '@tiptap/react'
-import { isSafeV6Link, starterV6Styles, v6Style, type V6Document, type V6Style } from './model'
+import {
+  V6_A4,
+  distributeTracks,
+  isSafeV6Link,
+  starterV6Styles,
+  v6Style,
+  type V6Document,
+  type V6Style,
+} from './model'
 import { calculateAdvisoryTotals } from './lineItemCalculation'
 
 const twips = (du: number) => Math.round(du / 5)
@@ -93,7 +101,7 @@ export async function generateV6DocxPackage(
       paragraphStyles: (document.styles?.length ? document.styles : starterV6Styles()).map(
         (style) => ({
           id: styleID(style.name),
-          name: style.name,
+          name: 'Quotier ' + style.name,
           basedOn: style.name === 'Normal' ? undefined : styleID('Normal'),
           quickFormat: true,
           run: runStyle(style),
@@ -210,7 +218,7 @@ function paragraph(
   const attrs = node.attrs ?? {}
   const style = v6Style(document, String(attrs.style || 'Normal'))
   return new Paragraph({
-    style: styleID(style.name),
+    style: extra.bullet || extra.numbering ? undefined : styleID(style.name),
     alignment: alignment(attrs.alignment || style.alignment),
     spacing: {
       before: twips(Number(attrs.spacing_before || style.spacing_before || 0)),
@@ -295,21 +303,27 @@ function inlineChildren(
   })
 }
 
+function tableWidth(document: V6Document, node: JSONContent) {
+  const { orientation, margins } = document.settings
+  const page = orientation === 'portrait' ? V6_A4.width : V6_A4.height
+  return twips(Math.min(page - margins.left - margins.right, Number(node.attrs?.width) || page))
+}
+
 async function table(
   document: V6Document,
   node: JSONContent,
   context: ProjectorContext,
 ): Promise<Table> {
-  const columnWidths = Array.isArray(node.attrs?.column_widths)
-    ? node.attrs.column_widths.map((value: unknown) => twips(Number(value)))
-    : undefined
+  const tracks: number[] = node.attrs?.column_widths || []
+  const width = tableWidth(document, node)
+  const columnWidths = tracks.length ? distributeTracks(tracks, width) : undefined
   return new Table({
     rows: await Promise.all(
       (node.content ?? []).map(
         async (row) =>
           new TableRow({
             cantSplit: true,
-            tableHeader: row.content?.every((cell) => cell.type === 'tableHeader'),
+            tableHeader: row.content?.every((cell) => cell.type === 'tableHeader') || undefined,
             height: Number(row.attrs?.min_height || 0)
               ? { value: twips(Number(row.attrs?.min_height)), rule: HeightRule.ATLEAST }
               : undefined,
@@ -343,9 +357,7 @@ async function table(
           }),
       ),
     ),
-    width: node.attrs?.width
-      ? { size: twips(Number(node.attrs.width)), type: WidthType.DXA }
-      : { size: 100, type: WidthType.PERCENTAGE },
+    width: { size: width, type: WidthType.DXA },
     columnWidths,
     layout: TableLayoutType.FIXED,
     alignment: alignment(node.attrs?.alignment),
@@ -408,16 +420,21 @@ function lineItems(document: V6Document, node: JSONContent, context: ProjectorCo
         columns.length,
       ),
     )
-  const widths = columns.map((column: any) => twips(Number(column.width || 0))).filter(Boolean)
+  const width = tableWidth(document, node)
+  const weights: number[] = columns.map((c: { key: string }) =>
+    c.key === 'description' ? 4 : 1.25,
+  )
+  const total = weights.reduce((a, b) => a + b, 0)
+  const tracks = weights.map((w, i) => Number(columns[i].width) || (width * 5 * w) / total)
   return new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
-    columnWidths: widths.length === columns.length ? widths : undefined,
+    width: { size: width, type: WidthType.DXA },
+    columnWidths: distributeTracks(tracks, width),
     layout: TableLayoutType.FIXED,
     rows: values.map(
       (values, index) =>
         new TableRow({
           cantSplit: true,
-          tableHeader: index === 0,
+          tableHeader: index === 0 || undefined,
           children: values.map(
             (value) =>
               new TableCell({

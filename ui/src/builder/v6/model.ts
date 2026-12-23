@@ -5,7 +5,7 @@ export const V6_A4 = { width: 59528, height: 84189 }
 export const V6_EMPTY_ROW_MIN_HEIGHT = 2400
 export const clampV6RowMinHeight = (value: number) =>
   Math.max(V6_EMPTY_ROW_MIN_HEIGHT, Math.min(V6_A4.height, Math.round(value)))
-export const V6_TABLE_TRACK_MIN = 3600
+export const V6_TABLE_TRACK_MIN = 1200
 export const clampV6TableTrack = (value: number) =>
   Math.max(V6_TABLE_TRACK_MIN, Math.min(V6_A4.height, Math.round(value)))
 
@@ -301,7 +301,8 @@ export function normalizeV6Body(body: JSONContent): JSONContent {
                       layer:
                         node.attrs?.layer ||
                         (node.attrs?.layout_mode === 'behind' ? 'behind' : 'front'),
-                      layout_mode: node.attrs?.layout_mode ||
+                      layout_mode:
+                        node.attrs?.layout_mode ||
                         (node.attrs?.positioning === 'floating'
                           ? node.attrs?.layer === 'behind'
                             ? 'behind'
@@ -369,7 +370,8 @@ export function normalizeV6Body(body: JSONContent): JSONContent {
     const explicit = Array.isArray(node.attrs?.column_widths)
       ? node.attrs.column_widths.map((value: unknown) => clampV6TableTrack(Number(value)))
       : []
-    const physicalWidths = explicit.length === widths.length ? explicit : widths.map(clampV6TableTrack)
+    const physicalWidths =
+      explicit.length === widths.length ? explicit : widths.map(clampV6TableTrack)
     return {
       ...node,
       attrs: {
@@ -460,4 +462,22 @@ export function usedColorsForV6(document: V6Document): string[] {
   visit(document.first_page_header_story)
   visit(document.first_page_footer_story)
   return [...colors]
+}
+
+// Proportional tracks with integer boundaries keep the last column on the page edge.
+export function distributeTracks(weights: number[], width: number, minimum = 1) {
+  const values = weights.map((w) => (w > 0 ? w : 1))
+  const total = values.reduce((a, b) => a + b, 0)
+  let sum = 0,
+    previous = 0
+  return values.map((w, i) => {
+    sum += w
+    const end = Math.min(
+      width - (values.length - i - 1) * minimum,
+      Math.max(previous + minimum, Math.round((sum * width) / total)),
+    )
+    const result = end - previous
+    previous = end
+    return result
+  })
 }
