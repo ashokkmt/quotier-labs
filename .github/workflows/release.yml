@@ -221,6 +221,18 @@ jobs:
         with:
           ref: ${{ needs.verify.outputs.commit }}
           fetch-depth: 0
+      - name: Read release notes from the tagged changelog
+        run: |
+          awk -v tag="$QL_RELEASE_TAG" '
+            /^## / { active = ($0 == "## " tag); matches += active; next }
+            active { print; if (NF) has_notes = 1 }
+            END {
+              if (matches != 1 || !has_notes) {
+                print "::error::Expected one nonempty CHANGELOG.md entry for " tag > "/dev/stderr"
+                exit 1
+              }
+            }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
       - uses: actions/download-artifact@v4
         with:
           pattern: '*-release'
@@ -242,6 +254,7 @@ jobs:
       - name: Sign update metadata
         if: github.event_name == 'workflow_dispatch'
         env:
+          QUOTIER_RELEASE_NOTES_FILE: ${{ runner.temp }}/release-notes.md
           QUOTIER_UPDATE_PRIVATE_KEY_FILE: ${{ runner.temp }}/update-key.pem
           QUOTIER_UPDATE_PUBLIC_KEY: ${{ secrets.QUOTIER_UPDATE_PUBLIC_KEY }}
           QUOTIER_MINIMUM_SOURCE_VERSION: ${{ vars.QUOTIER_MINIMUM_SOURCE_VERSION }}
@@ -262,7 +275,7 @@ jobs:
         run: |
           version="${QL_RELEASE_TAG#v}"
           title="Quotier Labs $version"
-          flags=(--verify-tag --generate-notes)
+          flags=(--verify-tag --notes-file "$RUNNER_TEMP/release-notes.md")
           if [[ "$version" == *-beta.* ]]; then
             flags+=(--prerelease --latest=false)
           fi
@@ -274,7 +287,6 @@ jobs:
               test -s "$base-$suffix"
               test -s "$base-$suffix.sha256"
             done
-            flags+=(--notes "Unsigned builds. Windows x64 users should choose the installer EXE. The standalone EXE requires WebView2. On macOS use the universal DMG for Apple silicon or Intel. Verify the SHA-256 checksums before installing. Your OS may warn about the publisher. Updates are manual.")
             cd ..
           else
             flags+=(--draft)

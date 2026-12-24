@@ -13,9 +13,17 @@ In GitHub, open **Settings → Secrets and variables → Actions → Variables**
 
 Leave it unset while distributing unsigned builds. The variable does not supply certificates. A signing failure stops the run. To pause all releases, disable **Desktop release** in the Actions tab. Restrict creation and modification of `v*` tags to maintainers. The publish job needs permission to write repository contents.
 
+## Write the release notes before tagging
+
+Add the new release at the top of [CHANGELOG.md](../CHANGELOG.md). Use the exact Git tag as a level-two heading, including the leading `v`. Put the description below it and use level-three headings for sections such as `### What's new` and `### Breaking changes`. Include any upgrade instructions, platform requirements and signing or beta warnings that users need.
+
+Keep the two most recent entries. Remove the oldest when adding a third. Commit the changelog with the release changes **before creating the tag**.
+
+The workflow reads the tagged commit. It uses the text after the matching heading up to the next level-two heading or end of file. This becomes the full GitHub release description for unsigned releases and signed drafts. Signed update manifests use the same notes, limited to 12,000 characters. A missing, duplicate or empty entry stops publication. Editing the changelog on the default branch later does not update an existing release.
+
 ## Publish an unsigned release
 
-1. Commit the workflow and release scripts to the default branch. Check `git status --short`, run `make test` and `make perf-size`, then test the app. Review the migration warning below before tagging.
+1. Commit the changelog, workflow and release scripts to the default branch. Check `git status --short`, run `make test` and `make perf-size`, then test the app. Review the migration warning below before tagging.
 2. Pick an unused version and push **one** tag on the reviewed commit. The following example publishes a beta.
 
 ```sh
@@ -24,7 +32,7 @@ git tag -a v1.4.0-beta.1 -m "Quotier Labs 1.4.0 beta 1"
 git push origin v1.4.0-beta.1
 ```
 
-3. Follow **Actions → Desktop release**. After the checks and both native builds succeed, the workflow verifies checksums and creates a public GitHub Release with generated notes, download guidance and an unsigned warning. No manual upload or signing secrets are needed.
+3. Follow **Actions → Desktop release**. After the checks and both native builds succeed, the workflow verifies checksums and creates a public GitHub Release with the matching changelog description. No manual upload or signing secrets are needed.
 4. Check **Releases** and download the installer for each platform. For stable distribution repeat with an unused stable tag such as `v1.4.0`. Never repoint a published tag.
 
 | Tag | GitHub release title | Visibility |
@@ -100,7 +108,7 @@ Configure these repository secrets for [release.yml](../.github/workflows/releas
 | Update metadata | `QUOTIER_UPDATE_PUBLIC_KEY`, `UPDATE_PRIVATE_KEY_PEM_B64` |
 
 1. Set repository variables `QUOTIER_MINIMUM_SOURCE_VERSION` and `QUOTIER_MINIMUM_DB_SCHEMA` as above. Configure the secrets and allow artifact attestations. Set `SIGNED_RELEASES_ENABLED` to `true` **before pushing the new tag**.
-2. Create and push an unused annotated tag on the reviewed commit. The automatic unsigned run is now skipped.
+2. Commit the matching changelog entry, then create and push an unused annotated tag on the reviewed commit. The automatic unsigned run is now skipped.
 3. Open **Actions → Desktop release → Run workflow**. Select the default branch, enter the full tag (including `v`) and run. Alternatively use `gh workflow run release.yml --ref main -f tag=v1.4.0` for that example tag on a repository with default branch `main`.
 4. The workflow checks out the specified tag, verifies it is annotated and builds both platforms. It signs the Windows binaries, signs and notarizes the Mac DMG and PKG, signs the update manifest and adds an SBOM and provenance. Inspect the resulting draft and publish after verification. Beta drafts retain the prerelease flag.
 5. To return to unsigned releases, remove the variable or set it to `false` before pushing a **new** tag. Existing releases are unchanged. Signed clients require signed manifests, so plan a manual handoff if changing back.
