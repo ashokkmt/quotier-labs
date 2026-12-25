@@ -45,7 +45,7 @@ export function CustomerForm({ initialData, onSubmit, onCancel, isSubmitting }: 
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <div className="ql-customer-fields space-y-4">
-          <div className="grid gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
               control={form.control}
               name="name"
@@ -66,7 +66,10 @@ export function CustomerForm({ initialData, onSubmit, onCancel, isSubmitting }: 
               name="company_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Company Name (Optional)</FormLabel>
+                  <FormLabel>
+                    Company Name{' '}
+                    <span className="font-normal text-muted-foreground">(Optional)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input placeholder="Enter company name" {...field} />
                   </FormControl>
@@ -79,7 +82,9 @@ export function CustomerForm({ initialData, onSubmit, onCancel, isSubmitting }: 
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email (Optional)</FormLabel>
+                  <FormLabel>
+                    Email <span className="font-normal text-muted-foreground">(Optional)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input type="email" placeholder="Enter email address" {...field} />
                   </FormControl>
@@ -92,7 +97,9 @@ export function CustomerForm({ initialData, onSubmit, onCancel, isSubmitting }: 
               name="phone"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Phone (Optional)</FormLabel>
+                  <FormLabel>
+                    Phone <span className="font-normal text-muted-foreground">(Optional)</span>
+                  </FormLabel>
                   <FormControl>
                     <Input placeholder="Enter phone number" {...field} />
                   </FormControl>
@@ -136,8 +143,9 @@ export function CustomerForm({ initialData, onSubmit, onCancel, isSubmitting }: 
                 <FormLabel>Address</FormLabel>
                 <FormControl>
                   <Textarea
+                    rows={3}
                     placeholder="Enter billing address"
-                    className="resize-none"
+                    className="min-h-[72px] resize-none"
                     {...field}
                   />
                 </FormControl>
@@ -146,7 +154,7 @@ export function CustomerForm({ initialData, onSubmit, onCancel, isSubmitting }: 
             )}
           />
         </div>
-        <div className="flex gap-2 pt-3 justify-end">
+        <div className="flex justify-end gap-2.5 pt-3">
           <Button
             className="shrink-0"
             type="button"

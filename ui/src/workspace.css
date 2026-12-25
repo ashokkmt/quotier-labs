@@ -3,16 +3,132 @@ body {
   line-height: 1.5;
 }
 
+/* Reusable Figma design primitives */
+.ql-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: var(--eyebrow);
+}
+
+.ql-surface-tinted,
+.ql-card-tinted {
+  background: var(--surface-tinted);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-card);
+}
+
+.ql-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+  background: var(--icon-tile);
+  color: var(--icon-tile-fg);
+}
+
+.ql-icon-tile-sm {
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.ql-icon-tile-md {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.ql-icon-tile-onb {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.ql-table-viewport {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-card);
+  border: 1px solid hsl(var(--border));
+  background: var(--surface-card);
+}
+
+.ql-table-viewport table {
+  width: 100%;
+  min-width: 680px;
+}
+
+.ql-table-header {
+  background: var(--table-header);
+  border-bottom: 1px solid var(--divider);
+}
+
+.ql-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding-inline: 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--btn-secondary-border);
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-fg);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.ql-btn-secondary:hover:not(:disabled) {
+  background: hsl(var(--accent) / 0.55);
+}
+
+.ql-dialog-surface {
+  background: var(--surface-card);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-dialog);
+  box-shadow: var(--shadow-floating);
+}
+
+.ql-restore-dialog {
+  background: var(--surface-card);
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius-modal);
+  box-shadow: var(--shadow-restore);
+}
+
+.ql-danger-card {
+  background: var(--danger-surface);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-card);
+  color: var(--danger-fg);
+}
+
+.ql-workspace-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Sidebar shell (Figma 60:470) */
 .ql-side {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   width: 238px;
   height: 100%;
   background: var(--sidebar);
-  border-right: 1px solid hsl(var(--border));
+  border-right: 1px solid var(--sidebar-border);
   white-space: nowrap;
   overflow: hidden;
-  transition: width 0.24s ease;
+  transition: width var(--duration-sidebar) ease-in-out;
 }
 
 .ql-side.compact {
@@ -20,39 +136,47 @@ body {
 }
 
 .ql-side.compact > div:first-child {
-  padding: 12px 0;
-  height: 106px;
-  flex-direction: column;
-  gap: 8px;
+  padding: 0;
+  height: 70px;
+  flex-direction: row;
+  gap: 0;
   justify-content: center;
+}
+
+.ql-side.compact > div:last-child .ql-switch {
+  width: 44px;
+  height: 40px;
 }
 
 .ql-side nav a,
 .ql-switch {
   display: flex;
   align-items: center;
-  border-radius: 8px;
   transition:
-    background 0.16s,
-    color 0.16s;
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
 .ql-side nav a {
   height: 40px;
-  gap: 14px;
+  gap: 12px;
   padding: 0 12px;
   color: var(--nav);
+  font-size: 14px;
   font-weight: 500;
   border-radius: 6px;
 }
 
-.ql-side.compact a {
+.ql-side.compact nav a {
   justify-content: center;
+  padding: 0;
 }
 
 .ql-switch {
   justify-content: center;
-  border: 1px solid hsl(var(--input));
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   background: var(--control);
   color: var(--nav);
 }
@@ -63,31 +187,44 @@ body {
 }
 
 .ql-side nav a.active {
-  background: hsl(var(--accent));
-  color: hsl(var(--primary));
+  background: var(--nav-active);
+  color: var(--nav-active-fg);
 }
 
+/* Main workspace viewport (Q1: max-w 1280px, px 36px, pt 30px, pb 28px, gap 18px) */
 .ql-page {
-  padding: 40px 24px;
+  padding: 30px 36px 28px;
   scrollbar-gutter: stable both-edges;
   container-type: inline-size;
+}
+
+@media (min-width: 641px) and (min-height: 651px) {
+  .ql-page:has(> .ql-settings),
+  .ql-page:has(> .ql-company-page) {
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
 }
 
 .ql-page > div {
   width: 100%;
   margin-inline: auto;
-  animation: enter 0.2s ease-out;
+  animation: enter var(--duration-page) ease-out;
 }
 
-.ql-page > div > :first-child {
-  margin-bottom: 28px;
+:where(.ql-page > div) {
+  max-width: 1280px;
 }
 
-.ql-page h1 {
-  font-size: 26px;
+.ql-page > div:not(.ql-workspace-stack) > :first-child {
+  margin-bottom: 18px;
+}
+
+:where(.ql-page h1) {
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.7px;
-  line-height: 34px;
+  line-height: 44px;
 }
 
 .ql-page h1 + p {
@@ -98,32 +235,31 @@ body {
 
 .ql-page :is(.bg-card, section) {
   box-shadow: none;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
 
 .ql-page :is(input, button[role='combobox'], textarea),
 [role='dialog'] :is(input, textarea) {
   background: var(--field);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 14px;
 }
 
-.ql-page :is(input, button[role='combobox']),
-.ql-page > div > div:first-child > button {
-  height: 42px;
+.ql-page :is(input, button[role='combobox']) {
+  min-height: 38px;
 }
 
 .ql-page button,
 [role='dialog'] button {
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .ql-page table {
-  background: hsl(var(--card));
+  background: var(--surface-card);
 }
 
 .ql-page thead {
-  background: hsl(var(--muted));
+  background: var(--table-header);
   font-size: 13px;
   text-transform: none;
 }
@@ -131,13 +267,15 @@ body {
 .ql-page th {
   height: 48px;
   font-weight: 600;
+  border-bottom: 1px solid var(--divider);
 }
 
 .ql-page td {
   height: 64px;
+  border-bottom-color: var(--divider);
 }
 
-.ql-page tr:hover td {
+.ql-page tbody tr:hover td {
   background: hsl(var(--accent) / 0.4);
 }
 
@@ -172,7 +310,7 @@ body {
 }
 
 .ql-company > div + div {
-  border-top: 1px solid hsl(var(--border));
+  border-top: 1px solid var(--divider);
   padding-top: 24px;
 }
 
@@ -207,6 +345,7 @@ body {
 
 .ql-settings button[role='combobox'] {
   width: 152px;
+  min-height: 36px;
   height: 36px;
 }
 
@@ -251,11 +390,12 @@ button:not(:disabled):active {
 
 @media (max-width: 640px) {
   .ql-page {
-    padding: 24px 14px;
+    padding: 20px 14px;
   }
 
-  .ql-page h1 {
-    font-size: 23px;
+  :where(.ql-page h1) {
+    font-size: 26px;
+    line-height: 34px;
   }
 }
 
@@ -271,7 +411,7 @@ button:not(:disabled):active {
 }
 
 ::view-transition-new(root) {
-  animation: reveal 0.46s ease-in-out;
+  animation: reveal var(--duration-reveal) ease-in-out;
 }
 
 @keyframes reveal {
@@ -292,30 +432,40 @@ button:not(:disabled):active {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Onboarding step transitions (Figma 290ms ease-in-out) */
 .ql-step {
-  animation: enter 0.2s ease-out;
+  animation: enter var(--duration-step) ease-in-out;
 }
+
 .ql-step input,
 .ql-step textarea {
   background: var(--field);
 }
+
 .ql-step input {
   height: 42px;
+  min-height: 42px;
 }
+
+.ql-step button {
+  border-radius: 9px;
+}
+
 .ql-setup :is([role='tablist'], aside, input) {
-  background: #f6f8fc;
+  background: var(--field);
 }
-.dark .ql-setup :is([role='tablist'], aside, input) {
-  background: #1b2129;
-}
+
 .ql-setup :is([aria-pressed='true'], [aria-selected='true']) {
   color: hsl(var(--primary));
   box-shadow: inset 0 0 0 1px currentColor;
-  background: hsl(var(--accent));
+  background: var(--nav-active);
 }
+
 .ql-setup [role='tabpanel'] legend {
   margin-bottom: 6px;
 }
+
 .ql-setup footer {
   position: sticky;
   bottom: -20px;
@@ -323,33 +473,44 @@ button:not(:disabled):active {
   background: hsl(var(--background));
   z-index: 2;
 }
+
 .ql-setup footer button {
   min-width: 66px;
+  min-height: 42px;
+  border-radius: 9px;
 }
+
 .ql-page .ql-settings section + section {
   margin-top: 20px;
 }
+
 .ql-settings .ql-backup > div {
   padding: 16px 22px;
 }
+
 .ql-settings .ql-backup > div:first-child p {
   margin-left: 48px;
   margin-top: 0;
 }
+
 .ql-backup h3 {
   font-size: 16px;
 }
+
 .ql-backup .ql-export {
   display: grid;
   gap: 4px;
 }
+
 .ql-export h3 {
   font-size: 14px;
 }
+
 .ql-export p {
   font-size: 13px;
   color: hsl(var(--muted-foreground));
 }
+
 @container (min-width:715px) {
   .ql-export {
     grid-template-columns: 1fr auto;
@@ -362,30 +523,39 @@ button:not(:disabled):active {
     grid-column: 1;
   }
 }
+
 .ql-filters input[type='date'] {
   font-size: 13px;
 }
+
 .ql-page .ql-filters input {
   background: var(--field);
 }
+
 .ql-page .ql-filters button[role='combobox'] {
   min-width: 0;
 }
+
 .ql-page .ql-filters input::placeholder {
   color: hsl(var(--muted-foreground));
 }
+
 .ql-page input[type='date']::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
+
 .ql-side .ql-switch:focus-visible {
   outline-offset: -2px;
 }
+
 [aria-label='Document formatting'] button[role='combobox'] {
   background: hsl(var(--background));
 }
+
 .ql-page .ql-company > div:last-child {
   margin-bottom: 0;
 }
+
 @media (max-width: 520px) {
   .ql-setup [role='tab'] {
     white-space: normal;
@@ -409,39 +579,37 @@ button:not(:disabled):active {
   }
 }
 
-/* Keep the same content width when the desktop sidebar toggles. */
-@media (min-width: 1100px) {
-  .ql-page > div {
-    width: min(100%, calc(100vw - 238px - 2 * 49px));
-  }
-}
 .ql-customer {
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  border-radius: 16px;
+  border-radius: var(--radius-modal);
+  box-shadow: var(--shadow-floating);
+  background: var(--surface-card);
 }
+
 .ql-customer label {
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
 }
+
 .ql-customer form input,
 .ql-customer form textarea {
-  background: #f6f8fc;
+  background: var(--field);
   min-height: 36px;
   height: 36px;
 }
-.dark .ql-customer form :is(input, textarea) {
-  background: #23282f;
-}
+
 .ql-customer form textarea {
   min-height: 60px;
 }
+
 .ql-customer form button {
   height: 36px;
   font-weight: 600;
 }
+
 .ql-customer input:focus-visible,
 .ql-customer textarea:focus-visible {
   outline: 0;
@@ -449,18 +617,18 @@ button:not(:disabled):active {
   box-shadow: 0 0 0 1px hsl(var(--primary));
 }
 
-.light .ql-customer {
-  background: #fafbfe;
-}
 .ql-customer form label {
   display: block;
 }
+
 .ql-customer form > div:last-child {
   padding-top: 12px;
 }
+
 .ql-customer form > div:last-child button {
   min-width: 82px;
 }
+
 .ql-customer form > div:last-child button[type='submit'] {
   min-width: 130px;
 }
@@ -471,24 +639,28 @@ button:not(:disabled):active {
   flex-direction: column;
   min-height: 0;
 }
+
 .ql-customer-fields {
   overflow-y: auto;
   min-height: 0;
   padding: 4px;
   margin-block: -4px;
 }
+
 .ql-customer-fields > div:first-child {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
 }
+
 .ql-customer form > div:last-child {
   padding-inline: 4px;
   flex-shrink: 0;
 }
+
 @media (max-height: 650px), (max-width: 640px) {
   .ql-page {
     padding-block: 20px;
   }
-  .ql-page > div > :first-child {
+  .ql-page > div:not(.ql-workspace-stack) > :first-child {
     margin-bottom: 16px;
   }
   .ql-customer {

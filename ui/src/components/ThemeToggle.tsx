@@ -1,12 +1,13 @@
 import { Moon, Sun } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { useTheme } from '@/hooks/use-theme'
+
 export function ThemeToggle({ collapsed = true }) {
   const { setTheme } = useTheme()
   return (
     <button
       type="button"
-      className="ql-switch w-full h-10 gap-2"
+      className="ql-switch h-10 w-full gap-2 whitespace-nowrap px-2 text-[13px] font-medium"
       aria-label="Toggle theme"
       title="Toggle theme"
       onClick={(e) => {
@@ -26,8 +27,8 @@ export function ThemeToggle({ collapsed = true }) {
         document.startViewTransition(() => flushSync(() => setTheme(next)))
       }}
     >
-      <Sun size={18} className="hidden dark:block" />
-      <Moon size={18} className="dark:hidden" />
+      <Sun size={18} strokeWidth={1.75} className="hidden shrink-0 dark:block" aria-hidden="true" />
+      <Moon size={18} strokeWidth={1.75} className="shrink-0 dark:hidden" aria-hidden="true" />
       {!collapsed && (
         <>
           <span className="dark:hidden">Switch to dark mode</span>

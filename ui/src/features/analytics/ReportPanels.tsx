@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { QuotationReport } from '../../../bindings/quotierlabs/internal/transport/wails/quotationhandler'
 import { money } from '../quotations/pricing'
 import { rate, trend, type ReportRow, type Period, type Summary } from './report'
@@ -34,8 +35,8 @@ export function Report({ children }: { children: (rows: ReportRow[]) => ReactNod
   }, [retry])
   if (failed)
     return (
-      <section role="alert" className="border bg-card p-6 space-y-4">
-        <p>Could not load quotation data.</p>
+      <section role="alert" className="space-y-4 rounded-[12px] border bg-card p-6">
+        <p className="text-[14px] text-foreground">Could not load quotation data.</p>
         <Button
           variant="outline"
           onClick={() => {
@@ -49,14 +50,25 @@ export function Report({ children }: { children: (rows: ReportRow[]) => ReactNod
     )
   if (!rows)
     return (
-      <p role="status" className="flex items-center gap-2 text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> Loading quotations…
+      <p
+        role="status"
+        className="flex items-center gap-2 rounded-[12px] border bg-card px-5 py-4 text-[13px] text-muted-foreground"
+      >
+        <Loader2 className="size-4 animate-spin text-primary" /> Loading quotations…
       </p>
     )
   return children(rows)
 }
 
-export function Metrics({ summary, prior }: { summary: Summary; prior?: Summary }) {
+export function Metrics({
+  summary,
+  prior,
+  featuredQuoted = Boolean(prior),
+}: {
+  summary: Summary
+  prior?: Summary
+  featuredQuoted?: boolean
+}) {
   const cards = [
     { name: 'Quoted value', key: 'quoted', icon: Send, hint: summary.count + ' quoted' },
     {
@@ -84,20 +96,35 @@ export function Metrics({ summary, prior }: { summary: Summary; prior?: Summary 
   }
   return (
     <dl className="grid gap-4 sm:grid-cols-3">
-      {cards.map(({ name, key, icon: Icon }, i) => (
-        <div key={key} className="min-w-0 bg-card border px-5 py-4">
-          <dt className="flex items-center gap-2 text-muted-foreground font-medium">
-            <Icon className="size-4 text-primary shrink-0" />
-            {name}
-          </dt>
-          <dd className="mt-2 text-[clamp(18px,2.35cqw,26px)] font-heading font-bold tracking-tight tabular-nums break-all">
-            {format(summary[key])}
-          </dd>
-          <dd className="text-xs mt-1 text-muted-foreground tabular-nums break-words">
-            {prior ? 'Previous · ' + format(prior[key]) : 'hint' in cards[i] ? cards[i].hint : null}
-          </dd>
-        </div>
-      ))}
+      {cards.map(({ name, key, icon: Icon }, i) => {
+        const isFeatured = featuredQuoted && key === 'quoted'
+        return (
+          <div
+            key={key}
+            className={cn(
+              'min-w-0 p-5',
+              isFeatured ? 'ql-surface-tinted' : 'rounded-[12px] border bg-card',
+            )}
+          >
+            <dt className="flex items-center gap-2.5 text-[12px] font-medium leading-[16px] text-muted-foreground">
+              <span className="ql-icon-tile ql-icon-tile-sm">
+                <Icon className="size-4" aria-hidden />
+              </span>
+              <span className="truncate">{name}</span>
+            </dt>
+            <dd className="mt-3 break-words font-heading text-[28px] font-bold leading-[36px] tracking-[-0.5px] text-foreground tabular-nums">
+              {format(summary[key])}
+            </dd>
+            <dd className="mt-1.5 break-words text-[12px] leading-[16px] text-muted-foreground tabular-nums">
+              {prior
+                ? 'Previous · ' + format(prior[key])
+                : 'hint' in cards[i]
+                  ? cards[i].hint
+                  : null}
+            </dd>
+          </div>
+        )
+      })}
     </dl>
   )
 }
@@ -131,20 +158,24 @@ export function Trend({
           year: 'numeric',
         })
   return (
-    <section className="border bg-card p-5 min-w-0">
+    <section className="min-w-0 rounded-[12px] border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold text-base">
+        <h2 className="text-[16px] font-semibold leading-[22px] text-foreground">
           {compactView ? 'Monthly trend' : 'Quotation trends'}
         </h2>
         {compactView ? (
           <Link
-            className="flex items-center gap-1 font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline"
             to="/analytics"
           >
-            Analytics <ArrowRight size={15} />
+            Analytics <ArrowRight className="size-4" aria-hidden />
           </Link>
         ) : (
-          <div className="inline-flex rounded-lg p-1 bg-muted">
+          <div
+            role="group"
+            aria-label="Trend interval"
+            className="inline-flex items-center rounded-[8px] border border-[var(--divider)] bg-muted p-0.5"
+          >
             {['Monthly', 'Yearly'].map((title, i) => (
               <button
                 key={title}
@@ -154,7 +185,7 @@ export function Trend({
                   setSelected('')
                   setYearly(Boolean(i))
                 }}
-                className="text-xs px-3 py-1.5 font-medium transition-colors hover:text-primary aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm"
+                className="!rounded-[6px] px-3 py-1.5 text-[12px] font-semibold text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-card aria-pressed:text-primary"
               >
                 {title}
               </button>
@@ -162,28 +193,36 @@ export function Trend({
           </div>
         )}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">
-        <strong className="text-foreground">{label(current.key)}</strong>
-        <span>
-          <i className="inline-block size-2 rounded-full bg-primary mr-1" />
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted-foreground tabular-nums">
+        <strong className="font-semibold text-foreground">{label(current.key)}</strong>
+        <span className="inline-flex items-center gap-1.5">
+          <i
+            aria-hidden
+            className="inline-block size-2 rounded-full"
+            style={{ backgroundColor: 'var(--trend-quoted)' }}
+          />
           Quoted {money(current.quoted)}
         </span>
-        <span>
-          <i className="inline-block size-2 rounded-full bg-teal-600 dark:bg-teal-400 mr-1" />
+        <span className="inline-flex items-center gap-1.5">
+          <i
+            aria-hidden
+            className="inline-block size-2 rounded-full"
+            style={{ backgroundColor: 'var(--trend-accepted)' }}
+          />
           Accepted {money(current.accepted)}
         </span>
       </div>
-      <div className="mt-5 flex gap-2 text-[11px] text-muted-foreground">
-        <div className="flex flex-col justify-between text-right pb-5 -mt-2 -mb-2">
+      <div className="mt-5 flex gap-2.5 text-[11px] leading-none text-muted-foreground tabular-nums">
+        <div className="flex flex-col justify-between pb-6 text-right -mt-1.5 -mb-1.5">
           {[4, 3, 2, 1, 0].map((n) => (
             <span key={n}>{peak || !n ? '₹' + compact.format((Number(peak) * n) / 400) : ''}</span>
           ))}
         </div>
-        <div ref={plot} className="overflow-x-auto flex-1">
+        <div ref={plot} className="flex-1 overflow-x-auto">
           <div className="relative flex" style={{ minWidth: points.length * 37 }}>
-            <div aria-hidden className="absolute inset-0 bottom-5 flex flex-col justify-between">
+            <div aria-hidden className="absolute inset-0 bottom-6 flex flex-col justify-between">
               {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="border-t border-dashed last:border-solid" />
+                <div key={i} className="border-t border-[var(--divider)]" />
               ))}
             </div>
             {points.map((p) => (
@@ -196,27 +235,26 @@ export function Trend({
                 onFocus={() => setSelected(p.key)}
                 onMouseEnter={() => setSelected(p.key)}
                 onClick={() => setSelected(p.key)}
-                className="relative flex-1 focus-visible:outline-offset-[-2px] hover:bg-primary/5 transition-colors"
+                className="relative flex-1 rounded-[6px] transition-colors hover:bg-accent/40 focus-visible:outline-offset-[-2px]"
               >
-                <span className="flex items-end justify-center h-36 gap-1">
+                <span className="flex h-36 items-end justify-center gap-1">
                   {(['quoted', 'accepted'] as const).map((k) => (
                     <span
                       key={k}
-                      className={
-                        'w-[24%] max-w-6 rounded-t transition-[height] motion-reduce:transition-none ' +
-                        (k === 'quoted' ? 'bg-primary' : 'bg-teal-600 dark:bg-teal-400')
-                      }
+                      className="w-[24%] max-w-6 rounded-t-[3px] transition-[height] motion-reduce:transition-none"
                       style={{
+                        backgroundColor:
+                          k === 'quoted' ? 'var(--trend-quoted)' : 'var(--trend-accepted)',
                         height: p[k] ? 'max(2px,' + (Number(p[k]) / Number(peak)) * 100 + '%)' : 0,
                       }}
                     />
                   ))}
                 </span>
                 <span
-                  className={
-                    'h-5 flex justify-center items-end ' +
-                    (p.key === current.key ? 'font-semibold text-primary' : '')
-                  }
+                  className={cn(
+                    'flex h-6 items-end justify-center text-[11px]',
+                    p.key === current.key ? 'font-semibold text-primary' : 'text-muted-foreground',
+                  )}
                 >
                   {yearly ? p.key : label(p.key).split(' ')[0]}
                 </span>

@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
+import { errorMessage, isCancelledError } from '@/lib/utils'
 
 function bytes(value?: number | null) {
   if (value == null) return 'Unavailable'
@@ -104,11 +105,13 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
           description: 'The ZIP stays local until you share it.',
         })
     } catch (error) {
-      toast({
-        title: 'Could not export recording',
-        description: String(error),
-        variant: 'destructive',
-      })
+      if (!isCancelledError(error)) {
+        toast({
+          title: 'Could not export recording',
+          description: errorMessage(error),
+          variant: 'destructive',
+        })
+      }
     }
   }
   const openFolder = async () => {
@@ -125,36 +128,40 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
   const recording = status?.recording === true
 
   return (
-    <section className="rounded-xl border bg-card shadow-sm" aria-labelledby="diagnostics-heading">
+    <section
+      className="!mt-0 rounded-[12px] border border-border bg-[var(--surface-card)]"
+      aria-labelledby="diagnostics-heading"
+    >
       <button
         type="button"
-        className="flex w-full items-start gap-3 p-5 text-left sm:p-6"
+        className="flex w-full items-start gap-3 px-[24px] py-[20px] text-left"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Activity className="h-5 w-5" />
+        <span className="ql-icon-tile size-[38px] rounded-[8px]" aria-hidden="true">
+          <Activity className="h-[19px] w-[19px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id="diagnostics-heading" className="font-semibold">
+          <h2 id="diagnostics-heading" className="font-semibold text-foreground">
             {channel === 'development' ? 'Developer diagnostics' : 'Diagnostics recording'}
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Local CPU, memory, operation timing, and responsiveness evidence. Nothing is uploaded
             automatically.
           </p>
         </div>
         <ChevronDown
+          aria-hidden="true"
           className={`mt-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
       {open && (
-        <div className="space-y-4 border-t p-5 sm:p-6">
+        <div className="space-y-4 border-t border-[var(--divider)] px-[24px] py-[20px]">
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3 text-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border bg-[var(--field)] p-3.5 text-sm"
             aria-live="polite"
           >
-            <span className="font-medium">
+            <span className="font-medium text-foreground">
               {recording
                 ? `Recording ${duration(status?.elapsed_ms || 0)}`
                 : status?.finalizing
@@ -163,11 +170,11 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
             </span>
             {recording ? (
               <Button size="sm" variant="outline" disabled={busy} onClick={stop}>
-                <CircleStop className="mr-1.5 h-4 w-4" />
+                <CircleStop className="h-4 w-4" aria-hidden="true" />
                 Stop and save
               </Button>
             ) : (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Select value={scenario} onValueChange={setScenario}>
                   <SelectTrigger aria-label="Diagnostic scenario" className="h-8 w-36">
                     <SelectValue />
@@ -183,21 +190,23 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
                   disabled={busy || (channel === 'beta' && !betaConsent)}
                   onClick={start}
                 >
-                  <Play className="mr-1.5 h-4 w-4" />
+                  <Play className="h-4 w-4" aria-hidden="true" />
                   Start recording
                 </Button>
               </div>
             )}
           </div>
           {channel === 'beta' && !recording && (
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-xs">
+            <label className="flex cursor-pointer items-start gap-3 rounded-[10px] border bg-[var(--field)] p-3.5 text-xs">
               <Checkbox
                 checked={betaConsent}
                 onCheckedChange={(value) => setBetaConsent(value === true)}
                 aria-label="Consent to local diagnostics recording"
               />
               <span>
-                <span className="font-medium">Record this diagnostic session locally</span>
+                <span className="font-medium text-foreground">
+                  Record this diagnostic session locally
+                </span>
                 <span className="mt-1 block text-muted-foreground">
                   This records bounded CPU, memory, operation timing, and responsiveness summaries
                   on this device. It does not collect quotation content or upload anything.
@@ -206,7 +215,7 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
             </label>
           )}
           {recording && (
-            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
               <Metric
                 label="Tree CPU"
                 value={
@@ -234,7 +243,7 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
                   disabled={!recording || busy}
                   onClick={() => profile('cpu')}
                 >
-                  <Gauge className="mr-1.5 h-4 w-4" />
+                  <Gauge className="h-4 w-4" aria-hidden="true" />
                   30-second CPU
                 </Button>
                 <Button
@@ -259,7 +268,7 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
                   disabled={!recording || busy}
                   onClick={() => profile('trace')}
                 >
-                  <ScanLine className="mr-1.5 h-4 w-4" />
+                  <ScanLine className="h-4 w-4" aria-hidden="true" />
                   5-second trace
                 </Button>
               </>
@@ -270,7 +279,7 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
               disabled={!status?.last_session_id || recording}
               onClick={exportLast}
             >
-              <Archive className="mr-1.5 h-4 w-4" />
+              <Archive className="h-4 w-4" aria-hidden="true" />
               Export last recording
             </Button>
             <Button size="sm" variant="ghost" disabled={!status?.available} onClick={openFolder}>
@@ -289,9 +298,9 @@ export function DiagnosticsSettings({ channel }: { channel?: string }) {
 }
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border bg-background px-2.5 py-2">
+    <div className="rounded-[8px] border bg-[var(--field)] px-3 py-2">
       <div className="text-muted-foreground">{label}</div>
-      <div className="mt-0.5 font-medium tabular-nums">{value}</div>
+      <div className="mt-0.5 font-semibold tabular-nums text-foreground">{value}</div>
     </div>
   )
 }

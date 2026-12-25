@@ -14,59 +14,123 @@
 
   :root {
     color-scheme: light;
-    --sidebar: #f5f7fa;
-    --nav: #344257;
-    --control: #ffffff;
-    --field: #ffffff;
-    --background: 216 38.46% 94.9%;
-    --foreground: 216 40% 15.69%;
-    --card: 225 66.67% 98.82%;
-    --card-foreground: 216 40% 15.69%;
-    --popover: 225 66.67% 98.82%;
-    --popover-foreground: 216 40% 15.69%;
-    --primary: 216 77.54% 36.67%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 214 41.18% 93.33%;
-    --secondary-foreground: 216 40% 15.69%;
-    --muted: 214 41.18% 93.33%;
-    --muted-foreground: 215 20.22% 34.9%;
-    --accent: 217 82.86% 93.14%;
-    --accent-foreground: 216 77.54% 36.67%;
-    --border: 215 30% 84.31%;
-    --input: 215 21.38% 71.57%;
-    --ring: 216 77.54% 36.67%;
-    --workspace: 216 38.46% 94.9%;
-    --destructive: 354 61.78% 44.12%;
-    --destructive-foreground: 0 0% 100%;
+
+    /* Core Tailwind / Radix HSL tokens (Light) */
+    --background: 220 42.86% 95.88%; /* #f0f3f9 */
+    --foreground: 214.29 32.56% 16.86%; /* #1d2939 */
+    --card: 225 66.67% 98.82%; /* #fafbfe */
+    --card-foreground: 214.29 32.56% 16.86%; /* #1d2939 */
+    --popover: 225 66.67% 98.82%; /* #fafbfe */
+    --popover-foreground: 214.29 32.56% 16.86%; /* #1d2939 */
+    --primary: 215.4 63.47% 42.94%; /* #2861b3 */
+    --primary-foreground: 225 66.67% 98.82%; /* #fafbfe */
+    --secondary: 216.67 52.94% 93.33%; /* #e5ecf7 */
+    --secondary-foreground: 214.29 32.56% 16.86%; /* #1d2939 */
+    --muted: 216.67 52.94% 93.33%; /* #e5ecf7 */
+    --muted-foreground: 214.05 19.79% 36.67%; /* #4b5b70 */
+    --accent: 216 75% 92.16%; /* #dce8fa */
+    --accent-foreground: 216.41 77.54% 36.67%; /* #154ea6 */
+    --border: 215 30% 84.31%; /* #cbd5e3 */
+    --input: 215 30% 84.31%; /* #cbd5e3 */
+    --ring: 215.4 63.47% 42.94%; /* #2861b3 */
+    --workspace: 220 42.86% 95.88%; /* #f0f3f9 */
+    --destructive: 354 61.78% 44.12%; /* #b62b38 */
+    --destructive-foreground: 225 66.67% 98.82%; /* #fafbfe */
     --radius: 0.625rem;
+
+    /* Semantic Figma tokens (Light) */
+    --sidebar: #f5f7fa;
+    --sidebar-border: #ccd4df;
+    --nav: #344257;
+    --nav-active: #dce8fa;
+    --nav-active-fg: #154ea6;
+    --control: #fafbfe;
+    --control-border: #cbd5e3;
+    --field: #f6f8fc;
+    --surface-card: #fafbfe;
+    --surface-tinted: #e9f0fc;
+    --card-tinted: var(--surface-tinted);
+    --icon-tile: #dce8fa;
+    --icon-tile-fg: #154ea6;
+    --eyebrow: #2458a9;
+    --trend-accepted: #146b56;
+    --trend-quoted: #2861b3;
+    --table-header: #e5ecf7;
+    --divider: #d6deeb;
+    --btn-secondary-bg: #fafbfe;
+    --btn-secondary-border: #cbd5e3;
+    --btn-secondary-fg: #1d2939;
+    --muted-onboarding: #4b5b70;
+    --danger-surface: #fdf2f2;
+    --danger-border: #e2a4aa;
+    --danger-fg: #9b2632;
+
+    /* Elevation, radii & prototype motion timings */
+    --shadow-floating: 0 10px 28px 0 #0a122142;
+    --shadow-restore: 0 3px 9px -1px #0a122145, 0 18px 44px -6px #0a122163;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-dialog: 14px;
+    --radius-modal: 16px;
+    --duration-sidebar: 280ms;
+    --duration-page: 180ms;
+    --duration-reveal: 450ms;
+    --duration-step: 290ms;
+    --duration-overlay: 200ms;
   }
+
   .dark {
     color-scheme: dark;
-    --sidebar: #2d343d;
-    --nav: #c6d0df;
-    --control: #262c34;
-    --field: #23282f;
-    --background: 215 14.63% 16.08%;
-    --foreground: 0 0% 100%;
-    --card: 214 15.09% 20.78%;
-    --card-foreground: 0 0% 100%;
-    --popover: 214 15.09% 20.78%;
-    --popover-foreground: 0 0% 100%;
-    --primary: 216 100% 75.49%;
-    --primary-foreground: 216 50% 12.55%;
-    --secondary: 215 15.2% 24.51%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 215 15.2% 24.51%;
-    --muted-foreground: 216 28.09% 82.55%;
-    --accent: 218 21.43% 27.45%;
-    --accent-foreground: 216 100% 75.49%;
-    --border: 217 14.57% 39.02%;
-    --input: 215 12.55% 45.29%;
-    --ring: 216 100% 75.49%;
-    --workspace: 215 14.63% 16.08%;
-    --destructive: 0 100% 78.63%;
-    --destructive-foreground: 215 14.63% 16.08%;
+
+    /* Core Tailwind / Radix HSL tokens (Dark) */
+    --background: 215 14.63% 16.08%; /* #23282f */
+    --foreground: 217.5 57.14% 97.25%; /* #f4f7fc */
+    --card: 215.29 16.19% 20.59%; /* #2c333d */
+    --card-foreground: 217.5 57.14% 97.25%; /* #f4f7fc */
+    --popover: 215.29 16.19% 20.59%; /* #2c333d */
+    --popover-foreground: 217.5 57.14% 97.25%; /* #f4f7fc */
+    --primary: 216.96 100% 78.04%; /* #8fbaff */
+    --primary-foreground: 217.02 52.81% 17.45%; /* #152744 */
+    --secondary: 216.52 17.56% 25.69%; /* #363f4d */
+    --secondary-foreground: 217.5 57.14% 97.25%; /* #f4f7fc */
+    --muted: 216.52 17.56% 25.69%; /* #363f4d */
+    --muted-foreground: 213.1 26.13% 78.24%; /* #b9c6d6 */
+    --accent: 218 21.43% 27.45%; /* #374255 */
+    --accent-foreground: 216.48 100% 75.49%; /* #82b3ff */
+    --border: 214.84 17.13% 35.49%; /* #4b586a */
+    --input: 215.63 16.67% 37.65%; /* #505d70 */
+    --ring: 216.96 100% 78.04%; /* #8fbaff */
+    --workspace: 215 14.63% 16.08%; /* #23282f */
+    --destructive: 0.75 100% 84.31%; /* #ffb0af */
+    --destructive-foreground: 352.86 47.73% 17.25%; /* #41171c */
     --radius: 0.625rem;
+
+    /* Semantic Figma tokens (Dark) */
+    --sidebar: #2d343d;
+    --sidebar-border: #596372;
+    --nav: #c6d0df;
+    --nav-active: #374255;
+    --nav-active-fg: #82b3ff;
+    --control: #262c34;
+    --control-border: #657182;
+    --field: #23282f;
+    --surface-card: #2c333d;
+    --surface-tinted: #303d51;
+    --card-tinted: var(--surface-tinted);
+    --icon-tile: #3a4b66;
+    --icon-tile-fg: #82b3ff;
+    --eyebrow: #a1c7ff;
+    --trend-accepted: #8bd9c4;
+    --trend-quoted: #8fbaff;
+    --table-header: #363f4d;
+    --divider: #505d70;
+    --btn-secondary-bg: #2d343d;
+    --btn-secondary-border: #505d70;
+    --btn-secondary-fg: #f4f7fc;
+    --muted-onboarding: #c1cddb;
+    --danger-surface: #3e363d;
+    --danger-border: #a16e77;
+    --danger-fg: #ff9ea6;
   }
 }
 

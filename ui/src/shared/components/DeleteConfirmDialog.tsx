@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -25,12 +26,17 @@ export function DeleteConfirmDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+      <DialogContent className="ql-dialog-surface max-w-[440px] gap-5 p-6">
+        <DialogHeader className="space-y-3 text-left">
+          <div className="ql-danger-card inline-flex size-9 shrink-0 items-center justify-center rounded-[8px]">
+            <Trash2 className="size-[18px]" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </div>
         </DialogHeader>
-        <DialogFooter>
+        <DialogFooter className="gap-2.5 sm:space-x-0">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={deleting}>
             Cancel
           </Button>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Plus, Search, MoreVertical, Pencil, Trash } from 'lucide-react'
+import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
@@ -76,27 +77,30 @@ export function CustomerList() {
     }
   }
 
-  return (
-    <div className="space-y-7 pb-12">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-heading font-bold sm:text-3xl">Customers</h1>
-          <p className="text-muted-foreground mt-1">Manage your clients and billing details.</p>
-        </div>
-        <Button
-          className="w-full sm:w-auto"
-          onClick={() => {
-            setEditingCustomer(null)
-            setDialogOpen(true)
-          }}
-        >
-          <Plus className="w-4 h-4 mr-2" /> Add Customer
-        </Button>
-      </div>
+  const openAddDialog = () => {
+    setEditingCustomer(null)
+    setDialogOpen(true)
+  }
 
-      <div className="flex flex-wrap justify-between items-center gap-3 bg-card border px-5 py-3.5">
-        <div className="flex items-center w-full max-w-[360px]">
-          <Search className="w-4 h-4 text-muted-foreground absolute ml-3" />
+  return (
+    <div className="ql-workspace-stack pb-12">
+      <PageHeader
+        eyebrow="DIRECTORY"
+        title="Customers"
+        subtitle="Manage your clients and billing details."
+        actions={
+          <Button className="w-full sm:w-auto" onClick={openAddDialog}>
+            <Plus className="h-4 w-4" /> Add Customer
+          </Button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border bg-card px-5 py-3.5">
+        <div className="relative flex w-full max-w-[360px] items-center">
+          <Search
+            className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
             aria-label="Search customers"
             value={query}
@@ -105,67 +109,64 @@ export function CustomerList() {
             className="pl-9"
           />
         </div>
-        <span className="text-muted-foreground text-[13px]">
+        <span className="text-[13px] tabular-nums text-muted-foreground">
           {filtered.length} customer{filtered.length === 1 ? '' : 's'}
         </span>
       </div>
 
       {loading ? (
-        <div className="space-y-4">
+        <div className="space-y-3" aria-busy="true" aria-label="Loading customers">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="p-4 h-24 animate-pulse bg-muted/50" />
+            <Card key={i} className="h-[72px] animate-pulse rounded-[12px] bg-card p-4" />
           ))}
         </div>
       ) : customers.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center py-12 text-center border-dashed">
-          <div className="rounded-full bg-primary/10 p-4 mb-4">
-            <Plus className="w-6 h-6 text-primary" />
+        <Card className="flex flex-col items-center justify-center rounded-[12px] border border-dashed bg-card px-6 py-12 text-center">
+          <div className="ql-icon-tile mb-4 h-12 w-12 rounded-[12px]">
+            <Plus className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h3 className="text-xl font-medium mb-2">No customers yet</h3>
-          <p className="text-muted-foreground mb-4">
+          <h3 className="mb-1.5 text-[18px] font-semibold text-foreground">No customers yet</h3>
+          <p className="mb-5 max-w-[36ch] text-sm text-muted-foreground">
             Add your first customer to start creating quotations.
           </p>
-          <Button
-            onClick={() => {
-              setEditingCustomer(null)
-              setDialogOpen(true)
-            }}
-          >
-            Add Customer
+          <Button onClick={openAddDialog}>
+            <Plus className="h-4 w-4" /> Add Customer
           </Button>
         </Card>
       ) : (
-        <div className="overflow-x-auto rounded-md border bg-card">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-muted/50 text-muted-foreground uppercase text-xs">
+        <div className="ql-table-viewport">
+          <table className="w-full text-left text-sm">
+            <thead className="ql-table-header text-[13px] text-muted-foreground">
               <tr>
-                <th className="px-6 py-3 font-medium">Name / Company</th>
-                <th className="px-6 py-3 font-medium">Contact</th>
-                <th className="px-6 py-3 font-medium">State</th>
-                <th className="px-6 py-3 font-medium text-right">Actions</th>
+                <th className="px-6 py-3 font-semibold">Name / Company</th>
+                <th className="px-6 py-3 font-semibold">Contact</th>
+                <th className="px-6 py-3 font-semibold">State</th>
+                <th className="px-6 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-[var(--divider)]">
               {!filtered.length && (
                 <tr>
-                  <td colSpan={4} className="text-center text-muted-foreground">
+                  <td colSpan={4} className="px-6 py-10 text-center text-muted-foreground">
                     No matching customers
                   </td>
                 </tr>
               )}
               {filtered.map((c) => (
-                <tr key={c.id} className="hover:bg-muted/30 transition-colors">
+                <tr key={c.id} className="transition-colors">
                   <td className="px-6 py-4">
-                    <div className="font-medium text-foreground">{c.name}</div>
+                    <div className="font-semibold text-foreground">{c.name}</div>
                     {c.company_name && (
-                      <div className="text-xs text-muted-foreground">{c.company_name}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">{c.company_name}</div>
                     )}
                   </td>
                   <td className="px-6 py-4">
-                    <div>{c.email || '—'}</div>
-                    <div className="text-muted-foreground">{c.phone}</div>
+                    <div className="text-foreground">{c.email || '—'}</div>
+                    {c.phone && (
+                      <div className="mt-0.5 text-xs text-muted-foreground">{c.phone}</div>
+                    )}
                   </td>
-                  <td className="px-6 py-4">{c.state || '—'}</td>
+                  <td className="px-6 py-4 text-foreground">{c.state || '—'}</td>
                   <td className="px-6 py-4 text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -175,7 +176,7 @@ export function CustomerList() {
                           size="icon"
                           className="h-8 w-8"
                         >
-                          <MoreVertical className="w-4 h-4" />
+                          <MoreVertical className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -185,13 +186,13 @@ export function CustomerList() {
                             setDialogOpen(true)
                           }}
                         >
-                          <Pencil className="w-4 h-4 mr-2" /> Edit
+                          <Pencil className="mr-2 h-4 w-4" /> Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:text-destructive"
                           onClick={() => setDeleteId(c.id)}
                         >
-                          <Trash className="w-4 h-4 mr-2" /> Delete
+                          <Trash className="mr-2 h-4 w-4" /> Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

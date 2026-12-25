@@ -1,17 +1,23 @@
+import { PageHeader } from '@/components/PageHeader'
+
 export function Products() {
   return (
-    <div>
-      <header>
-        <h1>Products</h1>
-        <p>A central place for the products you quote.</p>
-      </header>
-      <section className="rounded-xl border bg-card p-7">
-        <span className="inline-block rounded-full px-2.5 py-1 bg-accent text-primary">
+    <div className="ql-workspace-stack">
+      <PageHeader
+        eyebrow="CATALOG"
+        title="Products"
+        subtitle="A central place for the products you quote."
+      />
+      <section className="rounded-[12px] border bg-card p-7">
+        <span className="inline-block rounded-full bg-[var(--icon-tile)] px-3 py-1 text-xs font-semibold text-[var(--icon-tile-fg)]">
           Coming soon
         </span>
-        <h2 className="mt-3 mb-1 text-xl font-semibold">Product catalog</h2>
-        <p className="text-muted-foreground">
-          You'll be able to save products and add them to quotes without re-entering the details.
+        <h2 className="mt-3 mb-1.5 text-[20px] font-semibold leading-7 tracking-[-0.015em] text-foreground">
+          Product catalog
+        </h2>
+        <p className="max-w-[54ch] text-sm text-muted-foreground">
+          You&apos;ll be able to save products and add them to quotes without re-entering the
+          details.
         </p>
       </section>
     </div>

@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 import { Status } from '../../../../bindings/quotierlabs/internal/domain/quotation/models'
 
 const statuses = [
@@ -15,24 +16,30 @@ const statuses = [
   Status.StatusRejected,
   Status.StatusCancelled,
 ]
+
 function label(value: string) {
   return value[0] + value.slice(1).toLowerCase()
 }
-export function StatusBadge({ status }: { status: Status }) {
+
+const statusStyles: Record<string, string> = {
+  [Status.StatusDraft]: 'border-[var(--divider)] bg-[var(--table-header)] text-muted-foreground',
+  [Status.StatusSent]: 'border-transparent bg-[var(--icon-tile)] text-[var(--nav-active-fg)]',
+  [Status.StatusAccepted]:
+    'border-transparent bg-[#146b56]/[0.12] text-[#146b56] dark:bg-[#8bd9c4]/15 dark:text-[#8bd9c4]',
+  [Status.StatusRejected]:
+    'border-transparent bg-[#b62b38]/[0.12] text-[#b62b38] dark:bg-[#ffb0af]/15 dark:text-[#ffb0af]',
+  [Status.StatusCancelled]: 'border-[var(--divider)] bg-transparent text-muted-foreground',
+}
+
+export function StatusBadge({ status, className }: { status: Status; className?: string }) {
   return (
     <Badge
-      variant={
-        status === Status.StatusRejected
-          ? 'destructive'
-          : status === Status.StatusSent
-            ? 'default'
-            : 'secondary'
-      }
-      className={
-        status === Status.StatusAccepted
-          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
-          : ''
-      }
+      variant="outline"
+      className={cn(
+        'whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
+        statusStyles[status] ?? statusStyles[Status.StatusDraft],
+        className,
+      )}
     >
       {label(status)}
     </Badge>

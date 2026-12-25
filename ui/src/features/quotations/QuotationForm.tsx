@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import { ChevronDown, Loader2 } from 'lucide-react'
+import { Check, ChevronDown, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Checkbox } from '@/components/ui/checkbox'
 import { CustomerCombobox } from '@/shared/components/CustomerCombobox'
 import {
   Status,
   type Record as Quote,
 } from '../../../bindings/quotierlabs/internal/domain/quotation/models'
 import { StatusSelect } from './components/StatusBadge'
-import { price, decimal, money } from './pricing'
+import { decimal, money, price } from './pricing'
 
 function blank(): Quote {
   const now = new Date()
@@ -48,7 +48,7 @@ export function Row({ name, value }: { name: string; value: string | null }) {
   return value ? (
     <div className="flex justify-between gap-4">
       <dt className="shrink-0 text-muted-foreground">{name}</dt>
-      <dd className="text-right break-words min-w-0 font-medium">{value}</dd>
+      <dd className="min-w-0 break-words text-right font-medium text-foreground">{value}</dd>
     </div>
   ) : null
 }
@@ -59,7 +59,10 @@ export function Totals({
   value: Pick<Quote, 'NetAmount' | 'GSTRateBps' | 'GSTAmount' | 'GrandTotal'> | null
 }) {
   return (
-    <dl className="space-y-2 rounded-lg bg-accent/60 p-4 tabular-nums" aria-live="polite">
+    <dl
+      className="ql-surface-tinted space-y-2 !rounded-[8px] p-4 text-[13px] tabular-nums"
+      aria-live="polite"
+    >
       {value &&
         value.NetAmount !== null &&
         value.GSTRateBps !== null &&
@@ -69,9 +72,11 @@ export function Totals({
             <Row name={'GST (' + value.GSTRateBps / 100 + '%)'} value={money(value.GSTAmount)} />
           </>
         )}
-      <div className="flex items-center justify-between gap-2 text-primary font-semibold flex-wrap">
+      <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-primary">
         <dt>Total amount</dt>
-        <dd className="text-xl">{value ? money(value.GrandTotal) : '—'}</dd>
+        <dd className="text-[20px] font-bold leading-7 tracking-tight">
+          {value ? money(value.GrandTotal) : '—'}
+        </dd>
       </div>
     </dl>
   )
@@ -84,6 +89,8 @@ export function QuotationForm({
   error,
   onSave,
   onCancel,
+  formId,
+  hideActions = false,
 }: {
   quote?: Quote
   replacing: boolean
@@ -91,6 +98,8 @@ export function QuotationForm({
   error: string
   onSave: (q: Quote) => void
   onCancel: () => void
+  formId?: string
+  hideActions?: boolean
 }) {
   const [q, set] = useState(() => quote ?? blank())
   const [total, setTotal] = useState(quote ? decimal(quote.GrandTotal) : '')
@@ -98,10 +107,13 @@ export function QuotationForm({
   const [gst, setGST] = useState(q.NetAmount !== null)
   const [rate, setRate] = useState(q.GSTRateBps === null ? '' : String(q.GSTRateBps / 100))
   const [validation, setValidation] = useState('')
+
   const amount = gst ? net : total
   const calculated = price(amount, gst ? rate : null)
+
   return (
     <form
+      id={formId}
       onSubmit={(event) => {
         if (event.target !== event.currentTarget) return
         event.preventDefault()
@@ -124,16 +136,21 @@ export function QuotationForm({
       }}
     >
       <fieldset disabled={busy} className="min-w-0 space-y-4">
-        <Card className="space-y-4 p-5 text-sm">
-          <h2 className="font-semibold text-base">Quotation details</h2>
-          <div className="grid min-w-0 gap-1.5">
+        <Card className="space-y-4 p-5 text-[13px]">
+          <div className="space-y-1">
+            <p className="ql-eyebrow">02 / RECORD</p>
+            <h2 className="text-[16px] font-semibold text-foreground">Quotation details</h2>
+          </div>
+
+          <div className="grid min-w-0 gap-1.5 font-medium text-foreground">
             Customer
             <CustomerCombobox
               value={q.CustomerID}
               onChange={(CustomerID) => set({ ...q, CustomerID })}
             />
           </div>
-          <label className="grid gap-1.5">
+
+          <label className="grid gap-1.5 font-medium text-foreground">
             Subject
             <Input
               required
@@ -142,8 +159,9 @@ export function QuotationForm({
               onChange={(e) => set({ ...q, Subject: e.target.value })}
             />
           </label>
-          <div className="grid grid-cols-1 min-[520px]:grid-cols-2 gap-3">
-            <label className="grid gap-1.5 min-w-0">
+
+          <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2">
+            <label className="grid min-w-0 gap-1.5 font-medium text-foreground">
               Quotation number
               <Input
                 required={!!quote}
@@ -152,7 +170,7 @@ export function QuotationForm({
                 onChange={(e) => set({ ...q, Number: e.target.value })}
               />
             </label>
-            <label className="grid gap-1.5 min-w-0">
+            <label className="grid min-w-0 gap-1.5 font-medium text-foreground">
               Issue date
               <Input
                 type="date"
@@ -162,7 +180,8 @@ export function QuotationForm({
               />
             </label>
           </div>
-          <div className="grid gap-1.5">
+
+          <div className="grid gap-1.5 font-medium text-foreground">
             Status
             <StatusSelect
               value={replacing && quote ? quote.Status : q.Status}
@@ -170,54 +189,67 @@ export function QuotationForm({
               onChange={(Status) => set({ ...q, Status })}
             />
           </div>
-          <div className="border-t pt-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-base">Pricing</h2>
-              <label className="inline-flex items-center gap-2 cursor-pointer">
-                <Checkbox
-                  checked={gst}
-                  onCheckedChange={(v) => {
-                    if (gst && calculated) setTotal(decimal(calculated.GrandTotal))
-                    setGST(v === true)
-                  }}
-                />
-                GST breakdown
-              </label>
+
+          <div className="space-y-3 border-t border-[var(--divider)] pt-4">
+            <div className="space-y-1">
+              <p className="ql-eyebrow">03 / VALUE</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[16px] font-semibold text-foreground">Pricing</h2>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-muted-foreground hover:text-foreground">
+                  <Checkbox
+                    checked={gst}
+                    onCheckedChange={(v) => {
+                      if (gst && calculated) setTotal(decimal(calculated.GrandTotal))
+                      setGST(v === true)
+                    }}
+                  />
+                  GST breakdown
+                </label>
+              </div>
             </div>
+
             <div className="flex gap-3">
-              <label className="grid gap-1.5 flex-1 min-w-0">
+              <label className="grid min-w-0 flex-1 gap-1.5 font-medium text-foreground">
                 {gst ? 'Net amount (₹)' : 'Final amount (₹)'}
                 <Input
                   required
                   inputMode="decimal"
                   placeholder="0.00"
+                  className="tabular-nums"
                   value={amount}
                   onChange={(e) => (gst ? setNet(e.target.value) : setTotal(e.target.value))}
                 />
               </label>
               {gst && (
-                <label className="grid gap-1.5 w-24">
+                <label className="grid w-24 shrink-0 gap-1.5 font-medium text-foreground">
                   GST (%)
                   <Input
                     required
                     inputMode="decimal"
                     placeholder="18"
+                    className="tabular-nums"
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
                   />
                 </label>
               )}
             </div>
+
             <Totals value={calculated} />
           </div>
-          <details className="border-t pt-4 group">
-            <summary className="flex cursor-pointer items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+
+          <details className="group border-t border-[var(--divider)] pt-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-[14px] font-semibold text-foreground transition-colors hover:text-primary [&::-webkit-details-marker]:hidden">
               Additional details
-              <ChevronDown className="transition-transform group-open:rotate-180" size={16} />
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="text-muted-foreground transition-transform duration-200 ease-out group-open:rotate-180"
+              />
             </summary>
             <div className="grid gap-3 pt-4">
               <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2">
-                <label className="grid gap-1.5 min-w-0">
+                <label className="grid min-w-0 gap-1.5 font-medium text-foreground">
                   Valid until
                   <Input
                     type="date"
@@ -226,7 +258,7 @@ export function QuotationForm({
                     onChange={(e) => set({ ...q, ValidUntil: e.target.value || null })}
                   />
                 </label>
-                <label className="grid gap-1.5 min-w-0">
+                <label className="grid min-w-0 gap-1.5 font-medium text-foreground">
                   Follow-up date
                   <Input
                     type="date"
@@ -235,7 +267,7 @@ export function QuotationForm({
                   />
                 </label>
               </div>
-              <label className="grid gap-1.5">
+              <label className="grid gap-1.5 font-medium text-foreground">
                 Category
                 <Input
                   value={q.Category ?? ''}
@@ -243,7 +275,7 @@ export function QuotationForm({
                   onChange={(e) => set({ ...q, Category: e.target.value || null })}
                 />
               </label>
-              <label className="grid gap-1.5">
+              <label className="grid gap-1.5 font-medium text-foreground">
                 Internal notes
                 <Textarea
                   value={q.Notes ?? ''}
@@ -253,20 +285,28 @@ export function QuotationForm({
             </div>
           </details>
         </Card>
+
         {(validation || error) && (
-          <p className="text-destructive break-words" role="alert">
+          <p className="break-words text-[13px] font-medium text-destructive" role="alert">
             {validation || error}
           </p>
         )}
-        <div className="flex gap-3 justify-end">
-          <Button variant="outline" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button type="submit">
-            {busy && <Loader2 className="animate-spin" />}
-            {quote ? 'Save changes' : 'Save quotation'}
-          </Button>
-        </div>
+
+        {!hideActions && (
+          <div className="flex justify-end gap-2.5">
+            <Button variant="outline" type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Button type="submit">
+              {busy ? (
+                <Loader2 className="animate-spin" aria-hidden="true" />
+              ) : (
+                <Check aria-hidden="true" />
+              )}
+              {quote ? 'Save changes' : 'Save quotation'}
+            </Button>
+          </div>
+        )}
       </fieldset>
     </form>
   )
