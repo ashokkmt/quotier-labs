@@ -51,12 +51,12 @@ export function CustomerCreateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="ql-customer sm:rounded-2xl max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-bold">
+      <DialogContent className="ql-customer ql-dialog-surface max-h-[90vh] w-[calc(100vw-2rem)] max-w-2xl overflow-y-auto rounded-[16px] p-6">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-[21px] font-bold leading-7 tracking-[-0.02em]">
             {customer ? 'Edit Customer' : 'Add Customer'}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-[14px] text-muted-foreground">
             {customer
               ? 'Update the customer details used for future quotations and billing.'
               : 'Add a customer for future quotations and billing.'}

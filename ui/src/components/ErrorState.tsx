@@ -9,10 +9,12 @@ interface ErrorStateProps {
 
 export function ErrorState({ title = 'Something went wrong', message, onRetry }: ErrorStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center">
-      <AlertCircle className="w-10 h-10 text-destructive mb-4" />
-      <h3 className="text-lg font-medium text-foreground mb-2">{title}</h3>
-      <p className="text-sm text-muted-foreground max-w-sm mb-6">{message}</p>
+    <div className="flex flex-col items-center justify-center rounded-[12px] border border-border bg-card p-8 text-center">
+      <div className="ql-danger-card mb-4 inline-flex size-12 items-center justify-center rounded-[12px]">
+        <AlertCircle className="size-6" aria-hidden="true" />
+      </div>
+      <h3 className="mb-2 text-[18px] font-semibold leading-6 text-foreground">{title}</h3>
+      <p className="mb-6 max-w-sm text-[14px] leading-5 text-muted-foreground">{message}</p>
       {onRetry && (
         <Button onClick={onRetry} variant="outline">
           Try Again

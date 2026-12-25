@@ -4,7 +4,7 @@ import { Textarea } from '@/components/ui/textarea'
 
 export function StepCompanyInfo({ form }: any) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 sm:[&>div:nth-last-child(-n+2)]:col-span-2">
+    <div className="grid gap-4 sm:grid-cols-2">
       <FormField
         control={form.control}
         name="name"
@@ -25,7 +25,9 @@ export function StepCompanyInfo({ form }: any) {
         name="legalName"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Legal Name (Optional)</FormLabel>
+            <FormLabel>
+              Legal Name <span className="font-normal text-muted-foreground">(Optional)</span>
+            </FormLabel>
             <FormControl>
               <Input placeholder="Acme Corporation Pvt Ltd" {...field} />
             </FormControl>
@@ -37,7 +39,9 @@ export function StepCompanyInfo({ form }: any) {
         name="email"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Email (Optional)</FormLabel>
+            <FormLabel>
+              Email <span className="font-normal text-muted-foreground">(Optional)</span>
+            </FormLabel>
             <FormControl>
               <Input type="email" placeholder="contact@acme.com" {...field} />
             </FormControl>
@@ -50,7 +54,9 @@ export function StepCompanyInfo({ form }: any) {
         name="phone"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Phone (Optional)</FormLabel>
+            <FormLabel>
+              Phone <span className="font-normal text-muted-foreground">(Optional)</span>
+            </FormLabel>
             <FormControl>
               <Input placeholder="+91 9876543210" {...field} />
             </FormControl>
@@ -61,8 +67,10 @@ export function StepCompanyInfo({ form }: any) {
         control={form.control}
         name="website"
         render={({ field }) => (
-          <FormItem>
-            <FormLabel>Website (Optional)</FormLabel>
+          <FormItem className="sm:col-span-2">
+            <FormLabel>
+              Website <span className="font-normal text-muted-foreground">(Optional)</span>
+            </FormLabel>
             <FormControl>
               <Input placeholder="https://acme.com" {...field} />
             </FormControl>
@@ -74,10 +82,17 @@ export function StepCompanyInfo({ form }: any) {
         control={form.control}
         name="address"
         render={({ field }) => (
-          <FormItem>
-            <FormLabel>Address (Optional)</FormLabel>
+          <FormItem className="sm:col-span-2">
+            <FormLabel>
+              Address <span className="font-normal text-muted-foreground">(Optional)</span>
+            </FormLabel>
             <FormControl>
-              <Textarea placeholder="123 Business Park..." className="resize-none" {...field} />
+              <Textarea
+                rows={3}
+                placeholder="123 Business Park, Suite 400..."
+                className="resize-none"
+                {...field}
+              />
             </FormControl>
           </FormItem>
         )}

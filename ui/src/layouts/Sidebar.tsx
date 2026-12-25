@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { PanelLeftOpen, PanelLeftClose } from 'lucide-react'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { NavLink } from 'react-router-dom'
 import {
-  ChartColumn,
-  LayoutDashboard,
-  FileText,
-  Users,
-  Package,
   Building2,
+  ChartColumn,
+  FileText,
+  LayoutDashboard,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
+  Users,
 } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -31,8 +32,9 @@ export function Sidebar({ collapsed: narrow = false }) {
     <>
       {narrow && expanded && (
         <button
+          type="button"
           aria-label="Dismiss navigation"
-          className="fixed inset-0 z-20 bg-black/50"
+          className="fixed inset-0 z-20 bg-[#0a0b0d]/60 transition-opacity duration-200 ease-out"
           onClick={() => setExpanded(false)}
         />
       )}
@@ -47,19 +49,22 @@ export function Sidebar({ collapsed: narrow = false }) {
             if (e.key === 'Escape') setExpanded(false)
           }}
         >
-          <div className="flex items-center justify-between h-[70px] px-4 border-b shrink-0">
+          <div className="flex h-[70px] shrink-0 items-center justify-between gap-2 border-b border-[var(--sidebar-border)] px-4">
             {collapsed ? (
               <strong
                 aria-label="Quotier Labs"
-                className="grid size-9 place-items-center bg-accent text-primary text-lg rounded-lg"
+                className="ql-icon-tile ql-icon-tile-md text-lg font-bold"
               >
                 Q
               </strong>
             ) : (
-              <strong className="text-xl">Quotier Labs</strong>
+              <strong className="whitespace-nowrap text-[20px] font-bold tracking-[-0.4px] text-foreground">
+                Quotier Labs
+              </strong>
             )}
             <button
-              className="ql-switch size-9"
+              type="button"
+              className="ql-switch size-9 shrink-0"
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!collapsed}
               onClick={() => {
@@ -70,24 +75,25 @@ export function Sidebar({ collapsed: narrow = false }) {
                 }
               }}
             >
-              <Toggle size={18} />
+              <Toggle size={18} strokeWidth={1.75} />
             </button>
           </div>
-          <nav className="space-y-1 flex-1 overflow-y-auto px-2 py-4">
+          <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-4" aria-label="Main navigation">
             {navigation.map(({ href, name, icon: Icon }) => (
               <NavLink
                 key={href}
                 to={href}
+                end={href === '/'}
                 title={name}
                 aria-label={name}
                 onClick={() => setExpanded(false)}
               >
-                <Icon size={18} strokeWidth={1.65} />
-                {!collapsed && name}
+                <Icon size={20} strokeWidth={1.7} className="shrink-0" aria-hidden="true" />
+                {!collapsed && <span className="truncate">{name}</span>}
               </NavLink>
             ))}
           </nav>
-          <div className="px-3 pb-4">
+          <div className="px-2.5 pb-4">
             <ThemeToggle collapsed={collapsed} />
           </div>
         </aside>

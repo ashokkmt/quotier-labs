@@ -13,9 +13,11 @@ import {
   GetActiveCompany,
   UpdateCompany,
 } from '../../../bindings/quotierlabs/internal/transport/wails/companyhandler'
+import { useToast } from '@/hooks/use-toast'
 import { toCompanyPayload } from './companyPayload'
 
 export function CompanyProfile() {
+  const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const form = useForm<OnboardingData>({
@@ -29,8 +31,7 @@ export function CompanyProfile() {
   })
 
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [saved, setSaved] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const loadProfile = async () => {
     const c = await GetActiveCompany()
     if (!c) throw new Error('Company record unavailable')
@@ -53,7 +54,15 @@ export function CompanyProfile() {
   }
   useEffect(() => {
     loadProfile()
-      .catch(() => setError('Could not load company profile. Please retry.'))
+      .then(() => setLoadError(false))
+      .catch(() => {
+        setLoadError(true)
+        toast({
+          title: 'Could not load company profile',
+          description: 'Please retry.',
+          variant: 'destructive',
+        })
+      })
       .finally(() => setLoading(false)) // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form])
 
@@ -69,88 +78,135 @@ export function CompanyProfile() {
         legalName: updated.legal_name || '',
         bankDetails: updated.bank_details || '',
       })
-      setSaved(true)
-      setError('')
+      setLoadError(false)
+      toast({ title: 'Company profile saved' })
     } catch {
-      setError('Could not save company profile. Your changes are still on this form.')
+      toast({
+        title: 'Could not save company profile',
+        description: 'Your changes are still on this form.',
+        variant: 'destructive',
+      })
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  if (loading) return <div className="py-12 text-center">Loading company profile...</div>
   return (
-    <div className="space-y-6 max-w-[800px] mx-auto pb-12">
-      <div>
-        <h1 className="text-2xl font-heading font-bold sm:text-3xl">Company Settings</h1>
-        <p className="text-muted-foreground mt-1">
+    <div className="ql-workspace-stack ql-company-page mx-auto w-full max-w-[800px] !gap-[28px] pb-10">
+      <header>
+        <h1 className="text-[26px] font-bold leading-[34px] tracking-[-0.5px] text-foreground">
+          Company Settings
+        </h1>
+        <p className="mt-[6px] text-[14px] leading-[22px] text-muted-foreground">
           Manage your business profile, branding, and tax information.
         </p>
-      </div>
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
-      {saved && (
-        <p role="status" className="text-green-600">
-          Company profile saved.
-        </p>
-      )}
+      </header>
 
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="ql-company space-y-6 p-4 sm:p-7 rounded-xl bg-card border"
+      {loading ? (
+        <div
+          className="rounded-[12px] border border-border bg-[var(--surface-card)] px-6 py-12 text-center text-sm text-muted-foreground"
+          aria-busy="true"
         >
-          <Card>
-            <CardHeader>
-              <CardTitle>Company Information</CardTitle>
-              <CardDescription>Primary details displayed on quotations.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <StepCompanyInfo form={form} />
-            </CardContent>
-          </Card>
+          Loading company profile...
+        </div>
+      ) : (
+        <>
+          {loadError && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-border bg-[var(--surface-card)] px-4 py-3 text-sm text-muted-foreground">
+              <span>Could not load company profile.</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  loadProfile()
+                    .then(() => setLoadError(false))
+                    .catch(() =>
+                      toast({
+                        title: 'Could not reload company profile',
+                        variant: 'destructive',
+                      }),
+                    )
+                }}
+              >
+                Retry
+              </Button>
+            </div>
+          )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>GST & Tax</CardTitle>
-              <CardDescription>Required for tax calculations.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <StepGST form={form} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Bank Details</CardTitle>
-              <CardDescription>Payment information for customers.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <StepBank form={form} />
-            </CardContent>
-          </Card>
-
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                loadProfile().catch(() => setError('Could not reload company profile.'))
-                setSaved(false)
-              }}
-              disabled={isSubmitting}
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="ql-company space-y-[24px] rounded-[12px] border border-border bg-[var(--surface-card)] p-[28px] [&_input]:h-[42px] [&_label]:text-[13px] [&_label]:font-medium [&_textarea[name='address']]:h-[72px] [&_textarea[name='address']]:min-h-[72px]"
             >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </div>
-        </form>
-      </Form>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[18px] font-semibold leading-[24px]">
+                    Company Information
+                  </CardTitle>
+                  <CardDescription className="text-[14px] text-muted-foreground">
+                    Primary details displayed on quotations.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <StepCompanyInfo form={form} />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[18px] font-semibold leading-[24px]">
+                    GST &amp; Tax
+                  </CardTitle>
+                  <CardDescription className="text-[14px] text-muted-foreground">
+                    Required for tax calculations.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <StepGST form={form} />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-[18px] font-semibold leading-[24px]">
+                    Bank Details
+                  </CardTitle>
+                  <CardDescription className="text-[14px] text-muted-foreground">
+                    Payment information for customers.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <StepBank form={form} />
+                </CardContent>
+              </Card>
+
+              <div className="flex flex-wrap justify-end gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    loadProfile()
+                      .then(() => setLoadError(false))
+                      .catch(() =>
+                        toast({
+                          title: 'Could not reload company profile',
+                          variant: 'destructive',
+                        }),
+                      )
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </>
+      )}
     </div>
   )
 }

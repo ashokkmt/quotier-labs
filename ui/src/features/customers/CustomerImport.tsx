@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { AppSelect } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
+import { errorMessage, isCancelledError } from '@/lib/utils'
 import {
   SelectImportFile,
   PreviewImport,
@@ -33,7 +34,13 @@ export function CustomerImport({ onComplete }: { onComplete: () => void }) {
         setPreview(prev)
       }
     } catch (err: any) {
-      toast({ title: 'Failed to read file', description: err.toString(), variant: 'destructive' })
+      if (!isCancelledError(err)) {
+        toast({
+          title: 'Failed to read file',
+          description: errorMessage(err),
+          variant: 'destructive',
+        })
+      }
     }
   }
 

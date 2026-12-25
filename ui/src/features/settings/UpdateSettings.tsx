@@ -19,6 +19,7 @@ import type * as wails from '../../../bindings/quotierlabs/internal/transport/wa
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useToast } from '@/hooks/use-toast'
+import { errorMessage, isCancelledError } from '@/lib/utils'
 
 type ViewState =
   'idle' | 'checking' | 'current' | 'available' | 'manual' | 'downloading' | 'ready' | 'error'
@@ -118,11 +119,13 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
           description: 'The archive contains build and capability metadata only.',
         })
     } catch (error) {
-      toast({
-        title: 'Could not export diagnostics',
-        description: String(error),
-        variant: 'destructive',
-      })
+      if (!isCancelledError(error)) {
+        toast({
+          title: 'Could not export diagnostics',
+          description: errorMessage(error),
+          variant: 'destructive',
+        })
+      }
     }
   }
 
@@ -131,44 +134,49 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
   const disabled = !appInfo?.updates_enabled && !manualUpdates
 
   return (
-    <section className="rounded-xl border bg-card shadow-sm" aria-labelledby="updates-heading">
-      <div className="flex flex-col gap-4 border-b p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+    <section
+      className="!mt-0 rounded-[12px] border border-border bg-[var(--surface-card)]"
+      aria-labelledby="updates-heading"
+    >
+      <div className="flex flex-col gap-4 border-b border-[var(--divider)] px-[24px] py-[20px] sm:flex-row sm:items-start sm:justify-between">
         <div className="flex gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+          <span className="ql-icon-tile mt-0.5 size-[38px] rounded-[8px]" aria-hidden="true">
+            <ShieldCheck className="h-[19px] w-[19px]" />
           </span>
           <div>
-            <h2 id="updates-heading" className="font-semibold">
+            <h2 id="updates-heading" className="font-semibold text-foreground">
               About &amp; updates
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {manualUpdates
                 ? 'Release notifications and build information.'
                 : 'Signed application updates and build information.'}
             </p>
           </div>
         </div>
-        <div className="rounded-lg bg-muted/60 px-3 py-2 text-right text-sm">
-          <div className="font-medium">{appInfo?.name || 'Quotier Labs'}</div>
-          <div className="text-muted-foreground">
+        <div className="rounded-[8px] border bg-[var(--field)] px-3 py-2 text-right text-sm">
+          <div className="font-semibold text-foreground">{appInfo?.name || 'Quotier Labs'}</div>
+          <div className="text-xs text-muted-foreground">
             {appInfo?.version || 'Loading…'} · {appInfo?.channel || 'development'}
           </div>
         </div>
       </div>
 
-      <div className="space-y-5 p-5 sm:p-6">
+      <div className="space-y-5 px-[24px] py-[20px]">
         {disabled ? (
-          <div className="rounded-lg border border-dashed bg-muted/30 p-4 text-sm">
-            <p className="font-medium">Development build — updates disabled</p>
+          <div className="rounded-[10px] border border-dashed bg-[var(--field)] p-4 text-sm">
+            <p className="font-medium text-foreground">Development build — updates disabled</p>
             <p className="mt-1 text-muted-foreground">
               Development runs already use your latest project files and never replace the local
               binary.
             </p>
           </div>
         ) : (
-          <label className="flex cursor-pointer items-start justify-between gap-4 rounded-lg border p-4">
+          <label className="flex cursor-pointer items-start justify-between gap-4 rounded-[10px] border bg-[var(--field)] p-4">
             <span>
-              <span className="block text-sm font-medium">Automatically check for updates</span>
+              <span className="block text-sm font-medium text-foreground">
+                Automatically check for updates
+              </span>
               <span className="mt-1 block text-xs text-muted-foreground">
                 {manualUpdates
                   ? 'Checks at most once every 24 hours. Unsigned packages are downloaded and installed manually from GitHub.'
@@ -188,8 +196,8 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
         )}
 
         {state === 'current' && (
-          <div className="flex items-center gap-2 text-sm text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="h-4 w-4" /> You’re up to date.
+          <div className="flex items-center gap-2 text-sm font-medium text-[var(--trend-accepted)]">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> You’re up to date.
           </div>
         )}
         {candidate &&
@@ -197,10 +205,12 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
             state === 'manual' ||
             state === 'downloading' ||
             state === 'ready') && (
-            <div className="rounded-lg border bg-background p-4">
+            <div className="rounded-[10px] border bg-[var(--field)] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-medium">Quotier Labs {candidate.version} is available</p>
+                  <p className="font-semibold text-foreground">
+                    Quotier Labs {candidate.version} is available
+                  </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {size}
                     {candidate.critical ? ' · Important security update' : ''}
@@ -212,7 +222,7 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
                     size="sm"
                     onClick={() => Browser.OpenURL(candidate.release_url)}
                   >
-                    Release notes <ExternalLink className="ml-1 h-3.5 w-3.5" />
+                    Release notes <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 )}
               </div>
@@ -250,16 +260,16 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
                   </Button>
                 </div>
               )}
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex flex-wrap gap-2">
                 {state === 'manual' && candidate.release_url && (
                   <Button onClick={() => Browser.OpenURL(candidate.release_url)}>
-                    <ExternalLink className="mr-2 h-4 w-4" />
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
                     Open GitHub release
                   </Button>
                 )}
                 {state === 'available' && (
                   <Button onClick={download}>
-                    <Download className="mr-2 h-4 w-4" />
+                    <Download className="h-4 w-4" aria-hidden="true" />
                     Download update
                   </Button>
                 )}
@@ -324,14 +334,17 @@ export function UpdateSettings({ appInfo }: { appInfo: wails.AppInfo | null }) {
             disabled={state === 'checking' || disabled}
             onClick={() => check(false)}
           >
-            <RefreshCw className={`mr-2 h-4 w-4 ${state === 'checking' ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 ${state === 'checking' ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
             {state === 'checking' ? 'Checking…' : 'Check for updates'}
           </Button>
         </div>
-        <div className="flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-[var(--divider)] pt-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium">Support diagnostics</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="text-sm font-medium text-foreground">Support diagnostics</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
               Exports bounded logs and build metadata—never quotations, database, or images.
             </p>
           </div>

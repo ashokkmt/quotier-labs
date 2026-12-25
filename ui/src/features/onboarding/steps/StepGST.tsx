@@ -3,14 +3,14 @@ import { Input } from '@/components/ui/input'
 
 export function StepGST({ form }: any) {
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-3">
       <FormField
         control={form.control}
         name="state"
         render={({ field }) => (
           <FormItem>
             <FormLabel>
-              State (Place of Supply) <span className="text-destructive">*</span>
+              State <span className="text-destructive">*</span>
             </FormLabel>
             <FormControl>
               <Input placeholder="Maharashtra" {...field} />
@@ -24,7 +24,9 @@ export function StepGST({ form }: any) {
         name="gstin"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>GSTIN (Optional)</FormLabel>
+            <FormLabel>
+              GSTIN <span className="font-normal text-muted-foreground">(Optional)</span>
+            </FormLabel>
             <FormControl>
               <Input placeholder="27ABCDE1234F1Z5" {...field} />
             </FormControl>
@@ -37,7 +39,9 @@ export function StepGST({ form }: any) {
         name="pan"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>PAN (Optional)</FormLabel>
+            <FormLabel>
+              PAN <span className="font-normal text-muted-foreground">(Optional)</span>
+            </FormLabel>
             <FormControl>
               <Input placeholder="ABCDE1234F" {...field} />
             </FormControl>
