@@ -185,7 +185,21 @@ function Workspace({ quote, onSaved }: { quote?: Quote; onSaved: (q: Quote) => v
         title={title}
         subtitle={subtitle}
         actions={
-          quote && !editing ? (
+          editing ? (
+            <>
+              <Button type="button" variant="outline" disabled={busy || picking} onClick={cancel}>
+                Cancel
+              </Button>
+              <Button type="submit" form={FORM_ID} disabled={busy || picking}>
+                {busy || picking ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <Check aria-hidden="true" />
+                )}
+                {quote ? 'Save changes' : 'Save quotation'}
+              </Button>
+            </>
+          ) : quote ? (
             <>
               <Button
                 variant="outline"
@@ -303,22 +317,6 @@ function Workspace({ quote, onSaved }: { quote?: Quote; onSaved: (q: Quote) => v
           )}
         </div>
       </div>
-
-      {editing && (
-        <div className="sticky bottom-0 z-10 mt-2 flex items-center justify-end gap-2.5 rounded-[12px] border border-border bg-[var(--sidebar)] px-4 py-3 shadow-[var(--shadow-floating)]">
-          <Button type="button" variant="outline" disabled={busy || picking} onClick={cancel}>
-            Cancel
-          </Button>
-          <Button type="submit" form={FORM_ID} disabled={busy || picking}>
-            {busy || picking ? (
-              <Loader2 className="animate-spin" aria-hidden="true" />
-            ) : (
-              <Check aria-hidden="true" />
-            )}
-            {quote ? 'Save changes' : 'Save quotation'}
-          </Button>
-        </div>
-      )}
 
       <DeleteConfirmDialog
         open={deleting}

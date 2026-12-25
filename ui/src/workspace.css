@@ -136,11 +136,16 @@ body {
 }
 
 .ql-side.compact > div:first-child {
-  padding: 12px 0;
-  height: 106px;
-  flex-direction: column;
-  gap: 8px;
+  padding: 0;
+  height: 70px;
+  flex-direction: row;
+  gap: 0;
   justify-content: center;
+}
+
+.ql-side.compact > div:last-child .ql-switch {
+  width: 44px;
+  height: 40px;
 }
 
 .ql-side nav a,

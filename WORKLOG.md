@@ -1,104 +1,74 @@
 # WORKLOG
 
+This is a concise engineering record of meaningful repository changes made by coding agents. It complements Git history: commits show the exact diff; this file records intent, validation, and remaining risk.
+
+## Entry format
+
+Add new entries in `reverse order means new entry at the top of previous entry` i.e. immediately below `## Entries` so the latest entry is first. And also don't delete previous entries title.
+
+```markdown
+### YYYY-MM-DDTHH:MMZ — Short outcome
+
+- **Phase/area:** Phase N / component
+- **Summary:** What changed and why, in one or two sentences.
+- **Files/components:** `path`, package, service, migration, or `None`.
+- **Validation:** Commands/checks run and their results. For anything not run, state why and the remaining risk.
+- **Follow-up:** Next action, known limitation, or `None`.
+- **References:** Issue, PR, commit, ADR, or `None`.
+```
+
 ## Entries
 
-### 2026-12-24T06:59:55Z — Clarify worklog and changelog responsibilities
+### 2026-12-25T13:39:00Z — Sync live Figma delta for collapsed Sidebar toggle and New/Edit quotation header actions (Option A)
 
-- Outcome — Documented when to write release notes and identified the existing internal worklog.
-- Files — AGENTS.md and plans/WORKLOG.md.
-- Validation — Compared the rules with CHANGELOG.md, docs/release.md and the tag extraction step in .github/workflows/release.yml. Documentation only.
-- Follow-ups — The local worklog is ignored by Git.
+- **Outcome:** Implemented the two live Figma `UI-DESIGN` updates inside `D:/projects/quotier-labs-figma-ui-redesign` (`feature/figma-ui-redesign`): (1) collapsed `64px` sidebar (`60:470` + `182:2779`) now uses a single `36×36px` button inside a `70px` header that crossfades from the tinted `Q` logo tile to the bordered `PanelLeftOpen` (`20px`) icon on hover/focus, with a centered `44×40px` theme toggle; (2) moved `Cancel` and `Save quotation` / `Save changes` into `PageHeader` `actions` on both `New quotation` and `Edit quotation` (Option A) and removed the bottom sticky bar while preserving `isCancelledError` / `toast` error handling.
+- **Files:** `ui/src/layouts/Sidebar.tsx`, `ui/src/workspace.css`, `ui/src/features/quotations/NewQuotation.tsx`.
+- **Validation:**
+  - `npx prettier --check --end-of-line auto` (all 3 files): PASS.
+  - `npx oxlint src/layouts/Sidebar.tsx src/features/quotations/NewQuotation.tsx`: PASS (0 warnings, 0 errors).
+  - `npx tsc --noEmit` & `npm run build`: PASS (exit 0, 2093 modules, `dist/assets/index-B64DGE4q.css` 83.41 kB, `dist/assets/index-DLdAFVeO.js` 761.77 kB; pre-existing >500 kB chunk warning).
+  - `npm run test` (in `ui/`): PASS (6 files, 16 tests, exit 0).
+  - `git -C D:/projects/quotier-labs status --short`: only pre-existing `M WORKLOG.md`.
+  - Live browser verification (`http://127.0.0.1:5181/`): confirmed `/quotations/new` header actions in Dark & Light (`1440×1024`) with no bottom bar, collapsed sidebar `64px` / `70px` header / `36×36px` single button `Q` → `PanelLeftOpen` hover swap / `44×40px` theme button, expand back to `238px`, and compact `480×620` clean wrap with zero horizontal overflow.
+- **Follow-ups:** Verify live Edit quotation + save/cancel PDF dialogs inside the desktop Wails binary before merging. Keep work isolated in `feature/figma-ui-redesign`.
 
+### 2026-12-25T13:27:00Z — Suppress cancelled dialog errors and move action errors to auto-dismissing toasts
 
-## 2026-09-01 — Fix Windows test failures on v1.3.0-beta.3 (resource lifecycles + Windows file privacy)
+- **Outcome:** Added shared `isCancelledError()` and `errorMessage()` helpers in `ui/src/lib/utils.ts` (matching Wails `RuntimeError: dialog error: cancelled by user` as well as `cancelled`/`canceled` messages). Removed persistent inline `.ql-danger-card` action-error banners across the UI and routed important runtime/action failures to auto-dismissing bottom-right toasts (`ToastProvider duration={4500}`), while preserving inline field-level input validation.
+- **Files:** `ui/src/lib/{utils,utils.test}.ts`, `ui/src/components/ui/toaster.tsx`, `ui/src/features/quotations/components/QuotationPDF.tsx`, `ui/src/features/quotations/{NewQuotation,QuotationForm,QuotationList}.tsx`, `ui/src/features/company/CompanyProfile.tsx`, `ui/src/features/onboarding/components/OnboardingWizard.tsx`, `ui/src/features/onboarding/steps/{StepBranding,StepSignature}.tsx`, `ui/src/features/settings/{BackupSettings,RestoreButton,UpdateSettings,DiagnosticsSettings}.tsx`, `ui/src/features/customers/CustomerImport.tsx`, `ui/src/layouts/AppLayout.tsx`.
+- **Validation:**
+  - `npx prettier --check --end-of-line auto` (all 17 touched files): PASS.
+  - `npx oxlint` (all 17 touched files): PASS (0 errors; 1 pre-existing warning in `DiagnosticsSettings.tsx:49`).
+  - `npm run test` (in `ui/`): PASS (6 test files, 16 tests, exit 0).
+  - `npm run build` (`tsc -b && vite build`, in `ui/`): PASS (exit 0, 2093 modules, `dist/assets/index-BH-j6VD4.css` 83.10 kB, `dist/assets/index-Czd-emIJ.js` 761.21 kB).
+- **Follow-ups:** Retained blocking startup/missing-file states (`AppLayout` bootstrap failure, `NewQuotation` failed record load with Retry, `QuotationPDF` missing/corrupt saved file slot) and inline field validation (`QuotationForm`, `QuotationList` filter decimals, `Analytics` date order, Zod field errors). Verify live dialog cancel/failure behavior inside the desktop Wails binary.
 
-### Symptoms (Windows suite)
+### 2026-12-24T14:59:30Z — Match Company Settings, Settings, and expanded Sidebar strictly to Figma
 
-1. `TestDiscoverImportAndSkipLegacyDevelopmentDatabase` (backend/infrastructure/legacydata) — `t.TempDir()`
-   cleanup failed: `.devdata/quotier-labs/data/db/quotierlabs.sqlite3` was "being used by another process".
-2. `TestRotatingSinkBoundsAndProtectsFiles` (backend/infrastructure/logging) — the private-permission
-   assertion failed, and TempDir cleanup failed because `quotierlabs.jsonl` was still open.
+- **Outcome:** Fixed the `.ql-page > div` / `.ql-page h1` CSS specificity override in `workspace.css` so `Company Settings` and `Settings` render at Figma's exact centered `800px` column (`py-[40px]`, `26px/34px` bold `h1`, no eyebrows). Removed the tinted danger card wrapper from `Restore Data` so both backup/restore inner cards share neutral card surface/border (rose tint only on icon, warning text, and `Restore from File` button). Fixed Theme `SelectTrigger` icon stacking caused by Radix `line-clamp-1`, added `flex-shrink: 0` on `.ql-side`, removed the `Q` tile from the expanded sidebar header, and ensured `"Quotier Labs"` and `"Switch to dark mode"` render untruncated at `238px`.
+- **Files:** `ui/src/workspace.css`, `ui/src/layouts/Sidebar.tsx`, `ui/src/components/ThemeToggle.tsx`, `ui/src/features/company/CompanyProfile.tsx`, `ui/src/features/settings/{SettingsPage,BackupSettings,UpdateSettings,DiagnosticsSettings}.tsx`.
+- **Validation:**
+  - `npm run test` (in `ui/`): PASS (5 files, 13 tests, exit 0).
+  - `npm run build` (`tsc -b && vite build`, in `ui/`): PASS (exit 0, `dist/assets/index-BH-j6VD4.css` 83.10 kB, `dist/assets/index-BRbPA7zw.js` 761.38 kB).
+  - `npx oxlint` & `npx prettier --check --end-of-line auto` on modified files: PASS (0 errors; 1 pre-existing warning in `DiagnosticsSettings.tsx:48`).
+  - Live browser verification (`http://127.0.0.1:9245/` at `1440×1024`): confirmed `.ql-settings` = `800px` centered (`y=40px`), `.ql-company-page` = `800px` centered (`y=40px`), `h1` = `26px/34px` with no eyebrows, `Dashboard` unchanged at `32px/44px` and `max-w-[1280px]`, inline Sun/Moon icon inside Theme `152×36px` trigger, neutral `Restore Data` card surface, and untruncated `238px` expanded sidebar.
+- **Follow-ups:** Remind user to refresh `graphify` only if structural imports changed; keep work isolated on `feature/figma-ui-redesign`.
 
-### Audit findings
+### 2026-12-24T14:38:30Z — Complete Figma UI-DESIGN redesign across Quotier Labs UI
 
-**1. legacydata test — leaked DB handles (test hygiene bug, Windows-only symptom).**
-The test opened `targetDB` (service DB) and `imported` (post-import verification DB) via
-`appsqlite.NewDB` but never closed their underlying `*sql.DB` handles. On Windows an open SQLite
-handle blocks file deletion, so `RemoveAll` failed. On POSIX the leak was silently tolerated
-(unlink works on open files), which is why the failure only appeared on Windows. `Import()`
-intentionally closes the shared DB handle mid-swap so the file can be renamed (required on
-Windows); the handler quits the app after a successful import, so that part of the lifecycle is
-by design.
-
-**2. logging — two genuine issues:**
-
-- *File-descriptor lifecycle gap (production bug):* `rotatingSink` had no `Close` and nothing in
-  the DI graph could release the log file handle. The app only ever called `zap.Logger.Sync()`,
-  so the FD stayed open until process exit. Closing it explicitly at shutdown is required for
-  correct cleanup semantics on Windows (and lets external tooling rotate/purge logs safely).
-- *Windows file privacy (platform semantics):* the assertion `info.Mode().Perm()&0077 == 0` checks
-  POSIX mode bits that do not exist on Windows — Go reports `0666` for any writable file there,
-  and access is governed by NTFS ACLs, so the `0600` create mode alone was a no-op guarantee.
-
-**3. Related audit results (no action needed):** AutoBackup goroutine lifecycle is clean
-(WaitGroup + cancel + `Wait` in `Stop()`); diagnostics manager closes its ring buffers on
-`Shutdown()`; instance lock has a deferred `Close()`; SQLite staged migration closes all
-connections it opens.
-
-### Fixes
-
-- `backend/infrastructure/logging/zap.go`
-  - Renamed the sink to exported `logging.Sink` with `Write`/`Sync`/`Close`. `Close` is
-    mutex-guarded and idempotent; `Sync` is a no-op after close (so deferred shutdown Syncs don't
-    error); `Write` on a closed sink returns an error instead of panicking.
-  - New `openPrivateLogFile` helper used for both initial open and post-rotation reopen: creates
-    with mode `0600`, tightens pre-existing files with `Chmod(0600)` (upgrades loose files made by
-    older versions), and applies platform privacy enforcement.
-  - Wiring restructured: `NewSink(paths)` owns the log file lifecycle; `NewLogger(sink, build)`
-    keeps its original signature.
-- `backend/infrastructure/logging/sink_windows.go` (new) — `protectPrivateFile` sets a **protected
-  NTFS DACL** on the log file granting only the current user, SYSTEM, and Administrators
-  `GENERIC_ALL` (via `ACLFromEntries` + `SetNamedSecurityInfo`). This is the real Windows
-  equivalent of POSIX `0600`; it strips inherited permissive entries. `sink_other.go` is a no-op
-  for POSIX, where mode bits already enforce privacy. Failure is fail-closed (logger init fails).
-- `backend/infrastructure/logging/zap_test.go` — the test now closes the sink explicitly
-  (idempotency, `Sync`-after-close, and write-after-close-error are asserted) plus a `t.Cleanup`
-  safety net, and asserts privacy on both the current and the rotated (`.1`) files via
-  `assertPrivateFile`.
-- `backend/infrastructure/logging/zap_windows_test.go` (new) / `zap_unix_test.go` (new) —
-  platform-correct privacy assertions: POSIX checks `Perm()&0077 == 0`; Windows walks the file's
-  DACL and requires every ACE to target only the current user, SYSTEM (`S-1-5-18`), or
-  Administrators (`S-1-5-32-544`). The Windows check is stronger than the old (meaningless) mode
-  check — nothing was skipped or weakened.
-- `backend/infrastructure/legacydata/service_test.go` — close `targetDB` and `imported` handles
-  (`defer func() { sqlDB, _ := db.DB(); _ = sqlDB.Close() }()`, matching the convention in
-  `db_migration_test.go`) so TempDir cleanup succeeds on Windows.
-- `backend/infrastructure/di/wire.go` + regenerated `wire_gen.go` — added `LogSink *logging.Sink`
-  to `App` and `logging.NewSink` to `InfrastructureSet`. Also repaired the wire generate pipeline,
-  which had drifted from the checked-in `wire_gen.go` (diagnostics commit added the
-  `appdiagnostics.Recorder` boundary without the provider; added `ProvideRecorder` so
-  `go generate ./backend/infrastructure/di` works again; generated output is behaviorally
-  identical apart from the new sink).
-- `apps/desktop/main.go` — `DesktopApp.shutdown` now closes `diApp.LogSink` after the DB is
-  closed and before TempRoot removal; the deferred final `Logger.Sync()` stays safe because
-  `Sync` is a no-op after close.
-
-### Verification (Windows, go1.26.5)
-
-- `go test ./backend/infrastructure/legacydata/ -run TestDiscoverImportAndSkipLegacyDevelopmentDatabase`
-  → PASS
-- `go test ./backend/infrastructure/logging/ -run TestRotatingSinkBoundsAndProtectsFiles` → PASS
-- `go test ./... -count=1` → all packages ok (no failures, nothing skipped or disabled)
-- `go build ./...` and `go vet` on touched packages → clean
-
-### Notes / follow-ups
-
-- Release/version/tag configuration untouched; no release artifact created.
-- Known accepted trade-off (documented, unchanged): `legacydata.Import` closes the shared DB
-  handle before the file swap; on success the app quits, and on failure the frontend surfaces the
-  error (restart restores state). Repositories share the DI-provided handle, so a mid-service
-  reopen cannot restore the whole graph.
-- `legacydata.migrateManagedAssets` reads the real user-config legacy image directory even under
-  `t.TempDir()` (test purity); harmless today but worth an injectable root if it ever matters.
-- x/sys `SECURITY_DESCRIPTOR.DACL()` returns `(dacl, defaulted, err)` — absence of a DACL is
-  signaled by `err` (`ERROR_OBJECT_NOT_FOUND`), not by a present flag.
+- **Outcome:** Implemented the full phased redesign from the Figma `UI-DESIGN` file (`ZCAtDPVQTlyXVzAutPPYBX`, Page `0:1`) inside the isolated Git worktree `D:/projects/quotier-labs-figma-ui-redesign` (`feature/figma-ui-redesign`), preserving all Wails bindings, business logic, database schema, accessibility, and `SetDensity` wiring. Fixed Tailwind 3 `[var(--...)]/opacity` rules using `color-mix()`, aligned the sticky bottom action bar on `/quotations/new` with solid opaque `bg-[var(--sidebar)]`, and updated upload copy in Onboarding to match `image_handler.go` (`PNG, JPG, or WebP`).
+- **Files:** 44 UI files in `ui/` (43 modified, 1 new `ui/src/components/PageHeader.tsx`; `0` `.go` files modified): `ui/index.html`, `ui/src/index.css`, `ui/src/workspace.css`, `ui/src/layouts/{Sidebar,AppLayout}.tsx`, `ui/src/components/{ThemeToggle,PageHeader,EmptyState,ErrorState}.tsx`, `ui/src/components/ui/{button,badge,card,dialog,input,select,textarea,table}.tsx`, `ui/src/features/dashboard/Dashboard.tsx`, `ui/src/features/analytics/{Analytics,ReportPanels}.tsx`, `ui/src/features/quotations/{QuotationList,NewQuotation,QuotationForm}.tsx`, `ui/src/features/quotations/components/{StatusBadge,QuotationPDF}.tsx`, `ui/src/features/customers/{CustomerList,CustomerForm}.tsx`, `ui/src/shared/components/{CustomerCreateDialog,DeleteConfirmDialog}.tsx`, `ui/src/features/Products.tsx`, `ui/src/features/company/CompanyProfile.tsx`, `ui/src/features/settings/{SettingsPage,BackupSettings,UpdateSettings,DiagnosticsSettings,RestoreButton}.tsx`, `ui/src/features/onboarding/components/OnboardingWizard.tsx`, `ui/src/features/onboarding/steps/Step{Welcome,CompanyInfo,Branding,GST,Bank,Signature,Backup}.tsx`.
+- **Validation:**
+  - `npm run test` (in `ui/`): PASS (5 files, 13 tests, exit 0).
+  - `npm run build` (`tsc -b && vite build`, in `ui/`): PASS (exit 0, 2093 modules, `dist/assets/index-Dtf3Srii.css` 81.42 kB, `dist/assets/index-DbnSQYF_.js` 758.74 kB; pre-existing >500 kB chunk warning).
+  - `npx oxlint .` (in `ui/`): PASS (exit 0, 0 errors; 3 pre-existing warnings in `button.tsx:49`, `use-theme.tsx:85`, `DiagnosticsSettings.tsx:48`).
+  - `npx prettier --check --end-of-line auto` on modified files: PASS. Repo-wide `prettier --check .` fails due to Windows CRLF line endings.
+  - `go vet ./...`: PASS (exit 0).
+  - `go test ./... -count=1`: PASS (exit 0, all tested packages `ok`).
+  - `gofmt -l .`: exit 0; lists Go files due to Windows CRLF checkout (ignoring CRLF, only pre-existing diff in untouched `tests/id_test.go`).
+  - `staticcheck ./...`: exit 1 — 10 pre-existing findings in untouched Go files (`internal/application/update/service.go`, `internal/infrastructure/lifecycle/instance.go`, `internal/infrastructure/logging/sink_windows.go`, `zap_windows_test.go`, `internal/infrastructure/quotationpdf/store.go`).
+  - Browser visual check (`http://127.0.0.1:5179/`): verified Onboarding Steps 1–7 (Dark/Light, Restore modal, 4-field Bank Details, 480×620 compact) and workspace routes (Dashboard, Quotations + Filter modal, New Quotation, Analytics, Customers, Products, Company, Settings) with zero horizontal overflow and no real UI/JS runtime bugs; noted expected Wails-absent `404 /wails/runtime` calls in standalone browser.
+- **Follow-ups:**
+  - Live Wails desktop WebView screenshot pass with real SQLite/PDF data was not run here (no desktop binary runtime invoked).
+  - Run `graphify . --code-only` and `graphify cluster-only .` inside the worktree if updating the code graph after structural changes.
+  - Keep changes isolated in `feature/figma-ui-redesign`; do not merge into `main` or remove the worktree without explicit approval.

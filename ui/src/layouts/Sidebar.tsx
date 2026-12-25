@@ -27,7 +27,13 @@ export function Sidebar({ collapsed: narrow = false }) {
   const [compact, setCompact] = useState(() => localStorage.getItem('ql-compact') === 'true')
   const [expanded, setExpanded] = useState(false)
   const collapsed = narrow ? !expanded : compact
-  const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose
+  const toggleSidebar = () => {
+    if (narrow) setExpanded(!expanded)
+    else {
+      localStorage.setItem('ql-compact', String(!compact))
+      setCompact(!compact)
+    }
+  }
   return (
     <>
       {narrow && expanded && (
@@ -51,34 +57,52 @@ export function Sidebar({ collapsed: narrow = false }) {
         >
           <div className="flex h-[70px] shrink-0 items-center justify-between gap-2 border-b border-[var(--sidebar-border)] px-4">
             {collapsed ? (
-              <strong
-                aria-label="Quotier Labs"
-                className="ql-icon-tile ql-icon-tile-md text-lg font-bold"
+              <button
+                type="button"
+                className="group relative flex size-9 shrink-0 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Expand sidebar"
+                aria-expanded={false}
+                title="Expand sidebar"
+                onClick={toggleSidebar}
               >
-                Q
-              </strong>
+                <span
+                  aria-hidden="true"
+                  className="ql-icon-tile ql-icon-tile-md text-[18px] font-bold leading-6 transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+                >
+                  Q
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="ql-switch pointer-events-none absolute inset-0 rounded-[8px] opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                >
+                  <PanelLeftOpen size={20} strokeWidth={1.75} />
+                </span>
+              </button>
             ) : (
-              <strong className="whitespace-nowrap text-[20px] font-bold tracking-[-0.4px] text-foreground">
-                Quotier Labs
-              </strong>
+              <>
+                <strong className="whitespace-nowrap text-[20px] font-bold tracking-[-0.4px] text-foreground">
+                  Quotier Labs
+                </strong>
+                <button
+                  type="button"
+                  className="ql-switch size-9 shrink-0"
+                  aria-label="Collapse sidebar"
+                  aria-expanded={true}
+                  onClick={toggleSidebar}
+                >
+                  <PanelLeftClose size={18} strokeWidth={1.75} />
+                </button>
+              </>
             )}
-            <button
-              type="button"
-              className="ql-switch size-9 shrink-0"
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-expanded={!collapsed}
-              onClick={() => {
-                if (narrow) setExpanded(!expanded)
-                else {
-                  localStorage.setItem('ql-compact', String(!compact))
-                  setCompact(!compact)
-                }
-              }}
-            >
-              <Toggle size={18} strokeWidth={1.75} />
-            </button>
           </div>
-          <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-4" aria-label="Main navigation">
+          <nav
+            className={
+              collapsed
+                ? 'flex-1 space-y-1 overflow-y-auto px-[10px] pb-4 pt-[12px]'
+                : 'flex-1 space-y-1 overflow-y-auto px-2 py-4'
+            }
+            aria-label="Main navigation"
+          >
             {navigation.map(({ href, name, icon: Icon }) => (
               <NavLink
                 key={href}
@@ -93,7 +117,7 @@ export function Sidebar({ collapsed: narrow = false }) {
               </NavLink>
             ))}
           </nav>
-          <div className="px-2.5 pb-4">
+          <div className={collapsed ? 'flex justify-center px-2 pb-4' : 'px-2.5 pb-4'}>
             <ThemeToggle collapsed={collapsed} />
           </div>
         </aside>
