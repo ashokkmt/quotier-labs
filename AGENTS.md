@@ -25,7 +25,7 @@ These instructions apply to the entire repository. Follow the current repository
 
 ## Worklog rules
 
-- Agents must update `plans/WORKLOG.md` in the same change after meaningful codebase work. Meaningful work includes features, fixes, migrations, refactors, dependency/configuration changes, and significant documentation or operational decisions.
+- Agents must update `WORKLOG.md` in the same change after meaningful codebase work. Meaningful work includes features, fixes, migrations, refactors, dependency/configuration changes, and significant documentation or operational decisions.
 - Insert each entry at the top of the `Entries` section so entries remain newest-first. Use an ISO 8601 UTC timestamp and the fields Outcome, Files, Validation and Follow-ups.
 - Keep entries factual: summarize the outcome, list material files/components, record validation, and note follow-ups or risks.
 - Do not log routine exploration, read-only inspection, or trivial formatting by itself. Do not rewrite older entries except to correct a factual error.
