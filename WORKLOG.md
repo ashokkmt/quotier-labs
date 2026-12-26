@@ -19,6 +19,13 @@ Add new entries in `reverse order means new entry at the top of previous entry` 
 
 ## Entries
 
+### 2026-12-26T06:31:38Z — Prepare v1.4.0 stable release
+
+- **Outcome** Prepared stable release notes with profile and database compatibility guidance. Kept the previous beta notes, corrected worklog paths and consolidated a duplicate logo entry.
+- **Files** CHANGELOG.md, AGENTS.md, WORKLOG.md
+- **Validation** Checked origin/main and available tags with git ls-remote. Passed make test (Go race suite and 17 UI tests), make perf-size (18.5 MiB Windows build, Vite chunk warning), node scripts/bash.mjs scripts/check-runtime-paths.sh, git diff --exit-code -- ui/bindings, git diff --check and the release workflow's changelog heading and content checks.
+- **Follow-ups** make unsigned-release-windows requires NSIS (command -v makensis found none). make unsigned-release-macos requires a Mac. Installer, checksum, PDF, backup, restore and upgrade smoke tests on packaged builds remain unverified.
+
 ### 2026-12-26T06:18:00Z — Company logo preview and replacement
 
 - **Outcome** Setup completion displays the selected logo with an icon fallback. Company Settings supports circular preview, upload, replacement and removal with Save Changes or Cancel.

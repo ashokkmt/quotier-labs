@@ -21,7 +21,7 @@ These instructions apply to the entire repository. Follow the current repository
 - For database changes, run the relevant migration and integration tests. Include blank-to-head and repeat/idempotence coverage when migrations are affected.
 - For infrastructure or configuration changes, validate the affected config files and smoke-test the relevant service or health endpoint when the environment is available.
 - Add regression tests for bug fixes and tests for new behavior. Never weaken or delete a test just to make a change pass.
-- Record every check in `plans/WORKLOG.md`. If a required check cannot run, record the exact command, reason, and remaining risk.
+- Record every check in `WORKLOG.md`. If a required check cannot run, record the exact command, reason, and remaining risk.
 
 ## Worklog rules
 
@@ -32,7 +32,7 @@ These instructions apply to the entire repository. Follow the current repository
   
 ## Changelog rules
 
-- Update the root `CHANGELOG.md` when preparing a release. Use `plans/WORKLOG.md` for day-to-day engineering work and validation.
+- Update the root `CHANGELOG.md` when preparing a release. Use `WORKLOG.md` for day-to-day engineering work and validation.
 - Add one nonempty entry per release, newest first. Keep only the two most recent releases. Use the exact Git tag as the heading (e.g. `## v1.4.0-beta.1`) and `###` for subsections.
 - Write for users. Describe visible changes, fixes, breaking changes and any upgrade steps or beta and signing warnings. Leave out internal work notes and test logs.
 - Commit the entry before creating the tag. The release workflow uses the matching section from the tagged commit as the GitHub release description. Missing, duplicate or empty entries block publication. See [the release guide](docs/release.md).

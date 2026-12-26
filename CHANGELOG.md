@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.4.0
+
+### Before you upgrade
+
+**If you use the built-in quotation editor, keep your current app and make a separate backup.** This release removes the editor, template designer and document generator. It cannot open the previous editor’s database (schema 12). There is no in-place upgrade to the PDF database (schema 5).
+
+Stable builds use your production profile. Records from the beta profile do not transfer automatically.
+
+### What's new
+
+- Prepare a quotation in your preferred tool, then attach the finished PDF to a customer. Quotier Labs keeps a local copy so you can move the original or replace it with a revision.
+- Record a total or a net amount with GST. Track quotation status, validity and follow-up dates, then compare values and acceptance rates in Dashboard and Analytics.
+- Back up business records, PDFs and company images together. Restore a compatible backup during setup or from Settings.
+
+### Improvements since the beta
+
+- The redesigned workspace includes a collapsible sidebar and updated actions for creating and editing quotations.
+- The setup completion screen now shows your uploaded company logo. In Company Settings, preview it in a circle, replace it or remove it, then choose **Save Changes**.
+
+### Installation
+
+Windows x64 and universal macOS downloads are available. The standalone Windows app requires WebView2. Unsigned builds may trigger SmartScreen or Gatekeeper warnings. Check the SHA-256 checksum for your download and install unsigned updates manually.
+
 ## v1.4.0-beta.1
 
 Quotier Labs now manages quotations you prepare in your preferred tools. Attach the finished PDF, record the price and follow the quotation through to the customer’s decision.
@@ -37,10 +60,3 @@ The built-in quotation editor, template designer and legacy document generator h
 This unsigned beta is intended for testing and feedback. Windows SmartScreen or macOS Gatekeeper may display a warning. Check the SHA-256 checksum for your download and install updates manually. Keep regular backups of your business data.
 
 [Report a bug or suggest an improvement](https://github.com/ashokkmt/quotier-labs/issues).
-
-## v1.3.1-beta.2
-
-### Fixes
-
-- Fixed a Windows development startup issue related to application logs.
-- Restricted access to log files to the current user and improved how the app closes log files on shutdown.
