@@ -27,6 +27,7 @@ import { onboardingSchema, type OnboardingData } from '../schemas/onboarding-sch
 
 import { StepWelcome } from '../steps/StepWelcome'
 import { StepCompanyInfo } from '../steps/StepCompanyInfo'
+import { CompanyLogo } from '../../company/CompanyLogo'
 import { StepBranding } from '../steps/StepBranding'
 import { StepGST } from '../steps/StepGST'
 import { StepBank } from '../steps/StepBank'
@@ -230,8 +231,12 @@ export function OnboardingWizard() {
                 <span className="absolute right-5 top-3 size-1.5 rounded-full bg-[color-mix(in_srgb,var(--trend-accepted)_60%,transparent)]" />
                 <span className="absolute bottom-4 left-6 size-1.5 rounded-full bg-primary/25" />
                 <span className="absolute bottom-6 right-4 size-2 rounded-full bg-primary/30" />
-                <div className="relative grid size-[68px] place-items-center rounded-[18px] bg-[var(--primary)] text-[var(--primary-foreground)] shadow-[var(--shadow-floating)]">
-                  <Boxes size={30} strokeWidth={1.8} />
+                <div className="relative grid size-[96px] place-items-center">
+                  <CompanyLogo logoValue={form.getValues('logoUrl')}>
+                    <div className="relative grid size-[68px] place-items-center rounded-[18px] bg-[var(--primary)] text-[var(--primary-foreground)] shadow-[var(--shadow-floating)]">
+                      <Boxes size={30} strokeWidth={1.8} />
+                    </div>
+                  </CompanyLogo>
                 </div>
               </div>
 

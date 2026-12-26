@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { onboardingSchema, type OnboardingData } from '../onboarding/schemas/onboarding-schema'
 
 import { StepCompanyInfo } from '../onboarding/steps/StepCompanyInfo'
+import { StepBranding } from '../onboarding/steps/StepBranding'
 import { StepGST } from '../onboarding/steps/StepGST'
 import { StepBank } from '../onboarding/steps/StepBank'
 import {
@@ -75,6 +76,7 @@ export function CompanyProfile() {
       if (!updated) throw new Error('Company record unavailable')
       form.reset({
         ...data,
+        logoUrl: updated.logo_url || '',
         legalName: updated.legal_name || '',
         bankDetails: updated.bank_details || '',
       })
@@ -148,7 +150,8 @@ export function CompanyProfile() {
                     Primary details displayed on quotations.
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-6">
+                  <StepBranding form={form} profile />
                   <StepCompanyInfo form={form} />
                 </CardContent>
               </Card>

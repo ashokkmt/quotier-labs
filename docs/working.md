@@ -33,6 +33,8 @@ The React interface calls the Go backend through Wails. Go validates inputs, che
 
 The original PDF can be moved after saving. Deleting a quotation removes its managed PDF from the active set. Replacement keeps one current PDF. Keep your own revision archive if you need every proposal sent to a customer. Older backups may still contain previous copies.
 
+The setup completion screen shows your company logo if you selected one. In **Company Settings → Company Information**, upload, replace or remove the logo. Review the circular preview and choose **Save Changes** to keep the change or **Cancel** to restore the saved logo.
+
 Company images such as logos and stamps are validated and copied into the assets root. The database records an `asset:` reference using the generated filename. Copying the database alone leaves those references and PDFs without their files.
 
 ### What the numbers mean

@@ -19,6 +19,13 @@ Add new entries in `reverse order means new entry at the top of previous entry` 
 
 ## Entries
 
+### 2026-12-26T06:18:00Z — Company logo preview and replacement
+
+- **Outcome** Setup completion displays the selected logo with an icon fallback. Company Settings supports circular preview, upload, replacement and removal with Save Changes or Cancel.
+- **Files** CompanyLogo, CompanyLogo.test, CompanyProfile, StepBranding, OnboardingWizard, docs/working.md
+- **Validation** In ui, npm.cmd test -- src/features/company was unavailable (npm missing from PATH). Used node_modules/.bin directly. vitest.cmd run src/features/company passed 2 tests, vitest.cmd run --maxWorkers=2 passed 17. tsc.cmd -b and vite.cmd build passed with a bundle size warning. oxlint.cmd . reported unrelated warnings. prettier.cmd --check . flagged 84 files. Focused oxlint and Prettier checks passed on all five edited TSX files. git diff --check passed. Headless Edge with mock Wails calls passed after correcting fixture imports and step labels. Checked setup completion with unrelated steps stubbed, profile preview, replacement, cancel and save payload.
+- **Follow-ups** Native picker and disk persistence untested. Broad formatting issues remain.
+
 ### 2026-12-25T13:39:00Z — Sync live Figma delta for collapsed Sidebar toggle and New/Edit quotation header actions (Option A)
 
 - **Outcome:** Implemented the two live Figma `UI-DESIGN` updates inside `D:/projects/quotier-labs-figma-ui-redesign` (`feature/figma-ui-redesign`): (1) collapsed `64px` sidebar (`60:470` + `182:2779`) now uses a single `36×36px` button inside a `70px` header that crossfades from the tinted `Q` logo tile to the bordered `PanelLeftOpen` (`20px`) icon on hover/focus, with a centered `44×40px` theme toggle; (2) moved `Cancel` and `Save quotation` / `Save changes` into `PageHeader` `actions` on both `New quotation` and `Edit quotation` (Option A) and removed the bottom sticky bar while preserving `isCancelledError` / `toast` error handling.
